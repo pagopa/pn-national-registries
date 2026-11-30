@@ -3,7 +3,7 @@ package it.pagopa.pn.national.registries.client.anpr;
 import com.auth0.jwt.HeaderParams;
 import com.auth0.jwt.RegisteredClaims;
 import it.pagopa.pn.commons.exceptions.PnInternalException;
-import it.pagopa.pn.national.registries.config.anpr.AnprSecretConfig;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.model.PdndSecretValue;
 import it.pagopa.pn.national.registries.model.TokenHeader;
 import it.pagopa.pn.national.registries.model.TokenPayload;
@@ -28,14 +28,14 @@ import static it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesEx
 @Component
 public class AgidJwtSignature {
 
-    private final AnprSecretConfig anprSecretConfig;
+    private final NationalRegistriesConfig nationalRegistriesConfig;
     private final KmsClient kmsClient;
     private final PnNationalRegistriesSecretService pnNationalRegistriesSecretService;
 
-    public AgidJwtSignature(AnprSecretConfig anprSecretConfig,
+    public AgidJwtSignature(NationalRegistriesConfig nationalRegistriesConfig,
                             KmsClient kmsClient,
                             PnNationalRegistriesSecretService pnNationalRegistriesSecretService) {
-        this.anprSecretConfig = anprSecretConfig;
+        this.nationalRegistriesConfig = nationalRegistriesConfig;
         this.kmsClient = kmsClient;
         this.pnNationalRegistriesSecretService = pnNationalRegistriesSecretService;
     }
@@ -44,7 +44,7 @@ public class AgidJwtSignature {
         log.info("START - AgidJwtSignature.createAgidJwt");
         long startTime = System.currentTimeMillis();
         try {
-            PdndSecretValue pdndSecretValue = pnNationalRegistriesSecretService.getPdndSecretValue(anprSecretConfig.getPdndSecretName());
+            PdndSecretValue pdndSecretValue = pnNationalRegistriesSecretService.getPdndSecretValue(nationalRegistriesConfig.getAnpr().getPdndClientSecret());
 
             TokenHeader th = new TokenHeader(pdndSecretValue.getJwtConfig());
             TokenPayload tp = new TokenPayload(pdndSecretValue.getJwtConfig(), null);

@@ -47,6 +47,8 @@ import static org.mockito.Mockito.when;
         "pn.national-registries.enable-pf-pec-fallback-flow=true",
         "pn.national-registries.enable-inad-massive-api=false",
         "pn.national-registries.enable-old-inipec-flow=true",
+        "pn.national-registries.dao.batch-request-table-name=" + DigitalAddressPFFallbackOldInipecSQSTestIT.BATCH_REQUESTS_TABLE,
+        "pn.national-registries.dao.batch-polling-table-name=" + DigitalAddressPFFallbackOldInipecSQSTestIT.BATCH_POLLING_TABLE,
         "pn.national-registries.inipec.polling-first-attempt-delay-seconds-per-cf=0",
         "pn.national-registries.inipec.polling-first-attempt-fixed-delay-seconds=0",
         "pn.national-registries.inipec.request-max-retry=1",

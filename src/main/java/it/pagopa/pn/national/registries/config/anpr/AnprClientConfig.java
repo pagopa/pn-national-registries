@@ -28,7 +28,6 @@ import static it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesEx
 public class AnprClientConfig extends CommonBaseClient {
 
     private final SecureWebClientUtils secureWebClientUtils;
-    private final AnprSecretConfig anprSecretConfig;
     private final PnNationalRegistriesSecretService pnNationalRegistriesSecretService;
     private final WebClient.Builder builder;
     private final NationalRegistriesConfig nationalRegistriesConfig;
@@ -48,7 +47,7 @@ public class AnprClientConfig extends CommonBaseClient {
 
     protected SslContext buildSslContext() {
         try {
-            TrustData trustData = pnNationalRegistriesSecretService.getTrustedCertFromSecret(anprSecretConfig.getTrustSecret());
+            TrustData trustData = pnNationalRegistriesSecretService.getTrustedCertFromSecret(nationalRegistriesConfig.getAnpr().getTrustSecret());
             return secureWebClientUtils.getSslContext(SslContextBuilder.forClient(), trustData.getTrust());
         } catch (IOException e) {
             throw new PnInternalException(ERROR_MESSAGE_CHECK_CF, ERROR_CODE_CHECK_CF, e);

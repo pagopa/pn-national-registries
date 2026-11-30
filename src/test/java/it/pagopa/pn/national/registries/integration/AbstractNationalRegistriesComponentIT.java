@@ -109,8 +109,8 @@ public abstract class AbstractNationalRegistriesComponentIT extends BaseTest.Wit
     protected static final String INPUT_QUEUE = "pn-national_registry_gateway_inputs";
     protected static final String OUTPUT_QUEUE = "pn-national_registry_gateway_responses";
     protected static final String INPUT_DLQ_QUEUE = "pn-national_registry_gateway_inputs-DLQ";
-    protected static final String BATCH_REQUESTS_TABLE = "pn-batchRequests";
-    protected static final String BATCH_POLLING_TABLE = "pn-batchPolling";
+    public static final String BATCH_REQUESTS_TABLE = "pn-batchRequests";
+    public static final String BATCH_POLLING_TABLE = "pn-batchPolling";
     protected static final String NATIONAL_REGISTRIES_BATCHES_TABLE = "pn-NationalRegistriesBatches";
     protected static final String NATIONAL_REGISTRIES_REQUESTS_TABLE = "pn-NationalRegistriesRequests";
     protected static final String COUNTER_TABLE = "pn-counter";

@@ -61,6 +61,8 @@ import static org.mockito.Mockito.*;
         "pn.national-registries.dao.batchesTableName=pn-NationalRegistriesBatches",
         "pn.national-registries.inipec.batch-request-pk-separator=~",
         "pn.national-registries.enable-old-inipec-flow=true",
+        "pn.national-registries.dao.batch-request-table-name=" + DigitalAddressPGOldInipecMassiveTestIT.BATCH_REQUESTS_TABLE,
+        "pn.national-registries.dao.batch-polling-table-name=" + DigitalAddressPGOldInipecMassiveTestIT.BATCH_POLLING_TABLE,
         "pn.national-registries.enable-inad-massive-api=true",
         "pn.national-registries.enable-pf-pec-fallback-flow=true",
         "pn.national-registries.inipec.max-batch-size=20",

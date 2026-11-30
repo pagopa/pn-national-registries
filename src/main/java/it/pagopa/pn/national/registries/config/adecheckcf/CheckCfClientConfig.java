@@ -30,7 +30,6 @@ public class CheckCfClientConfig extends CommonBaseClient {
 
     private final CustomRetryConfig customRetryConfig;
     private final PnNationalRegistriesSecretService pnNationalRegistriesSecretService;
-    private final CheckCfSecretConfig checkCfSecretConfig;
     private final SecureWebClientUtils secureWebClientUtils;
     private final NationalRegistriesConfig nationalRegistriesConfig;
 
@@ -49,7 +48,7 @@ public class CheckCfClientConfig extends CommonBaseClient {
 
     protected SslContext buildSslContext() {
         try {
-            TrustData trustData = pnNationalRegistriesSecretService.getTrustedCertFromSecret(checkCfSecretConfig.getTrustData());
+            TrustData trustData = pnNationalRegistriesSecretService.getTrustedCertFromSecret(nationalRegistriesConfig.getAde().getCheckCfTrustSecret());
             return secureWebClientUtils.getSslContextForAde(SslContextBuilder.forClient(), trustData.getTrust());
         } catch (IOException e) {
             throw new PnInternalException(ERROR_MESSAGE_CHECK_CF, ERROR_CODE_CHECK_CF, e);

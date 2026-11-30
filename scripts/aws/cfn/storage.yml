@@ -506,6 +506,12 @@ Outputs:
   BatchPollingTableArn:
     Description: ARM Dynamo Name used by application to access the key-value store of BatchPollingTable
     Value: !Sub '${BatchPollingTable.Arn}'
+  BatchRequestTableName:
+    Description: Name of the DynamoDB table that stores batch requests.
+    Value: !Ref BatchRequestTable
+  BatchPollingTableName:
+    Description: Name of the DynamoDB table that stores batch polling information.
+    Value: !Ref BatchPollingTable
   ShedLockTableArn:
     Description: ARN Dynamo Name used by application to access the key-value store of ShedLockTable
     Value: !Sub '${ShedLockTable.Arn}'

@@ -7,7 +7,6 @@ import it.pagopa.pn.commons.pnclients.CommonBaseClient;
 import it.pagopa.pn.national.registries.client.CustomFormMessageWriter;
 import it.pagopa.pn.national.registries.client.SecureWebClientUtils;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
-import it.pagopa.pn.national.registries.config.adelegal.AdeLegalSecretConfig;
 import it.pagopa.pn.national.registries.model.TrustData;
 import it.pagopa.pn.national.registries.service.PnNationalRegistriesSecretService;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +26,6 @@ import static it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesEx
 public class AdELegalWebClient extends CommonBaseClient {
 
     private final NationalRegistriesConfig nationalRegistriesConfig;
-    private final AdeLegalSecretConfig adeLegalSecretConfig;
     private final SecureWebClientUtils secureWebClientUtils;
     private final PnNationalRegistriesSecretService pnNationalRegistriesSecretService;
 
@@ -43,7 +41,7 @@ public class AdELegalWebClient extends CommonBaseClient {
 
     protected SslContext buildSslContext() {
         try {
-            TrustData trustData = pnNationalRegistriesSecretService.getTrustedCertFromSecret(adeLegalSecretConfig.getTrustData());
+            TrustData trustData = pnNationalRegistriesSecretService.getTrustedCertFromSecret(nationalRegistriesConfig.getAde().getLegalTrustSecret());
             return secureWebClientUtils.getSslContext(SslContextBuilder.forClient(), trustData.getTrust());
         } catch (IOException e) {
             throw new PnInternalException(ERROR_MESSAGE_CHECK_CF, ERROR_CODE_CHECK_CF, e);

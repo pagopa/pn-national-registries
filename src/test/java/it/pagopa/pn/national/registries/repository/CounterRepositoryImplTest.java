@@ -28,14 +28,9 @@ class CounterRepositoryImplTest {
 
     @Test
     void getCounter() {
-        when(dynamoDbEnhancedAsyncClient.table(eq("pn-counter"), any()))
+        when(dynamoDbEnhancedAsyncClient.table(eq("test-counter"), any()))
                 .thenReturn(table);
-        var config = new NationalRegistriesConfig();
-        var dao = new NationalRegistriesConfig.Dao();
-        dao.setCounterTableName("pn-counter");
-        config.setDao(dao);
-        var counterRepository = new CounterRepositoryImpl(dynamoDbEnhancedAsyncClient, config);
-        counterRepository.initTable();
+        var counterRepository = new CounterRepositoryImpl(dynamoDbEnhancedAsyncClient, config());
         when(table.updateItem((UpdateItemEnhancedRequest) any()))
                 .thenReturn(CompletableFuture.completedFuture(new CounterModel()));
         StepVerifier.create(counterRepository.getCounter(""))
@@ -45,8 +40,16 @@ class CounterRepositoryImplTest {
 
     @Test
     void createUpdateItemEnhancedRequest() {
-        CounterRepositoryImpl counterRepository = new CounterRepositoryImpl(dynamoDbEnhancedAsyncClient, new NationalRegistriesConfig());
+        CounterRepositoryImpl counterRepository = new CounterRepositoryImpl(dynamoDbEnhancedAsyncClient, config());
         UpdateItemEnhancedRequest<CounterModel> upd = counterRepository.createUpdateItemEnhancedRequest("anpr");
         assertNotNull(upd);
+    }
+
+    private NationalRegistriesConfig config() {
+        var config = new NationalRegistriesConfig();
+        var dao = new NationalRegistriesConfig.Dao();
+        dao.setCounterTableName("test-counter");
+        config.setDao(dao);
+        return config;
     }
 }

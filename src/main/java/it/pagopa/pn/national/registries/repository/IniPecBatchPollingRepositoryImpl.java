@@ -3,8 +3,6 @@ package it.pagopa.pn.national.registries.repository;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.constant.BatchStatus;
 import it.pagopa.pn.national.registries.entity.BatchPolling;
-import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 import reactor.core.publisher.Flux;
@@ -25,16 +23,15 @@ import static it.pagopa.pn.national.registries.constant.BatchPollingConstant.*;
 
 @Component
 @lombok.CustomLog
-@RequiredArgsConstructor
 public class IniPecBatchPollingRepositoryImpl implements IniPecBatchPollingRepository {
 
-    private final DynamoDbEnhancedAsyncClient dynamoDbEnhancedAsyncClient;
     private final NationalRegistriesConfig nationalRegistriesConfig;
-    private DynamoDbAsyncTable<BatchPolling> table;
+    private final DynamoDbAsyncTable<BatchPolling> table;
 
-    @PostConstruct
-    void initTable() {
-        table = dynamoDbEnhancedAsyncClient.table("pn-batchPolling", TableSchema.fromClass(BatchPolling.class));
+    public IniPecBatchPollingRepositoryImpl(DynamoDbEnhancedAsyncClient dynamoDbEnhancedAsyncClient,
+                                           NationalRegistriesConfig nationalRegistriesConfig) {
+        this.table = dynamoDbEnhancedAsyncClient.table(nationalRegistriesConfig.getDao().getBatchPollingTableName(), TableSchema.fromClass(BatchPolling.class));
+        this.nationalRegistriesConfig = nationalRegistriesConfig;
     }
 
     @Override

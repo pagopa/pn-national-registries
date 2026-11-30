@@ -3,7 +3,7 @@ package it.pagopa.pn.national.registries.client.anpr;
 import it.pagopa.pn.commons.exceptions.PnInternalException;
 import it.pagopa.pn.national.registries.cache.AccessTokenCacheEntry;
 import it.pagopa.pn.national.registries.cache.AccessTokenExpiringMap;
-import it.pagopa.pn.national.registries.config.anpr.AnprSecretConfig;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesException;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.ApiClient;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.api.E002ServiceApi;
@@ -16,6 +16,7 @@ import it.pagopa.pn.national.registries.model.JwtConfig;
 import it.pagopa.pn.national.registries.model.PdndSecretValue;
 import it.pagopa.pn.national.registries.service.PnNationalRegistriesSecretService;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -55,8 +56,14 @@ class AnprClientTest {
     @Mock
     ApiClient apiClient;
 
-    @MockitoBean
-    AnprSecretConfig anprSecretConfig;
+    private final NationalRegistriesConfig nationalRegistriesConfig = new NationalRegistriesConfig();
+
+    @BeforeEach
+    void setUpConfig() {
+        var anpr = new NationalRegistriesConfig.Anpr();
+        anpr.setPdndClientSecret("anpr-pdnd");
+        nationalRegistriesConfig.setAnpr(anpr);
+    }
 
     @MockitoBean
     PnNationalRegistriesSecretService pnNationalRegistriesSecretService;
@@ -65,7 +72,7 @@ class AnprClientTest {
     @DisplayName("Should return false when the exception is not webclientresponseexception")
     void shouldRetryWhenNotWebClientResponseExceptionThenReturnFalse() {
         AnprClient anprClient = new AnprClient(accessTokenExpiringMap,agidJwtSignature, e002ServiceApi, agidJwtTrackingEvidence,
-                anprSecretConfig, pnNationalRegistriesSecretService);
+                nationalRegistriesConfig, pnNationalRegistriesSecretService);
         assertFalse(anprClient.shouldRetry(new Exception()));
     }
 
@@ -73,7 +80,7 @@ class AnprClientTest {
     @DisplayName("Should return true when the exception is webclientresponseexception and the status code is 401")
     void shouldRetryWhenWebClientResponseExceptionAndStatusCodeIs401ThenReturnTrue() {
         AnprClient anprClient = new AnprClient(accessTokenExpiringMap, agidJwtSignature, e002ServiceApi, agidJwtTrackingEvidence,
-                 anprSecretConfig, pnNationalRegistriesSecretService);
+                 nationalRegistriesConfig, pnNationalRegistriesSecretService);
         WebClientResponseException webClientResponseException = new WebClientResponseException("message",
                 HttpStatus.UNAUTHORIZED.value(), "statusText", HttpHeaders.EMPTY, null, null);
         assertTrue(anprClient.shouldRetry(webClientResponseException));
@@ -82,7 +89,7 @@ class AnprClientTest {
     @Test
     void callEService() {
         AnprClient anprClient = new AnprClient(accessTokenExpiringMap, agidJwtSignature, e002ServiceApi, agidJwtTrackingEvidence,
-                 anprSecretConfig, pnNationalRegistriesSecretService);
+                 nationalRegistriesConfig, pnNationalRegistriesSecretService);
 
         RichiestaE002 richiestaE002 = new RichiestaE002();
         TipoCriteriRicercaE002 dto = new TipoCriteriRicercaE002();
@@ -118,7 +125,7 @@ class AnprClientTest {
         when(responseSpec.bodyToMono(RispostaE002OK.class)).thenReturn(Mono.just(rispostaE002OKDto));
         PdndSecretValue pdndSecretValue = new PdndSecretValue();
         pdndSecretValue.setJwtConfig(new JwtConfig());
-        when(pnNationalRegistriesSecretService.getPdndSecretValue(any())).thenReturn(pdndSecretValue);
+        when(pnNationalRegistriesSecretService.getPdndSecretValue("anpr-pdnd")).thenReturn(pdndSecretValue);
         StepVerifier.create(anprClient.callEService(richiestaE002))
                 .expectNext(rispostaE002OKDto)
                 .verifyComplete();
@@ -127,7 +134,7 @@ class AnprClientTest {
     @Test
     void callEService2() {
         AnprClient anprClient = new AnprClient(accessTokenExpiringMap, agidJwtSignature, e002ServiceApi, agidJwtTrackingEvidence,
-                 anprSecretConfig, pnNationalRegistriesSecretService);
+                 nationalRegistriesConfig, pnNationalRegistriesSecretService);
 
         RichiestaE002 richiestaE002 = new RichiestaE002();
         TipoCriteriRicercaE002 dto = new TipoCriteriRicercaE002();
@@ -161,7 +168,7 @@ class AnprClientTest {
         when(responseSpec.bodyToMono(RispostaE002OK.class)).thenReturn(Mono.error(exception));
         PdndSecretValue pdndSecretValue = new PdndSecretValue();
         pdndSecretValue.setJwtConfig(new JwtConfig());
-        when(pnNationalRegistriesSecretService.getPdndSecretValue(any())).thenReturn(pdndSecretValue);
+        when(pnNationalRegistriesSecretService.getPdndSecretValue("anpr-pdnd")).thenReturn(pdndSecretValue);
 
         StepVerifier.create(anprClient.callEService(richiestaE002))
                 .verifyError(PnNationalRegistriesException.class);
@@ -170,7 +177,7 @@ class AnprClientTest {
     @Test
     void callEService3() {
         AnprClient anprClient = new AnprClient(accessTokenExpiringMap, agidJwtSignature, e002ServiceApi, agidJwtTrackingEvidence,
-                 anprSecretConfig, pnNationalRegistriesSecretService);
+                 nationalRegistriesConfig, pnNationalRegistriesSecretService);
 
         RichiestaE002 richiestaE002 = new RichiestaE002();
         TipoCriteriRicercaE002 dto = new TipoCriteriRicercaE002();
@@ -204,7 +211,7 @@ class AnprClientTest {
         when(responseSpec.bodyToMono(RispostaE002OK.class)).thenReturn(Mono.error(exception));
         PdndSecretValue secret = new PdndSecretValue();
         secret.setJwtConfig(new JwtConfig());
-        when(pnNationalRegistriesSecretService.getPdndSecretValue(any())).thenReturn(secret);
+        when(pnNationalRegistriesSecretService.getPdndSecretValue("anpr-pdnd")).thenReturn(secret);
         StepVerifier.create(anprClient.callEService(richiestaE002))
                 .verifyError(PnInternalException.class);
     }
@@ -212,7 +219,7 @@ class AnprClientTest {
     @Test
     void callAnprDoOnError() {
         AnprClient anprClient = new AnprClient(accessTokenExpiringMap, agidJwtSignature, e002ServiceApi, agidJwtTrackingEvidence,
-                anprSecretConfig, pnNationalRegistriesSecretService);
+                nationalRegistriesConfig, pnNationalRegistriesSecretService);
 
         RichiestaE002 richiestaE002 = new RichiestaE002();
         TipoCriteriRicercaE002 dto = new TipoCriteriRicercaE002();
@@ -248,7 +255,7 @@ class AnprClientTest {
         when(responseSpec.bodyToMono(RispostaE002OK.class)).thenReturn(Mono.error(exception));
         PdndSecretValue secret = new PdndSecretValue();
         secret.setJwtConfig(new JwtConfig());
-        when(pnNationalRegistriesSecretService.getPdndSecretValue(any())).thenReturn(secret);
+        when(pnNationalRegistriesSecretService.getPdndSecretValue("anpr-pdnd")).thenReturn(secret);
         StepVerifier.create(anprClient.callEService(richiestaE002))
                 .verifyError(PnNationalRegistriesException.class);
     }

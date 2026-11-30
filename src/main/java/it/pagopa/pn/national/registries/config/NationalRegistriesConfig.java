@@ -37,25 +37,19 @@ public class NationalRegistriesConfig {
 
     @Data
     public static class Ade {
-        @ToString.Exclude
         private String auth;
         private String legalBaseUrl;
         private String legalNameId;
-        @ToString.Exclude
         private String legalTrustSecret;
         private String checkCfBaseUrl;
-        @ToString.Exclude
         private String checkCfPdndClientSecret;
-        @ToString.Exclude
         private String checkCfTrustSecret;
     }
 
     @Data
     public static class Anpr {
         private String baseUrl;
-        @ToString.Exclude
         private String pdndClientSecret;
-        @ToString.Exclude
         private String trustSecret;
         private String addressCompositionMode;
     }
@@ -66,6 +60,8 @@ public class NationalRegistriesConfig {
         private String shedlockTableName;
         private String batchesTableName;
         private String requestsTableName;
+        private String batchRequestTableName;
+        private String batchPollingTableName;
     }
 
     @Data
@@ -91,7 +87,6 @@ public class NationalRegistriesConfig {
     @Data
     public static class Inad {
         private String baseUrl;
-        @ToString.Exclude
         private String pdndClientSecret;
         private Integer maxBatchSize;
         private Integer requestMaxRetry;
@@ -114,7 +109,6 @@ public class NationalRegistriesConfig {
     public static class Infocamere {
         private String baseUrl;
         private String clientId;
-        @ToString.Exclude
         private String certPath;
         private Integer connectionTimeoutMillis;
         private Integer readTimeoutMillis;
@@ -126,7 +120,6 @@ public class NationalRegistriesConfig {
     @Data
     public static class Ipa {
         private String baseUrl;
-        @ToString.Exclude
         private String secret;
     }
 

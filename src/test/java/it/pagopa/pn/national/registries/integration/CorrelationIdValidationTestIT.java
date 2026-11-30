@@ -6,6 +6,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import software.amazon.awssdk.services.dynamodb.model.ScanRequest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,6 +16,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
  * PN-22205 / PN-22206 / PN-22207: il correlationId deve rispettare lo schema CorrelationId dell'OpenAPI.
  */
 @SpringBootTest(classes = PnNationalRegistriesTestApplication.class)
+@TestPropertySource(properties = "pn.national-registries.dao.batch-request-table-name="
+        + CorrelationIdValidationTestIT.BATCH_REQUESTS_TABLE)
 class CorrelationIdValidationTestIT extends AbstractNationalRegistriesComponentIT {
 
     private static final String X_REQUEST_ID = "X-Request-ID";

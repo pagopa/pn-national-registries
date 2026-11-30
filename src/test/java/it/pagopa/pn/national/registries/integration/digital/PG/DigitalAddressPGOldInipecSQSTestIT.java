@@ -48,6 +48,8 @@ import static org.mockito.Mockito.when;
 @TestPropertySource(properties = {
         "pn.national-registries.enable-inad-massive-api=false",
         "pn.national-registries.enable-old-inipec-flow=true",
+        "pn.national-registries.dao.batch-request-table-name=" + DigitalAddressPGOldInipecSQSTestIT.BATCH_REQUESTS_TABLE,
+        "pn.national-registries.dao.batch-polling-table-name=" + DigitalAddressPGOldInipecSQSTestIT.BATCH_POLLING_TABLE,
         "pn.national-registries.enable-pf-pec-fallback-flow=true",
         "pn.national-registries.inipec.polling-first-attempt-delay-seconds-per-cf=0",
         "pn.national-registries.inipec.polling-first-attempt-fixed-delay-seconds=0",

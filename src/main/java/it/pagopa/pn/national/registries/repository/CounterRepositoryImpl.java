@@ -2,8 +2,6 @@ package it.pagopa.pn.national.registries.repository;
 
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.entity.CounterModel;
-import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbAsyncTable;
@@ -13,16 +11,13 @@ import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
 
 @Component
 @lombok.CustomLog
-@RequiredArgsConstructor
 public class CounterRepositoryImpl implements CounterRepository {
 
-    private final DynamoDbEnhancedAsyncClient dynamoDbEnhancedAsyncClient;
-    private final NationalRegistriesConfig nationalRegistriesConfig;
-    private DynamoDbAsyncTable<CounterModel> table;
+    private final DynamoDbAsyncTable<CounterModel> table;
 
-    @PostConstruct
-    void initTable() {
-        table = dynamoDbEnhancedAsyncClient.table(nationalRegistriesConfig.getDao().getCounterTableName(), TableSchema.fromClass(CounterModel.class));
+    public CounterRepositoryImpl(DynamoDbEnhancedAsyncClient dynamoDbEnhancedAsyncClient,
+                                 NationalRegistriesConfig nationalRegistriesConfig) {
+        this.table = dynamoDbEnhancedAsyncClient.table(nationalRegistriesConfig.getDao().getCounterTableName(), TableSchema.fromClass(CounterModel.class));
     }
 
     @Override

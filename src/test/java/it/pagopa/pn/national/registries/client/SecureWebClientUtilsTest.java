@@ -3,7 +3,7 @@ package it.pagopa.pn.national.registries.client;
 import io.netty.handler.ssl.JdkSslClientContext;
 import io.netty.handler.ssl.SslContext;
 import io.netty.handler.ssl.SslContextBuilder;
-import it.pagopa.pn.national.registries.config.adecheckcf.CheckCfSecretConfig;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.model.SSLData;
 import it.pagopa.pn.national.registries.utils.X509CertificateUtils;
 import org.junit.jupiter.api.Assertions;
@@ -29,7 +29,7 @@ class SecureWebClientUtilsTest {
     @Autowired
     private SecureWebClientUtils secureWebClientUtils;
     @MockitoBean
-    private CheckCfSecretConfig checkCfSecretConfig;
+    private NationalRegistriesConfig nationalRegistriesConfig;
 
     @MockitoBean
     private X509CertificateUtils x509CertificateUtils;
@@ -43,7 +43,10 @@ class SecureWebClientUtilsTest {
         when(sslContextBuilder.keyManager(any(PrivateKey.class), any(X509Certificate.class))).thenReturn(sslContextBuilder);
 
         SSLData sslData = new SSLData();
-        when(x509CertificateUtils.getKeyAndCertificate(any())).thenReturn(sslData);
+        var ade = new NationalRegistriesConfig.Ade();
+        ade.setAuth("ade-auth");
+        when(nationalRegistriesConfig.getAde()).thenReturn(ade);
+        when(x509CertificateUtils.getKeyAndCertificate("ade-auth")).thenReturn(sslData);
         when(x509CertificateUtils.getPrivateKey(any())).thenReturn(mock(PrivateKey.class));
         when(x509CertificateUtils.loadCertificate(any())).thenReturn(mock(X509Certificate.class));
 
@@ -90,7 +93,10 @@ class SecureWebClientUtilsTest {
 
         when(sslContextBuilder.trustManager((InputStream) any())).thenReturn(sslContextBuilder);
         when(sslContextBuilder.keyManager(any(PrivateKey.class), any(X509Certificate.class))).thenReturn(sslContextBuilder);
-        when(x509CertificateUtils.getKeyAndCertificate(any())).thenReturn(new SSLData());
+        var ade = new NationalRegistriesConfig.Ade();
+        ade.setAuth("ade-auth");
+        when(nationalRegistriesConfig.getAde()).thenReturn(ade);
+        when(x509CertificateUtils.getKeyAndCertificate("ade-auth")).thenReturn(new SSLData());
         when(x509CertificateUtils.getPrivateKey(any())).thenReturn(mock(PrivateKey.class));
         when(x509CertificateUtils.loadCertificate(any())).thenReturn(mock(X509Certificate.class));
 

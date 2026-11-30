@@ -58,6 +58,8 @@ import static org.mockito.Mockito.*;
         "pn.national-registries.enable-pf-pec-fallback-flow=true",
         "pn.national-registries.enable-inad-massive-api=true",
         "pn.national-registries.enable-old-inipec-flow=true",
+        "pn.national-registries.dao.batch-request-table-name=" + DigitalAddressPFMassiveFallbackOldInipecTestIT.BATCH_REQUESTS_TABLE,
+        "pn.national-registries.dao.batch-polling-table-name=" + DigitalAddressPFMassiveFallbackOldInipecTestIT.BATCH_POLLING_TABLE,
         "pn.national-registries.inad.max-batch-size=9",
         "pn.national-registries.inad.request-max-retry=2",
         "pn.national-registries.inad.request-retry-after=0",

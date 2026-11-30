@@ -40,7 +40,7 @@ public class IniPecBatchRequestRepositoryImpl implements IniPecBatchRequestRepos
 
     public IniPecBatchRequestRepositoryImpl(DynamoDbEnhancedAsyncClient dynamoDbEnhancedAsyncClient,
                                             NationalRegistriesConfig nationalRegistriesConfig) {
-        this.table = dynamoDbEnhancedAsyncClient.table("pn-batchRequests", TableSchema.fromClass(BatchRequest.class));
+        this.table = dynamoDbEnhancedAsyncClient.table(nationalRegistriesConfig.getDao().getBatchRequestTableName(), TableSchema.fromClass(BatchRequest.class));
         this.nationalRegistriesConfig = nationalRegistriesConfig;
     }
 

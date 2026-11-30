@@ -30,8 +30,6 @@ class CheckCfClientConfigtest {
     @MockitoBean
     SecureWebClientUtils secureWebClientUtils;
     @MockitoBean
-    CheckCfSecretConfig checkCfSecretConfig;
-    @MockitoBean
     PnNationalRegistriesSecretService pnNationalRegistriesSecretService;
     @Mock
     private WebClient.Builder webClientBuilder;
@@ -55,8 +53,9 @@ class CheckCfClientConfigtest {
         var config = new NationalRegistriesConfig();
         var ade = new NationalRegistriesConfig.Ade();
         ade.setCheckCfBaseUrl("basePath");
+        ade.setCheckCfTrustSecret("check-cf-trust");
         config.setAde(ade);
-        checkCfClientConfig = new CheckCfClientConfig(customRetryConfig, pnNationalRegistriesSecretService, checkCfSecretConfig, secureWebClientUtils, config);
+        checkCfClientConfig = new CheckCfClientConfig(customRetryConfig, pnNationalRegistriesSecretService, secureWebClientUtils, config);
     }
 
     @Test
@@ -64,7 +63,7 @@ class CheckCfClientConfigtest {
         TrustData trustData = new TrustData();
         trustData.setTrust("trust");
 
-        when(pnNationalRegistriesSecretService.getTrustedCertFromSecret(any())).thenReturn(trustData);
+        when(pnNationalRegistriesSecretService.getTrustedCertFromSecret("check-cf-trust")).thenReturn(trustData);
         when(secureWebClientUtils.getSslContextForAde(any(), any())).thenReturn(mock(SslContext.class));
         when(customRetryConfig.buildRetryExchangeFilterFunction()).thenReturn(mock(ExchangeFilterFunction.class));
         VerificheApi verificheapi = checkCfClientConfig.verificheApi();

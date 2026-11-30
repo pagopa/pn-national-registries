@@ -2,7 +2,7 @@ package it.pagopa.pn.national.registries.client;
 
 import io.netty.handler.ssl.SslContext;
 import io.netty.handler.ssl.SslContextBuilder;
-import it.pagopa.pn.national.registries.config.adecheckcf.CheckCfSecretConfig;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.model.SSLData;
 import it.pagopa.pn.national.registries.utils.X509CertificateUtils;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +20,7 @@ import java.util.Base64;
 @RequiredArgsConstructor
 public class SecureWebClientUtils {
 
-    private final CheckCfSecretConfig checkCfSecretConfig;
+    private final NationalRegistriesConfig nationalRegistriesConfig;
     private final X509CertificateUtils x509CertificateUtils;
 
     public final SslContext getSslContext(SslContextBuilder sslContextBuilder, String trust) throws SSLException {
@@ -36,7 +36,7 @@ public class SecureWebClientUtils {
         if (notHasTrust) {
             return sslContextBuilder.build();
         }
-        SSLData sslData = x509CertificateUtils.getKeyAndCertificate(checkCfSecretConfig.getAuthChannelData());
+        SSLData sslData = x509CertificateUtils.getKeyAndCertificate(nationalRegistriesConfig.getAde().getAuth());
         return sslContextBuilder.trustManager(getTrustCertInputStream(trust))
                 .keyManager(x509CertificateUtils.getPrivateKey(sslData.getSecretid()), x509CertificateUtils.loadCertificate(sslData.getCert())).build();
     }

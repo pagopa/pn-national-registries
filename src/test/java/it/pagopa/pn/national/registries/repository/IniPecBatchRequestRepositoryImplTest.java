@@ -42,7 +42,10 @@ class IniPecBatchRequestRepositoryImplTest {
 
     @BeforeEach
     void setUp() {
-        when(dynamoDbEnhancedAsyncClient.table(any(), any())).thenReturn(dynamoDbAsyncTable);
+        var dao = new NationalRegistriesConfig.Dao();
+        dao.setBatchRequestTableName("test-batch-requests");
+        when(nationalRegistriesConfig.getDao()).thenReturn(dao);
+        when(dynamoDbEnhancedAsyncClient.table(eq("test-batch-requests"), any())).thenReturn(dynamoDbAsyncTable);
         batchRequestRepository = new IniPecBatchRequestRepositoryImpl(dynamoDbEnhancedAsyncClient, nationalRegistriesConfig);
     }
 
