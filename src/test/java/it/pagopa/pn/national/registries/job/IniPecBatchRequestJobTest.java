@@ -56,8 +56,8 @@ class IniPecBatchRequestJobTest {
     @BeforeEach
     void setUp() {
         NationalRegistriesConfig.Inipec inipec = new NationalRegistriesConfig.Inipec();
-        inipec.setMaxBatchRequestSize(MAX_BATCH_SIZE);
-        inipec.setBatchRequestMaxRetry(MAX_RETRY);
+        inipec.setMaxBatchSize(MAX_BATCH_SIZE);
+        inipec.setRequestMaxRetry(MAX_RETRY);
         inipec.setRequestRetryAfter(RETRY_AFTER);
         NationalRegistriesConfig config = new NationalRegistriesConfig();
         config.setInipec(inipec);

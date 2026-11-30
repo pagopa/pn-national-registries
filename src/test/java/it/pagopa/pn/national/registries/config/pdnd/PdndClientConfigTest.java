@@ -33,7 +33,9 @@ class PdndClientConfigTest {
         when(webClientBuilder.filter(any())).thenReturn(webClientBuilder);
         when(webClientBuilder.clientConnector(any())).thenReturn(webClientBuilder);
         nationalRegistriesConfig = new NationalRegistriesConfig();
-        nationalRegistriesConfig.setPdndBaseURL("basePath");
+        var pdnd = new NationalRegistriesConfig.Pdnd();
+        pdnd.setBaseUrl("basePath");
+        nationalRegistriesConfig.setPdnd(pdnd);
         pdndClientConfig = new PdndClientConfig(webClientBuilder, nationalRegistriesConfig);
     }
 

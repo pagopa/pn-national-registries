@@ -51,12 +51,12 @@ import static org.mockito.Mockito.when;
         "pn.national-registries.enable-pf-pec-fallback-flow=true",
         "pn.national-registries.inipec.polling-first-attempt-delay-seconds-per-cf=0",
         "pn.national-registries.inipec.polling-first-attempt-fixed-delay-seconds=0",
-        "pn.national-registries.inipec.batch-request-max-retry=1",
-        "pn.national-registries.inipec.batch.polling.recovery.after=0",
-        "pn.national-registries.inipec.batch-polling-max-retry=1",
-        "pn.national-registries.inipec.batch-polling-in-progress-max-retry=1",
+        "pn.national-registries.inipec.request-max-retry=1",
+        "pn.national-registries.inipec.polling-recovery-after=0",
+        "pn.national-registries.inipec.polling-error-max-retry=1",
+        "pn.national-registries.inipec.polling-in-progress-max-retry=1",
         "spring.task.scheduling.enabled=false",
-        "pn.national-registries.inipec.batch-request-recovery-after=0"
+        "pn.national-registries.inipec.request-recovery-after=0"
 })
 class DigitalAddressPGOldInipecSQSTestIT extends AbstractNationalRegistriesComponentIT {
 

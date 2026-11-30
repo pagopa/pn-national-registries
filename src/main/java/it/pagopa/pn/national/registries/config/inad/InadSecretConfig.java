@@ -1,18 +1,16 @@
 package it.pagopa.pn.national.registries.config.inad;
 
-import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
-@Slf4j
-@Getter
-public class InadSecretConfig{
+@RequiredArgsConstructor
+public class InadSecretConfig {
 
-   private final String pdndSecret;
+    private final NationalRegistriesConfig nationalRegistriesConfig;
 
-    public InadSecretConfig(@Value("${pn.national.registries.pdnd.inad.secret}") String pdndSecret) {
-        this.pdndSecret = pdndSecret;
+    public String getPdndSecret() {
+        return nationalRegistriesConfig.getInad().getPdndClientSecret();
     }
 }

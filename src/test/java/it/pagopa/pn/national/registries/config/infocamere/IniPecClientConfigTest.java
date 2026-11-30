@@ -1,5 +1,6 @@
 package it.pagopa.pn.national.registries.config.infocamere;
 
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import io.netty.handler.timeout.ReadTimeoutException;
 import it.pagopa.pn.national.registries.config.CustomRetryConfig;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.api.PecApi;
@@ -51,13 +52,23 @@ class IniPecClientConfigTest {
     }
 
     private IniPecClientConfig buildPecClientConfig(boolean shouldRetryOnTimeout) {
-        return new IniPecClientConfig(customRetryConfig, webClientBuilder, MAX_RETRY_ATTEMPTS, shouldRetryOnTimeout);
+        var config = new NationalRegistriesConfig();
+        var infocamere = new NationalRegistriesConfig.Infocamere();
+        infocamere.setBaseUrl(BASE_PATH);
+        infocamere.setMaxRetryAttempts(MAX_RETRY_ATTEMPTS);
+        infocamere.setRetryOnTimeout(shouldRetryOnTimeout);
+        infocamere.setConnectionTimeoutMillis(4000);
+        infocamere.setReadTimeoutMillis(15000);
+        config.setInfocamere(infocamere);
+        var client = new IniPecClientConfig(customRetryConfig, webClientBuilder, config);
+        client.configureTimeouts();
+        return client;
     }
 
     @Test
     void testPecApi() {
         IniPecClientConfig iniPecClientConfig = buildPecClientConfig(true);
-        PecApi pecApi = iniPecClientConfig.pecApi(BASE_PATH);
+        PecApi pecApi = iniPecClientConfig.pecApi();
         assertEquals(BASE_PATH, pecApi.getApiClient().getBasePath());
     }
 

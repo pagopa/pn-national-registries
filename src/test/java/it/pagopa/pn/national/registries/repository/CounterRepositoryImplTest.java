@@ -1,5 +1,6 @@
 package it.pagopa.pn.national.registries.repository;
 
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.entity.CounterModel;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,6 +15,7 @@ import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -26,9 +28,14 @@ class CounterRepositoryImplTest {
 
     @Test
     void getCounter() {
-        when(dynamoDbEnhancedAsyncClient.table(any(), any()))
+        when(dynamoDbEnhancedAsyncClient.table(eq("pn-counter"), any()))
                 .thenReturn(table);
-        CounterRepository counterRepository = new CounterRepositoryImpl(dynamoDbEnhancedAsyncClient, "");
+        var config = new NationalRegistriesConfig();
+        var dao = new NationalRegistriesConfig.Dao();
+        dao.setCounterTableName("pn-counter");
+        config.setDao(dao);
+        var counterRepository = new CounterRepositoryImpl(dynamoDbEnhancedAsyncClient, config);
+        counterRepository.initTable();
         when(table.updateItem((UpdateItemEnhancedRequest) any()))
                 .thenReturn(CompletableFuture.completedFuture(new CounterModel()));
         StepVerifier.create(counterRepository.getCounter(""))
@@ -38,7 +45,7 @@ class CounterRepositoryImplTest {
 
     @Test
     void createUpdateItemEnhancedRequest() {
-        CounterRepositoryImpl counterRepository = new CounterRepositoryImpl(dynamoDbEnhancedAsyncClient, "");
+        CounterRepositoryImpl counterRepository = new CounterRepositoryImpl(dynamoDbEnhancedAsyncClient, new NationalRegistriesConfig());
         UpdateItemEnhancedRequest<CounterModel> upd = counterRepository.createUpdateItemEnhancedRequest("anpr");
         assertNotNull(upd);
     }

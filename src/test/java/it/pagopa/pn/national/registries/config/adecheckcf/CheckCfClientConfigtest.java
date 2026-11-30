@@ -1,5 +1,6 @@
 package it.pagopa.pn.national.registries.config.adecheckcf;
 
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import io.netty.handler.ssl.SslContext;
 import it.pagopa.pn.national.registries.client.SecureWebClientUtils;
 import it.pagopa.pn.national.registries.config.CustomRetryConfig;
@@ -51,7 +52,11 @@ class CheckCfClientConfigtest {
         when(webClientBuilder.filters(any())).thenReturn(webClientBuilder);
         when(webClientBuilder.filter(any())).thenReturn(webClientBuilder);
         when(webClientBuilder.clientConnector(any())).thenReturn(webClientBuilder);
-        checkCfClientConfig = new CheckCfClientConfig(customRetryConfig, pnNationalRegistriesSecretService, checkCfSecretConfig, secureWebClientUtils);
+        var config = new NationalRegistriesConfig();
+        var ade = new NationalRegistriesConfig.Ade();
+        ade.setCheckCfBaseUrl("basePath");
+        config.setAde(ade);
+        checkCfClientConfig = new CheckCfClientConfig(customRetryConfig, pnNationalRegistriesSecretService, checkCfSecretConfig, secureWebClientUtils, config);
     }
 
     @Test
@@ -62,7 +67,7 @@ class CheckCfClientConfigtest {
         when(pnNationalRegistriesSecretService.getTrustedCertFromSecret(any())).thenReturn(trustData);
         when(secureWebClientUtils.getSslContextForAde(any(), any())).thenReturn(mock(SslContext.class));
         when(customRetryConfig.buildRetryExchangeFilterFunction()).thenReturn(mock(ExchangeFilterFunction.class));
-        VerificheApi verificheapi = checkCfClientConfig.verificheApi("basePath");
+        VerificheApi verificheapi = checkCfClientConfig.verificheApi();
 
         assertNotNull(verificheapi);
         assertEquals("basePath", verificheapi.getApiClient().getBasePath());

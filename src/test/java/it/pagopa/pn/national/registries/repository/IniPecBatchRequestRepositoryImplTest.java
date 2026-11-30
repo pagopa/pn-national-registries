@@ -131,8 +131,8 @@ class IniPecBatchRequestRepositoryImplTest {
 
         DynamoDbAsyncIndex<Object> index = mock(DynamoDbAsyncIndex.class);
         NationalRegistriesConfig.Inipec inipecConfig = new NationalRegistriesConfig.Inipec();
-        inipecConfig.setBatchRequestMaxRetry(RETRY);
-        inipecConfig.setBatchRequestRecoveryAfter(AFTER);
+        inipecConfig.setRequestMaxRetry(RETRY);
+        inipecConfig.setRequestRecoveryAfter(AFTER);
 
         when(nationalRegistriesConfig.getInipec())
                 .thenReturn(inipecConfig);
@@ -155,8 +155,8 @@ class IniPecBatchRequestRepositoryImplTest {
         SdkPublisher<Page<Object>> sdkPublisher = mock(SdkPublisher.class);
         DynamoDbAsyncIndex<Object> index = mock(DynamoDbAsyncIndex.class);
         NationalRegistriesConfig.Inipec inipecConfig = new NationalRegistriesConfig.Inipec();
-        inipecConfig.setBatchRequestMaxRetry(RETRY);
-        inipecConfig.setBatchRequestRecoveryAfter(AFTER);
+        inipecConfig.setRequestMaxRetry(RETRY);
+        inipecConfig.setRequestRecoveryAfter(AFTER);
 
         when(nationalRegistriesConfig.getInipec())
                 .thenReturn(inipecConfig);

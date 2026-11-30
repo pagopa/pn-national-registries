@@ -213,7 +213,7 @@ public class NationalRegistriesBatchesRepositoryImpl implements NationalRegistri
     }
 
     private void addTtl(Map<String, String> names, Map<String, AttributeValue> values, List<String> updates, Instant now) {
-        long ttl = now.plusSeconds(nationalRegistriesConfig.getTtl()).getEpochSecond();
+        long ttl = now.plusSeconds(nationalRegistriesConfig.getBatchRequestTtl()).getEpochSecond();
         names.put("#ttl", NationalRegistriesRequest.COL_TTL);
         values.put(":ttl", AttributeValue.builder().n(Long.toString(ttl)).build());
         updates.add("#ttl = :ttl");

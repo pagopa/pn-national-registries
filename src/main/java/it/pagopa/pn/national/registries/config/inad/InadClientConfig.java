@@ -24,14 +24,14 @@ public class InadClientConfig extends CommonBaseClient {
     @Bean
     ApiEstrazioniPuntualiApi apiEstrazioniPuntualiApi() {
         var apiClient = new ApiClient(initWebClient(this.builder, "INAD"));
-        apiClient.setBasePath(nationalRegistriesConfig.getInadBaseURL());
+        apiClient.setBasePath(nationalRegistriesConfig.getInad().getBaseUrl());
         return new ApiEstrazioniPuntualiApi(apiClient);
     }
 
     @Bean
     ApiEstrazioniMultipleApi apiEstrazioniMultipleApi() {
         var apiClient = new ApiClient(initWebClient(this.builder, "INAD"));
-        apiClient.setBasePath(nationalRegistriesConfig.getInadBaseURL());
+        apiClient.setBasePath(nationalRegistriesConfig.getInad().getBaseUrl());
         return new ApiEstrazioniMultipleApi(apiClient);
     }
 

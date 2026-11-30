@@ -1,5 +1,6 @@
 package it.pagopa.pn.national.registries.config.anpr;
 
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import io.netty.handler.ssl.SslContext;
 import it.pagopa.pn.national.registries.client.SecureWebClientUtils;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.api.E002ServiceApi;
@@ -46,7 +47,11 @@ class AnprClientConfigTest {
         when(webClientBuilder.filters(any())).thenReturn(webClientBuilder);
         when(webClientBuilder.filter(any())).thenReturn(webClientBuilder);
         when(webClientBuilder.clientConnector(any())).thenReturn(webClientBuilder);
-        anprClientConfig = new AnprClientConfig(secureWebClientUtils, anprSecretConfig, pnNationalRegistriesSecretService, webClientBuilder);
+        var config = new NationalRegistriesConfig();
+        var anpr = new NationalRegistriesConfig.Anpr();
+        anpr.setBaseUrl("basePath");
+        config.setAnpr(anpr);
+        anprClientConfig = new AnprClientConfig(secureWebClientUtils, anprSecretConfig, pnNationalRegistriesSecretService, webClientBuilder, config);
     }
 
     @Test
@@ -56,7 +61,7 @@ class AnprClientConfigTest {
 
         when(pnNationalRegistriesSecretService.getTrustedCertFromSecret(any())).thenReturn(trustData);
         when(secureWebClientUtils.getSslContext(any(), anyString())).thenReturn(mock(SslContext.class));
-        E002ServiceApi e002ServiceApi = anprClientConfig.e002ServiceApi("basePath");
+        E002ServiceApi e002ServiceApi = anprClientConfig.e002ServiceApi();
 
         assertNotNull(e002ServiceApi);
         assertEquals("basePath", e002ServiceApi.getApiClient().getBasePath());

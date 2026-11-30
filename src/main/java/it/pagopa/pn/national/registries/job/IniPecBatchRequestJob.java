@@ -43,10 +43,10 @@ public class IniPecBatchRequestJob {
     private final InfoCamereConverter infoCamereConverter;
     private final BatchRequestService batchRequestService;
 
-    @Scheduled(fixedDelayString = "${pn.national-registries.inipec.batch-request-delay}")
+    @Scheduled(fixedDelayString = "${pn.national-registries.inipec.request-batch-job-delay}")
     @SchedulerLock(name = "inipecRequests",
-            lockAtMostFor = "${pn.national-registries.inipec.batch-request-lock-at-most}",
-            lockAtLeastFor = "${pn.national-registries.inipec.batch-request-lock-at-least}")
+            lockAtMostFor = "${pn.national-registries.inipec.request-batch-job-lock-at-most}",
+            lockAtLeastFor = "${pn.national-registries.inipec.request-batch-job-lock-at-least}")
     public void batchRequestScheduled() {
         MDCUtils.clearMDCKeys();
         String batchId = UUID.randomUUID().toString();
@@ -62,7 +62,7 @@ public class IniPecBatchRequestJob {
         return Flux.defer(() -> Flux.from(nationalRegistriesRequestsRepository.getRequestsByRegistryStatus(
                         GatewayDownstreamService.INIPEC, RequestStatusEnum.NOT_WORKED, config.getQueryLimit())))
                 .concatMapIterable(Page::items)
-                .take(config.getInipec().getMaxBatchRequestSize())
+                .take(config.getInipec().getMaxBatchSize())
                 .collectList();
     }
 
@@ -75,7 +75,7 @@ public class IniPecBatchRequestJob {
         IniPecBatchRequest iniPecBatchRequest = infoCamereConverter.createIniPecRequest(requests.stream().map(NationalRegistriesRequest::getTaxId).toList());
         log.info("INIPEC submitting batch {} with {} requests", batchId, requests.size());
         return infoCamereService.callEService(iniPecBatchRequest, batchId)
-                .onErrorResume(PnNationalRegistriesException.class,throwable -> batchRequestService.handleBatchError(throwable, requests, INIPEC, config.getInipec().getBatchRequestMaxRetry(), config.getInipec().getRequestRetryAfter())
+                .onErrorResume(PnNationalRegistriesException.class,throwable -> batchRequestService.handleBatchError(throwable, requests, INIPEC, config.getInipec().getRequestMaxRetry(), config.getInipec().getRequestRetryAfter())
                         .then(Mono.empty()))
                 .flatMap(iniPecBatchResponse -> persistBatch(iniPecBatchResponse, batchId, requests))
                 .then();

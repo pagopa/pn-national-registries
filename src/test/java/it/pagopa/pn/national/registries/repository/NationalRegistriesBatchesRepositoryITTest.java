@@ -38,7 +38,7 @@ import static it.pagopa.pn.national.registries.utils.GatewayUtils.formatInstant;
         "pn.national-registries.query-limit=2",
         "pn.national-registries.inad.polling-error-retry-after=60",
         "pn.national-registries.inad.polling-in-progress-retry-after=120",
-        "pn.national-registries.ttl=3600"
+        "pn.national-registries.batch-request-ttl=3600"
 })
 class NationalRegistriesBatchesRepositoryITTest extends BaseTest.WithLocalStack {
 

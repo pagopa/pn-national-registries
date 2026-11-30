@@ -1,14 +1,20 @@
 package it.pagopa.pn.national.registries.config.inad;
 
-import org.junit.jupiter.api.Assertions;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class InadSecretConfigTest {
 
     @Test
     void getInadSecretConfigTest() {
-        InadSecretConfig inadSecretConfig = new InadSecretConfig("test2");
-        Assertions.assertNotNull(inadSecretConfig.getPdndSecret());
+        var config = new NationalRegistriesConfig();
+        var inad = new NationalRegistriesConfig.Inad();
+        inad.setPdndClientSecret("pdnd");
+        config.setInad(inad);
+        var secrets = new InadSecretConfig(config);
+        assertEquals("pdnd", secrets.getPdndSecret());
     }
 
 }

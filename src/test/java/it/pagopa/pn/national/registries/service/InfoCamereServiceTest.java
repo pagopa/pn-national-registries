@@ -42,7 +42,7 @@ import static org.mockito.Mockito.*;
 
 @Slf4j
 @TestPropertySource(properties = {
-        "pn.national-registries.ttl=0",
+        "pn.national-registries.batch-request-ttl=0",
         "pn.national-registries.inipec.batch-request-pk-separator=~"
 })
 @ContextConfiguration(classes = {InfoCamereService.class})
@@ -519,4 +519,3 @@ class InfoCamereServiceTest {
         return codeSqsDto;
     }
 }
-

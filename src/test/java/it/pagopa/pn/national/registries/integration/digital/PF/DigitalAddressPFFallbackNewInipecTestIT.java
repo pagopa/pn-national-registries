@@ -51,10 +51,10 @@ import static org.mockito.Mockito.*;
         "pn.national-registries.inipec.polling-first-attempt-delay-seconds-per-cf=0",
         "pn.national-registries.inipec.polling-first-attempt-fixed-delay-seconds=0",
         "spring.task.scheduling.enabled=false",
-        "pn.national-registries.inipec.max-batch-request-size=20",
+        "pn.national-registries.inipec.max-batch-size=20",
         "pn.national-registries.inipec.request-retry-after=0",
-        "pn.national-registries.inipec.batch-request-max-retry=2",
-        "pn.national-registries.inipec.batch-polling-in-progress-max-retry=2",
+        "pn.national-registries.inipec.request-max-retry=2",
+        "pn.national-registries.inipec.polling-in-progress-max-retry=2",
         "pn.national-registries.inipec.polling-error-retry-after=0",
         "pn.national-registries.inipec.polling-in-progress-retry-after=0"
 })
