@@ -57,8 +57,8 @@ import java.util.*;
         "pn.national-registries.dao.counter-table-name=pn-counter",
         "pn.national-registries.environment-type=DEV",
         "pn.national-registries.custom-retry-max-attempts=3",
-        "pn.national-registries.dao.requestsTableName=pn-NationalRegistriesRequests",
-        "pn.national-registries.dao.shedlockTableName=pn-nationalRegistries-ShedLock",
+        "pn.national-registries.dao.requests-table-name=pn-NationalRegistriesRequests",
+        "pn.national-registries.dao.shedlock-table-name=pn-nationalRegistriesShedLock",
         "pn.national-registries.batch-request-ttl=1209600",
         "pn.national-registries.inipec.batch-request-pk-separator=~",
         "pn.national-registries.inipec.request-max-retry=3",
@@ -71,8 +71,8 @@ import java.util.*;
         "pn.national-registries.inipec.polling-error-max-retry=3",
         "pn.national-registries.inipec.polling-in-progress-max-retry=24",
         "pn.national-registries.inipec.polling-recovery-after=3600",
-        "pn.national-registries.inipec.first-attempt-delay-seconds-per-cf=0",
-        "pn.national-registries.inipec.first-attempt-fixed-delay-seconds=0",
+        "pn.national-registries.inipec.polling-first-attempt-delay-seconds-per-cf=0",
+        "pn.national-registries.inipec.polling-first-attempt-fixed-delay-seconds=0",
         "pn.national-registries.inad.max-batch-size=2",
         "pn.national-registries.inad.request-oldest-max-waiting-seconds=60",
         "pn.national-registries.inad.polling-first-attempt-delay-seconds-per-cf=0",
@@ -102,7 +102,7 @@ import java.util.*;
         "pn.national-registries.topic.gateway-response-queue-name=pn-national_registry_gateway_responses",
         "pn.national-registries.topic.input-queue-name=pn-national_registry_gateway_inputs",
         "pn.national-registries.topic.input-dlq-queue-name=pn-national_registry_gateway_inputs-DLQ",
-        "pn.national.registries.health-check-path=http://localhost"
+        "pn.national-registries.health-check-path=/actuator/health"
 })
 public abstract class AbstractNationalRegistriesComponentIT extends BaseTest.WithLocalStack {
 
@@ -176,7 +176,7 @@ public abstract class AbstractNationalRegistriesComponentIT extends BaseTest.Wit
         clearTable(BATCH_POLLING_TABLE, "batchId");
         clearTable(NATIONAL_REGISTRIES_BATCHES_TABLE, "batchId", "sk");
         clearTable(NATIONAL_REGISTRIES_REQUESTS_TABLE, "correlationId", "createdAt");
-        clearTable("pn-nationalRegistries-ShedLock", "_id");
+        clearTable("pn-nationalRegistriesShedLock", "_id");
         clearTable(COUNTER_TABLE, "eservice");
     }
 
