@@ -2,7 +2,6 @@ package it.pagopa.pn.national.registries.config;
 
 import it.pagopa.pn.commons.conf.SharedAutoConfiguration;
 import lombok.Data;
-import lombok.ToString;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -78,10 +77,6 @@ public class NationalRegistriesConfig {
         private Double pollingFirstAttemptDelaySecondsPerCf;
         private Integer pollingFirstAttemptFixedDelaySeconds;
         private Integer pollingRecoveryAfter;
-
-        private Integer maxBatchRequestSize;
-        private Integer batchRequestMaxRetry;
-        private Integer batchRequestRecoveryAfter;
     }
 
     @Data
@@ -98,11 +93,6 @@ public class NationalRegistriesConfig {
         private Integer pollingFirstAttemptFixedDelaySeconds;
         private Integer pollingErrorRetryAfter;
         private Integer pollingInProgressRetryAfter;
-        private Integer maxBatchRequestSize;
-        private Integer oldestRequestMaxWaitingSeconds;
-        private Integer batchPollingInProgressMaxRetry;
-        private Integer batchPollingMaxRetry;
-        private Integer batchRequestMaxRetry;
     }
 
     @Data

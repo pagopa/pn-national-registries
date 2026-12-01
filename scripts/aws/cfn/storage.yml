@@ -539,34 +539,35 @@ Outputs:
   EcsLogGroup:
     Value: !GetAtt PnNationalRegistriesLogGroup.Outputs.LogGroupName
 
+
   # National Registries Certificate renewal alarm DLQ
   CertificateDLQName:
     Value: !GetAtt PnNationalRegistriesCertificateDLQ.Outputs.QueueName
-  CertificateDLQURL:
+  CertificateDLQUrl:
     Value: !GetAtt PnNationalRegistriesCertificateDLQ.Outputs.QueueURL
-  CertificateDLQARN:
+  CertificateDLQArn:
     Value: !GetAtt PnNationalRegistriesCertificateDLQ.Outputs.QueueARN
-  CertificateDLQAlarmARN:
+  CertificateDLQAlarmArn:
     Value: !GetAtt PnNationalRegistriesCertificateDLQ.Outputs.SqsDLQAlarmArn
 
   # PnNationalRegistryGatewayInputs Queue
   GatewayInputsQueueName:
     Value: !GetAtt PnNationalRegistryGatewayInputsQueue.Outputs.QueueName
-  GatewayInputsQueueARN:
+  GatewayInputsQueueArn:
     Value: !GetAtt PnNationalRegistryGatewayInputsQueue.Outputs.QueueARN
   GatewayInputsDLQName:
     Value: !GetAtt PnNationalRegistryGatewayInputsQueue.Outputs.DeadLetterQueueName
-  GatewayInputsDLQURL:
+  GatewayInputsDLQUrl:
     Value: !GetAtt PnNationalRegistryGatewayInputsQueue.Outputs.DeadLetterQueueURL
-  GatewayInputsDLQARN:
+  GatewayInputsDLQArn:
     Value: !GetAtt PnNationalRegistryGatewayInputsQueue.Outputs.DeadLetterQueueARN
 
   # PnNationalRegistriesPolling Queue
   PollingQueueName:
     Value: !GetAtt PnNationalRegistriesPollingQueue.Outputs.QueueName
-  PollingQueueARN:
+  PollingQueueArn:
     Value: !GetAtt PnNationalRegistriesPollingQueue.Outputs.QueueARN
   GatewayResponsesQueueName:
     Value: !GetAtt PnNationalRegistriesGatewayResponsesQueue.Outputs.QueueName
-  GatewayResponsesQueueARN:
+  GatewayResponsesQueueArn:
     Value: !GetAtt PnNationalRegistriesGatewayResponsesQueue.Outputs.QueueARN
