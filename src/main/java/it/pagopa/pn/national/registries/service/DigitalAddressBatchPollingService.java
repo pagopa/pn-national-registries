@@ -72,9 +72,9 @@ public class DigitalAddressBatchPollingService{
     private static final int MAX_BATCH_POLLING_SIZE = 1;
 
 
-    @Scheduled(fixedDelayString = "${pn.national-registries.inipec.batch.polling.delay}")
-    @SchedulerLock(name = "batchPecPolling", lockAtMostFor = "${pn.national-registries.inipec.batch.polling.lock-at-most}",
-            lockAtLeastFor = "${pn.national-registries.inipec.batch.polling.lock-at-least}")
+    @Scheduled(fixedDelayString = "${pn.national-registries.inipec.polling-delay}")
+    @SchedulerLock(name = "batchPecPolling", lockAtMostFor = "${pn.national-registries.inipec.polling-lock-at-most}",
+            lockAtLeastFor = "${pn.national-registries.inipec.polling-lock-at-least}")
     public void batchPecPolling() {
         log.trace("IniPEC - batchPecPolling start");
         Page<BatchPolling> page;
@@ -94,9 +94,9 @@ public class DigitalAddressBatchPollingService{
         log.trace("IniPEC - batchPecPolling end");
     }
 
-    @Scheduled(fixedDelayString = "${pn.national-registries.inipec.batch.polling.recovery.delay}")
-    @SchedulerLock(name = "recoveryBatchPolling", lockAtMostFor = "${pn.national-registries.inipec.batch.polling.recovery.lock-at-most}",
-            lockAtLeastFor = "${pn.national-registries.inipec.batch.polling.recovery.lock-at-least}")
+    @Scheduled(fixedDelayString = "${pn.national-registries.inipec.polling-recovery-delay}")
+    @SchedulerLock(name = "recoveryBatchPolling", lockAtMostFor = "${pn.national-registries.inipec.polling-recovery-lock-at-most}",
+            lockAtLeastFor = "${pn.national-registries.inipec.polling-recovery-lock-at-least}")
     public void recoveryBatchPolling() {
         log.trace("IniPEC - recoveryBatchPolling start");
         batchPollingRepository.getBatchPollingToRecover()
@@ -167,7 +167,7 @@ public class DigitalAddressBatchPollingService{
         }else{
             polling.setRetry(polling.getRetry() != null ? polling.getRetry() + 1 : 1);
         }
-        if ( nationalRegistriesConfig.getInipec().getBatchPollingMaxRetry() <= Optional.ofNullable(polling.getRetry()).orElse(0) || nationalRegistriesConfig.getInipec().getBatchPollingInProgressMaxRetry() <= Optional.ofNullable(polling.getInProgressRetry()).orElse(0) ||
+        if ( nationalRegistriesConfig.getInipec().getPollingErrorMaxRetry() <= Optional.ofNullable(polling.getRetry()).orElse(0) || nationalRegistriesConfig.getInipec().getPollingInProgressMaxRetry() <= Optional.ofNullable(polling.getInProgressRetry()).orElse(0) ||
                 (throwable instanceof PnNationalRegistriesException exception && exception.getStatusCode() == HttpStatus.BAD_REQUEST)) {
             polling.setStatus(BatchStatus.ERROR.getValue());
             log.debug("IniPEC - batchId {} - polling {} status in {} (retry: {})", polling.getBatchId(), polling.getPollingId(), polling.getStatus(), polling.getRetry());

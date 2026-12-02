@@ -44,10 +44,10 @@ public class InadBatchRequestJob {
     private final NationalRegistriesConfig nationalRegistriesConfig;
     private final BatchRequestService batchRequestService;
 
-    @Scheduled(fixedDelayString = "${pn.national-registries.inad.batch-request-delay}")
+    @Scheduled(fixedDelayString = "${pn.national-registries.inad.request-batch-job-delay}")
     @SchedulerLock(name = "inadRequests",
-            lockAtMostFor = "${pn.national-registries.inad.batch-request-lock-at-most}",
-            lockAtLeastFor = "${pn.national-registries.inad.batch-request-lock-at-least}")
+            lockAtMostFor = "${pn.national-registries.inad.request-batch-job-lock-at-most}",
+            lockAtLeastFor = "${pn.national-registries.inad.request-batch-job-lock-at-least}")
     public void batchRequest() {
         MDCUtils.clearMDCKeys();
         String executionId = UUID.randomUUID().toString();
@@ -61,7 +61,7 @@ public class InadBatchRequestJob {
     }
 
     private Mono<Void> processNextBatch(Instant now, String executionId) {
-        int maxBatchSize = nationalRegistriesConfig.getInad().getMaxBatchRequestSize();
+        int maxBatchSize = nationalRegistriesConfig.getInad().getMaxBatchSize();
         int queryLimit = nationalRegistriesConfig.getQueryLimit();
 
         return Flux.from(nationalRegistriesRequestsRepository
@@ -89,12 +89,12 @@ public class InadBatchRequestJob {
         }
         Instant createdAtOldestRequest = requests.getFirst().getCreatedAt();
         Instant oldestRequestDeadline = createdAtOldestRequest
-                .plusSeconds(nationalRegistriesConfig.getInad().getOldestRequestMaxWaitingSeconds());
+                .plusSeconds(nationalRegistriesConfig.getInad().getRequestOldestMaxWaitingSeconds());
         boolean waitIsOver = !oldestRequestDeadline.isAfter(now);
         if (waitIsOver) {
             log.info("Inad batch request is eligible for waitIsOver, createdAtOldestRequest: {}, MaxWaitingSeconds: {}, " +
                     "oldestRequestDeadline: {}",
-                    createdAtOldestRequest, nationalRegistriesConfig.getInad().getOldestRequestMaxWaitingSeconds(), oldestRequestDeadline);
+                    createdAtOldestRequest, nationalRegistriesConfig.getInad().getRequestOldestMaxWaitingSeconds(), oldestRequestDeadline);
         }
         return waitIsOver;
     }
@@ -109,7 +109,7 @@ public class InadBatchRequestJob {
         return inadClient.callMassiveEService(request)
                 .doOnNext(res -> logBatchRequestMetrics(batchId, requests.size(), false, GatewayDownstreamService.INAD))
                 .doOnError(t -> logBatchRequestMetrics(batchId, requests.size(), true, GatewayDownstreamService.INAD))
-                .onErrorResume(PnNationalRegistriesException.class,throwable -> batchRequestService.handleBatchError(throwable, requests, GatewayDownstreamService.INAD, nationalRegistriesConfig.getInad().getBatchRequestMaxRetry(), nationalRegistriesConfig.getInad().getRequestRetryAfter())
+                .onErrorResume(PnNationalRegistriesException.class,throwable -> batchRequestService.handleBatchError(throwable, requests, GatewayDownstreamService.INAD, nationalRegistriesConfig.getInad().getRequestMaxRetry(), nationalRegistriesConfig.getInad().getRequestRetryAfter())
                         .then(Mono.empty()))
                 .flatMap(response -> persistBatch(response, batchId, requests, now))
                 .doOnError(error -> log.error("INAD batch {} failed", batchId, error));

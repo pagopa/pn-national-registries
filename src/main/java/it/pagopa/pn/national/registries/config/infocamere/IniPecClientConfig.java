@@ -3,11 +3,12 @@ package it.pagopa.pn.national.registries.config.infocamere;
 import io.netty.handler.timeout.TimeoutException;
 import it.pagopa.pn.commons.pnclients.CommonBaseClient;
 import it.pagopa.pn.national.registries.config.CustomRetryConfig;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.ApiClient;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.api.PecApi;
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.reactive.function.client.ExchangeFilterFunction;
@@ -22,35 +23,29 @@ import java.net.UnknownHostException;
 
 @Configuration
 @Slf4j
+@RequiredArgsConstructor
 public class IniPecClientConfig extends CommonBaseClient {
     private final CustomRetryConfig customRetryConfig;
-    private final int maxRetryAttempts;
-    private final boolean shouldRetryOnTimeout;
     private final WebClient.Builder builder;
+    private final NationalRegistriesConfig nationalRegistriesConfig;
 
-    public IniPecClientConfig(
-            CustomRetryConfig customRetryConfig,
-            WebClient.Builder builder,
-            @Value("${pn.national.registries.inipec.retry.max-attempts}") int maxRetryAttempts,
-            @Value("${pn.national.registries.inipec.retry.on-timeout}") boolean shouldRetryOnTimeout
-
-    ) {
-        this.maxRetryAttempts = maxRetryAttempts;
-        this.shouldRetryOnTimeout = shouldRetryOnTimeout;
-        this.customRetryConfig = customRetryConfig;
-        this.builder = builder;
+    @PostConstruct
+    void configureTimeouts() {
+        var infocamere = nationalRegistriesConfig.getInfocamere();
+        setConnectionTimeoutMillis(infocamere.getConnectionTimeoutMillis());
+        setReadTimeoutMillis(infocamere.getReadTimeoutMillis());
     }
 
     @Bean
-    PecApi pecApi(@Value("${pn.national.registries.infocamere.base-path}") String basePath) {
+    PecApi pecApi() {
         var apiClient = new ApiClient(initWebClient(builder, "INFOCAMERE-INIPEC"));
-        apiClient.setBasePath(basePath);
+        apiClient.setBasePath(nationalRegistriesConfig.getInfocamere().getBaseUrl());
         return new PecApi(apiClient);
     }
 
     @Override
     protected ExchangeFilterFunction buildRetryExchangeFilterFunction() {
-        return customRetryConfig.buildRetryExchangeFilterFunction(this::retryCondition, this.maxRetryAttempts);
+        return customRetryConfig.buildRetryExchangeFilterFunction(this::retryCondition, nationalRegistriesConfig.getInfocamere().getMaxRetryAttempts());
     }
 
     public boolean retryCondition(Throwable throwable) {
@@ -70,7 +65,7 @@ public class IniPecClientConfig extends CommonBaseClient {
     }
 
     private boolean handleWebClientRequestException(Throwable throwable) {
-        if(this.shouldRetryOnTimeout) {
+        if (nationalRegistriesConfig.getInfocamere().isRetryOnTimeout()) {
             // Se shouldRetryOnTimeout è true, consideriamo retryable qualsiasi WebClientRequestException, inclusi quelli causati da read timeout
             return throwable instanceof WebClientRequestException;
         }
@@ -79,16 +74,4 @@ public class IniPecClientConfig extends CommonBaseClient {
         return throwable instanceof WebClientRequestException && !(throwable.getCause() instanceof io.netty.handler.timeout.ReadTimeoutException);
     }
 
-    // Override dei metodi per iniettare i valori specifici di timeout per le API di PEC di Infocamere
-    @Override
-    @Autowired
-    public void setConnectionTimeoutMillis(@Value("${pn.national.registries.inipec.connection-timeout-millis}") int connectionTimeoutMillis) {
-        super.setConnectionTimeoutMillis(connectionTimeoutMillis);
-    }
-
-    @Override
-    @Autowired
-    public void setReadTimeoutMillis(@Value("${pn.national.registries.inipec.read-timeout-millis}") int readTimeoutMillis) {
-        super.setReadTimeoutMillis(readTimeoutMillis);
-    }
 }

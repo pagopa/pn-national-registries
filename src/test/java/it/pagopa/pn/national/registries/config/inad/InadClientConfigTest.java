@@ -42,8 +42,11 @@ class InadClientConfigTest {
         when(webClientBuilder.filter(any())).thenReturn(webClientBuilder);
         when(webClientBuilder.clientConnector(any())).thenReturn(webClientBuilder);
         nationalRegistriesConfig = new NationalRegistriesConfig();
-        nationalRegistriesConfig.setInadBaseURL("http://example.com");
-        inadClientConfig = new InadClientConfig(webClientBuilder, new CustomRetryConfig(1), nationalRegistriesConfig);
+        var inad = new NationalRegistriesConfig.Inad();
+        inad.setBaseUrl("http://example.com");
+        nationalRegistriesConfig.setInad(inad);
+        nationalRegistriesConfig.setCustomRetryMaxAttempts(1);
+        inadClientConfig = new InadClientConfig(webClientBuilder, new CustomRetryConfig(nationalRegistriesConfig), nationalRegistriesConfig);
     }
 
     @Test

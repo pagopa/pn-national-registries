@@ -37,7 +37,13 @@ class CustomRetryConfigTest {
 
     @BeforeEach
     void setUp() {
-        customRetryConfig = new CustomRetryConfig(3);
+        customRetryConfig = retryConfig(3);
+    }
+
+    private CustomRetryConfig retryConfig(int maxAttempts) {
+        var config = new NationalRegistriesConfig();
+        config.setCustomRetryMaxAttempts(maxAttempts);
+        return new CustomRetryConfig(config);
     }
 
     @Test
@@ -86,7 +92,7 @@ class CustomRetryConfigTest {
 
     @Test
     void constructor_setsRetryMaxAttempts() {
-        CustomRetryConfig config = new CustomRetryConfig(5);
+        CustomRetryConfig config = retryConfig(5);
         assertThat(config.getRetryMaxAttempts()).isEqualTo(5);
     }
 

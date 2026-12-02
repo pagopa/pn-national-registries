@@ -6,7 +6,7 @@ import it.pagopa.pn.commons.exceptions.PnInternalException;
 import it.pagopa.pn.commons.utils.MDCUtils;
 import it.pagopa.pn.national.registries.service.PnNationalRegistriesSecretService;
 import it.pagopa.pn.national.registries.utils.ClientUtils;
-import it.pagopa.pn.national.registries.config.anpr.AnprSecretConfig;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.model.PdndSecretValue;
 import it.pagopa.pn.national.registries.model.TokenHeader;
 import it.pagopa.pn.national.registries.model.TokenPayload;
@@ -35,16 +35,16 @@ public class AgidJwtTrackingEvidence {
 
     static final Pattern patternRoot = Pattern.compile(".*Root=(.*);P.*");
     static final Pattern patternTraceId = Pattern.compile("traceId:(.*)");
-    private final AnprSecretConfig anprSecretConfig;
+    private final NationalRegistriesConfig nationalRegistriesConfig;
     private final KmsClient kmsClient;
     private final PnNationalRegistriesSecretService pnNationalRegistriesSecretService;
     private static final int MAX_SIZE_NUMBER = 13;
     private static final int MAX_BOUND_NUMBER = 10;
 
-    public AgidJwtTrackingEvidence(AnprSecretConfig anprSecretConfig,
+    public AgidJwtTrackingEvidence(NationalRegistriesConfig nationalRegistriesConfig,
                                    KmsClient kmsClient,
                                    PnNationalRegistriesSecretService pnNationalRegistriesSecretService) {
-        this.anprSecretConfig = anprSecretConfig;
+        this.nationalRegistriesConfig = nationalRegistriesConfig;
         this.kmsClient = kmsClient;
         this.pnNationalRegistriesSecretService = pnNationalRegistriesSecretService;
     }
@@ -53,7 +53,7 @@ public class AgidJwtTrackingEvidence {
         log.info("START - AgidJwtTrackingEvidence.createAgidJwt");
         long startTime = System.currentTimeMillis();
         try {
-            PdndSecretValue pdndSecretValue = pnNationalRegistriesSecretService.getPdndSecretValue(anprSecretConfig.getPdndSecretName());
+            PdndSecretValue pdndSecretValue = pnNationalRegistriesSecretService.getPdndSecretValue(nationalRegistriesConfig.getAnpr().getPdndClientSecret());
 
             TokenHeader th = new TokenHeader(pdndSecretValue.getJwtConfig());
             TokenPayload tp = new TokenPayload(pdndSecretValue.getJwtConfig(), null);
@@ -94,7 +94,7 @@ public class AgidJwtTrackingEvidence {
         map.put("purposeId",tp.getPurposeId());
         map.put("dnonce", generateRandomDnonce());
         map.put("userID", traceId);
-        map.put("userLocation",anprSecretConfig.getEnvironmentType());
+        map.put("userLocation",nationalRegistriesConfig.getEnvironmentType());
         map.put("LoA","LoA3");
         map.put(RegisteredClaims.ISSUED_AT, tp.getIat());
         map.put(RegisteredClaims.EXPIRES_AT, tp.getExp());

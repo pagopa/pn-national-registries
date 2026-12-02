@@ -167,7 +167,7 @@ public class GatewayService {
 
     private void checkFlagPnNationalRegistriesCxId(String pnNationalRegistriesCxId) {
         log.logChecking(PROCESS_CHECKING_CX_ID_FLAG);
-        if (nationalRegistriesConfig.isValCxIdEnabled() && pnNationalRegistriesCxId == null) {
+        if (nationalRegistriesConfig.isEnableCxIdValidation() && pnNationalRegistriesCxId == null) {
             log.logCheckingOutcome(PROCESS_CHECKING_CX_ID_FLAG, false, "pnNationalRegistriesCxId required");
             throw new PnNationalRegistriesException("pnNationalRegistriesCxId required", HttpStatus.BAD_REQUEST.value(),
                     HttpStatus.BAD_REQUEST.getReasonPhrase(), null, null, Charset.defaultCharset(), AddressErrorDto.class);

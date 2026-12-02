@@ -1,18 +1,16 @@
 package it.pagopa.pn.national.registries.client.infocamere;
 
 import it.pagopa.pn.commons.exceptions.PnInternalException;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesException;
-import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.ApiClient;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.api.AuthenticationApi;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
@@ -23,29 +21,25 @@ import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
-@ContextConfiguration(classes = {InfoCamereTokenClient.class, String.class})
-@ExtendWith(SpringExtension.class)
+@ExtendWith(MockitoExtension.class)
 class InfoCamereTokenClientTest {
-    @Autowired
     private InfoCamereTokenClient infoCamereTokenClient;
 
-    @MockitoBean
+    @Mock
     private InfoCamereJwsGenerator infoCamereJwsGenerator;
 
-    @MockitoBean
-    AuthenticationApi authenticationApi;
+    @Mock
+    private AuthenticationApi authenticationApi;
 
-    final String clientId = "tezt_clientId";
+    private static final String CLIENT_ID = "test_clientId";
 
     @BeforeEach
-    public void setup() {
-        ApiClient apiClient = mock(ApiClient.class);
-        authenticationApi = mock(AuthenticationApi.class);
-
-        doNothing().when(apiClient).setBearerToken(anyString());
-        when(apiClient.addDefaultHeader(anyString(), anyString())).thenReturn(apiClient);
-
-        when(authenticationApi.getApiClient()).thenReturn(apiClient);
+    void setUp() {
+        var config = new NationalRegistriesConfig();
+        var infocamere = new NationalRegistriesConfig.Infocamere();
+        infocamere.setClientId(CLIENT_ID);
+        config.setInfocamere(infocamere);
+        infoCamereTokenClient = new InfoCamereTokenClient(infoCamereJwsGenerator, config, authenticationApi);
     }
     /**
      * Method under test: {@link InfoCamereTokenClient#getToken(String)}
@@ -61,16 +55,14 @@ class InfoCamereTokenClientTest {
 
     @Test
     void callGetTokenTest() {
-        InfoCamereTokenClient infoCamereTokenClient1 = new InfoCamereTokenClient(clientId, infoCamereJwsGenerator, authenticationApi);
-
         String scope = "test_scope";
         String jws = "jws";
 
         when(infoCamereJwsGenerator.createAuthRest(any())).thenReturn(jws);
 
-        when(authenticationApi.getToken(any(), any())).thenReturn(Mono.just(jws));
+        when(authenticationApi.getToken(jws, CLIENT_ID)).thenReturn(Mono.just(jws));
 
-        StepVerifier.create(infoCamereTokenClient1.getToken(scope))
+        StepVerifier.create(infoCamereTokenClient.getToken(scope))
                 .expectNext(jws)
                 .verifyComplete();
     }
@@ -85,21 +77,17 @@ class InfoCamereTokenClientTest {
     @Test
     void testGetTokenWebException() {
         String scope = "test_scope";
-        InfoCamereTokenClient infoCamereTokenClient1 = new InfoCamereTokenClient(clientId, infoCamereJwsGenerator, authenticationApi);
-
         String jws = "jws";
         WebClientResponseException ex = buildException();
         when(infoCamereJwsGenerator.createAuthRest(any())).thenReturn(jws);
         when(authenticationApi.getToken(any(), any())).thenReturn(Mono.error(ex));
 
-        StepVerifier.create(infoCamereTokenClient1.getToken(scope)).expectError(PnNationalRegistriesException.class).verify();
+        StepVerifier.create(infoCamereTokenClient.getToken(scope)).expectError(PnNationalRegistriesException.class).verify();
     }
 
     @Test
     void testGetTokenWebUnauthorizedException() {
         String scope = "test_scope";
-        InfoCamereTokenClient infoCamereTokenClient1 = new InfoCamereTokenClient(clientId, infoCamereJwsGenerator, authenticationApi);
-
         String jws = "jws";
         when(infoCamereJwsGenerator.createAuthRest(any())).thenReturn(jws);
 
@@ -107,7 +95,6 @@ class InfoCamereTokenClientTest {
                 HttpStatus.UNAUTHORIZED.getReasonPhrase(), null, null, null);
         when(authenticationApi.getToken(any(), any())).thenReturn(Mono.error(exception));
 
-        StepVerifier.create(infoCamereTokenClient1.getToken(scope)).expectError(PnInternalException.class).verify();
+        StepVerifier.create(infoCamereTokenClient.getToken(scope)).expectError(PnInternalException.class).verify();
     }
 }
-

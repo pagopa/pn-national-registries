@@ -1,5 +1,6 @@
 package it.pagopa.pn.national.registries.config.infocamere;
 
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.config.CustomRetryConfig;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.api.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,32 +51,36 @@ class InfocamereClientConfigTest {
         when(webClientBuilder.filters(any())).thenReturn(webClientBuilder);
         when(webClientBuilder.filter(any())).thenReturn(webClientBuilder);
         when(webClientBuilder.clientConnector(any())).thenReturn(webClientBuilder);
-        infocamereClientConfig = new InfocamereClientConfig(customRetryConfig, webClientBuilder);
+        var config = new NationalRegistriesConfig();
+        var infocamere = new NationalRegistriesConfig.Infocamere();
+        infocamere.setBaseUrl(BASE_PATH);
+        config.setInfocamere(infocamere);
+        infocamereClientConfig = new InfocamereClientConfig(customRetryConfig, webClientBuilder, config);
     }
     /**
-     * Method under test: {@link InfocamereClientConfig#authenticationApi(String)}
+     * Method under test: {@link InfocamereClientConfig#authenticationApi()}
      */
     @Test
     void testAuthenticationApi() {
-        AuthenticationApi authenticationApi = infocamereClientConfig.authenticationApi(BASE_PATH);
+        AuthenticationApi authenticationApi = infocamereClientConfig.authenticationApi();
         assertEquals(BASE_PATH, authenticationApi.getApiClient().getBasePath());
     }
 
     @Test
     void testLegalRepresentationApi() {
-        LegalRepresentationApi legalRepresentationApi = infocamereClientConfig.legalRepresentationApi(BASE_PATH);
+        LegalRepresentationApi legalRepresentationApi = infocamereClientConfig.legalRepresentationApi();
         assertEquals(BASE_PATH, legalRepresentationApi.getApiClient().getBasePath());
     }
 
     @Test
     void testLegalRepresentativeApi() {
-        LegalRepresentativeApi legalRepresentativeApi = infocamereClientConfig.legalRepresentativeApi(BASE_PATH);
+        LegalRepresentativeApi legalRepresentativeApi = infocamereClientConfig.legalRepresentativeApi();
         assertEquals(BASE_PATH, legalRepresentativeApi.getApiClient().getBasePath());
     }
 
     @Test
     void testSedeApi() {
-        SedeApi sedeApi = infocamereClientConfig.sedeApi(BASE_PATH);
+        SedeApi sedeApi = infocamereClientConfig.sedeApi();
         assertEquals(BASE_PATH, sedeApi.getApiClient().getBasePath());
     }
 

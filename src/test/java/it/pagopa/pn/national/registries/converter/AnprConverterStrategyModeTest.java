@@ -16,7 +16,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * Test della selezione della strategia di composizione indirizzo in {@link AnprConverter}
- * in funzione della property pn.national-registries.address-composition-mode.
+ * in funzione della property pn.national-registries.anpr.address-composition-mode.
  */
 class AnprConverterStrategyModeTest {
 
@@ -33,7 +33,9 @@ class AnprConverterStrategyModeTest {
 
     private static AnprConverter converterWithMode(String mode) {
         NationalRegistriesConfig configs = new NationalRegistriesConfig();
-        configs.setAddressCompositionMode(mode);
+        var anpr = new NationalRegistriesConfig.Anpr();
+        anpr.setAddressCompositionMode(mode);
+        configs.setAnpr(anpr);
         return new AnprConverter(allStrategies(), configs);
     }
 
@@ -163,7 +165,7 @@ class AnprConverterStrategyModeTest {
     @Test
     void exceptionReadingModeFallsBackToOld() {
         NationalRegistriesConfig configs = mock(NationalRegistriesConfig.class);
-        when(configs.getAddressCompositionMode()).thenThrow(new IllegalStateException("boom"));
+        when(configs.getAnpr()).thenThrow(new IllegalStateException("boom"));
         AnprConverter converter = new AnprConverter(allStrategies(), configs);
 
         ResidentialAddressDto result = convertSingle(converter);
@@ -174,11 +176,13 @@ class AnprConverterStrategyModeTest {
     @Test
     void modeChangeIsReadAtEachConversion() {
         NationalRegistriesConfig configs = new NationalRegistriesConfig();
-        configs.setAddressCompositionMode(AddressModeEnum.OLD.name());
+        var anpr = new NationalRegistriesConfig.Anpr();
+        anpr.setAddressCompositionMode(AddressModeEnum.OLD.name());
+        configs.setAnpr(anpr);
         AnprConverter converter = new AnprConverter(allStrategies(), configs);
         assertEquals("2", convertSingle(converter).getAddressDetail());
 
-        configs.setAddressCompositionMode(AddressModeEnum.FULL.name());
+        anpr.setAddressCompositionMode(AddressModeEnum.FULL.name());
         assertEquals("ROSSO Corte 3 Scala 2", convertSingle(converter).getAddressDetail());
     }
 

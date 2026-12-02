@@ -3,7 +3,7 @@ package it.pagopa.pn.national.registries.client.inad;
 import it.pagopa.pn.commons.exceptions.PnInternalException;
 import it.pagopa.pn.national.registries.cache.AccessTokenCacheEntry;
 import it.pagopa.pn.national.registries.cache.AccessTokenExpiringMap;
-import it.pagopa.pn.national.registries.config.inad.InadSecretConfig;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesException;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.inad.v1.ApiClient;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.inad.v1.api.ApiEstrazioniMultipleApi;
@@ -55,7 +55,7 @@ class InadClientTest {
     ApiEstrazioniMultipleApi apiEstrazioniMultipleApi;
 
     @MockitoBean
-    InadSecretConfig inadSecretConfig;
+    NationalRegistriesConfig nationalRegistriesConfig;
 
     @MockitoBean
     PnNationalRegistriesSecretService pnNationalRegistriesSecretService;
@@ -458,7 +458,7 @@ class InadClientTest {
                 accessTokenExpiringMap,
                 apiEstrazioniPuntualiApi,
                 apiEstrazioniMultipleApi,
-                inadSecretConfig,
+                nationalRegistriesConfig,
                 pnNationalRegistriesSecretService
         );
     }
@@ -487,8 +487,9 @@ class InadClientTest {
 
         secretValue.setJwtConfig(jwtConfig);
 
-        when(inadSecretConfig.getPdndSecret())
-                .thenReturn(SECRET_NAME);
+        var inad = new NationalRegistriesConfig.Inad();
+        inad.setPdndClientSecret(SECRET_NAME);
+        when(nationalRegistriesConfig.getInad()).thenReturn(inad);
 
         when(pnNationalRegistriesSecretService
                 .getPdndSecretValue(SECRET_NAME))

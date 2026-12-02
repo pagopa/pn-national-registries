@@ -4,7 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import it.pagopa.pn.national.registries.cache.AccessTokenCacheEntry;
 import it.pagopa.pn.national.registries.cache.AccessTokenExpiringMap;
-import it.pagopa.pn.national.registries.config.adecheckcf.CheckCfSecretConfig;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.ade.v1.ApiClient;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.ade.v1.api.VerificheApi;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.ade.v1.dto.Richiesta;
@@ -49,14 +49,14 @@ class CheckCfClientTest {
     ObjectMapper objectMapper;
 
     @MockitoBean
-    CheckCfSecretConfig checkCfSecretConfig;
+    NationalRegistriesConfig nationalRegistriesConfig;
 
     @MockitoBean
     PnNationalRegistriesSecretService pnNationalRegistriesSecretService;
 
     @Test
     void callEService() throws JsonProcessingException {
-        CheckCfClient checkCfClient = new CheckCfClient(accessTokenExpiringMap, verificheApi, checkCfSecretConfig, pnNationalRegistriesSecretService);
+        CheckCfClient checkCfClient = new CheckCfClient(accessTokenExpiringMap, verificheApi, nationalRegistriesConfig, pnNationalRegistriesSecretService);
         Richiesta richiesta = new Richiesta();
         richiesta.setCodiceFiscale("cf");
 
@@ -78,7 +78,10 @@ class CheckCfClientTest {
 
         PdndSecretValue value = new PdndSecretValue();
         value.setJwtConfig(new JwtConfig());
-        when(pnNationalRegistriesSecretService.getPdndSecretValue(any())).thenReturn(value);
+        var ade = new NationalRegistriesConfig.Ade();
+        ade.setCheckCfPdndClientSecret("check-cf-pdnd");
+        when(nationalRegistriesConfig.getAde()).thenReturn(ade);
+        when(pnNationalRegistriesSecretService.getPdndSecretValue("check-cf-pdnd")).thenReturn(value);
         StepVerifier.create(checkCfClient.callEService(richiesta))
                 .expectNext(taxIdVerification)
                 .verifyComplete();
@@ -86,7 +89,7 @@ class CheckCfClientTest {
 
     @Test
     void checkTaxIdAndVatNumberErrorTest() throws JsonProcessingException {
-        CheckCfClient checkCfClient = new CheckCfClient(accessTokenExpiringMap, verificheApi, checkCfSecretConfig, pnNationalRegistriesSecretService);
+        CheckCfClient checkCfClient = new CheckCfClient(accessTokenExpiringMap, verificheApi, nationalRegistriesConfig, pnNationalRegistriesSecretService);
         HttpHeaders headers = mock(HttpHeaders.class);
         byte[] testByteArray = new byte[0];
         String test = "test";
@@ -108,7 +111,10 @@ class CheckCfClientTest {
 
         PdndSecretValue value = new PdndSecretValue();
         value.setJwtConfig(new JwtConfig());
-        when(pnNationalRegistriesSecretService.getPdndSecretValue(any())).thenReturn(value);
+        var ade = new NationalRegistriesConfig.Ade();
+        ade.setCheckCfPdndClientSecret("check-cf-pdnd");
+        when(nationalRegistriesConfig.getAde()).thenReturn(ade);
+        when(pnNationalRegistriesSecretService.getPdndSecretValue("check-cf-pdnd")).thenReturn(value);
         StepVerifier.create(checkCfClient.callEService(richiesta))
                 .expectError(WebClientResponseException.class)
                 .verify();
@@ -117,14 +123,14 @@ class CheckCfClientTest {
     @Test
     @DisplayName("Should return false when the exception is not webclientresponseexception")
     void shouldRetryWhenNotWebClientResponseExceptionThenReturnFalse() {
-        CheckCfClient checkCfClient = new CheckCfClient(accessTokenExpiringMap, verificheApi, checkCfSecretConfig, pnNationalRegistriesSecretService);
+        CheckCfClient checkCfClient = new CheckCfClient(accessTokenExpiringMap, verificheApi, nationalRegistriesConfig, pnNationalRegistriesSecretService);
         assertFalse(checkCfClient.shouldRetry(new Exception()));
     }
 
     @Test
     @DisplayName("Should return true when the exception is webclientresponseexception and the status code is 401")
     void shouldRetryWhenWebClientResponseExceptionAndStatusCodeIs401ThenReturnTrue() {
-        CheckCfClient checkCfClient = new CheckCfClient(accessTokenExpiringMap, verificheApi, checkCfSecretConfig, pnNationalRegistriesSecretService);
+        CheckCfClient checkCfClient = new CheckCfClient(accessTokenExpiringMap, verificheApi, nationalRegistriesConfig, pnNationalRegistriesSecretService);
         WebClientResponseException webClientResponseException = new WebClientResponseException("message",
                 HttpStatus.UNAUTHORIZED.value(), "statusText", HttpHeaders.EMPTY, null, null);
         assertTrue(checkCfClient.shouldRetry(webClientResponseException));

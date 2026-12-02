@@ -44,9 +44,9 @@ public class IniPecBatchSqsService {
     private static final String DOMICILE_TYPE = "DIGITAL";
 
 
-    @Scheduled(fixedDelayString = "${pn.national-registries.inipec.batch.sqs.recovery.delay}")
-    @SchedulerLock(name = "recoveryBatchSendToSqs", lockAtMostFor = "${pn.national-registries.inipec.batch.sqs.recovery.lock-at-most}",
-            lockAtLeastFor = "${pn.national-registries.inipec.batch.sqs.recovery.lock-at-least}")
+    @Scheduled(fixedDelayString = "${pn.national-registries.inipec.sqs-recovery-delay}")
+    @SchedulerLock(name = "recoveryBatchSendToSqs", lockAtMostFor = "${pn.national-registries.inipec.sqs-recovery-lock-at-most}",
+            lockAtLeastFor = "${pn.national-registries.inipec.sqs-recovery-lock-at-least}")
     public void recoveryBatchSendToSqs() {
         log.trace("IniPEC - recoveryBatchSendToSqs start");
         Page<BatchRequest> page;
@@ -100,7 +100,7 @@ public class IniPecBatchSqsService {
                                 .doOnNext(r -> {
                                     log.info("PG - DigitalAddress - pushed message for correlationId: {}", item.getCorrelationId());
                                     item.setSendStatus(BatchSendStatus.SENT.getValue());
-                                    item.setTtl(now.plusSeconds(config.getTtl()).getEpochSecond());
+                                    item.setTtl(now.plusSeconds(config.getBatchRequestTtl()).getEpochSecond());
                                 })
                                 .doOnError(e -> log.warn("PG - DigitalAddress - failed to push message for correlationId: {}", item.getCorrelationId(), e))
                                 .onErrorResume(e -> Mono.empty());
@@ -135,7 +135,7 @@ public class IniPecBatchSqsService {
                 .thenReturn(item)
                 .doOnNext(batchRequest -> {
                     batchRequest.setSendStatus(BatchSendStatus.SENT_TO_DLQ.getValue());
-                    batchRequest.setTtl(now.plusSeconds(config.getTtl()).getEpochSecond());
+                    batchRequest.setTtl(now.plusSeconds(config.getBatchRequestTtl()).getEpochSecond());
                 });
     }
 

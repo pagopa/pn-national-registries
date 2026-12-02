@@ -33,7 +33,8 @@ class AnprConverterTest {
         );
 
         configs = new NationalRegistriesConfig();
-        configs.setAddressCompositionMode(AddressModeEnum.FULL.name());
+        configs.setAnpr(new NationalRegistriesConfig.Anpr());
+        configs.getAnpr().setAddressCompositionMode(AddressModeEnum.FULL.name());
 
         anprConverter = new AnprConverter(strategyList, configs);
     }
@@ -839,7 +840,7 @@ class AnprConverterTest {
 
     @Test
     void testConvertConDatiAddressDetailModeNotRecognised() {
-        configs.setAddressCompositionMode("TEST");
+        configs.getAnpr().setAddressCompositionMode("TEST");
         TipoCivicoInterno tipoCivicoInterno = new TipoCivicoInterno();
         tipoCivicoInterno.setCorte("2");
         tipoCivicoInterno.setIsolato("8");
@@ -1062,7 +1063,7 @@ class AnprConverterTest {
 
     @Test
     void testConvertMinimalConMetricoECivico() {
-        configs.setAddressCompositionMode("OLD_MINIMAL");
+        configs.getAnpr().setAddressCompositionMode("OLD_MINIMAL");
         TipoCivicoInterno tipoCivicoInterno = new TipoCivicoInterno();
         tipoCivicoInterno.setIsolato("8");
         tipoCivicoInterno.setScala("9");
@@ -1115,7 +1116,7 @@ class AnprConverterTest {
 
     @Test
     void testConvertNewMinimal() {
-        configs.setAddressCompositionMode("MINIMAL");
+        configs.getAnpr().setAddressCompositionMode("MINIMAL");
         TipoCivicoInterno tipoCivicoInterno = new TipoCivicoInterno();
         tipoCivicoInterno.setIsolato("8");
         tipoCivicoInterno.setScala("9");
@@ -1194,7 +1195,7 @@ class AnprConverterTest {
 
     @Test
     void testConvertNewMinimalConEsponenteAlLimiteDi44Caratteri() {
-        configs.setAddressCompositionMode("MINIMAL");
+        configs.getAnpr().setAddressCompositionMode("MINIMAL");
 
         TipoNumeroCivico tipoNumeroCivico = new TipoNumeroCivico();
         tipoNumeroCivico.setNumero("22");
@@ -1241,7 +1242,7 @@ class AnprConverterTest {
 
     @Test
     void testConvertNewMinimalConMetricoESncIgnoraEsponente() {
-        configs.setAddressCompositionMode("MINIMAL");
+        configs.getAnpr().setAddressCompositionMode("MINIMAL");
 
         TipoNumeroCivico tipoNumeroCivico = new TipoNumeroCivico();
         tipoNumeroCivico.setNumero("22");
@@ -1290,7 +1291,7 @@ class AnprConverterTest {
 
     @Test
     void testConvertOldMinimalIgnoraEsponente() {
-        configs.setAddressCompositionMode("OLD_MINIMAL");
+        configs.getAnpr().setAddressCompositionMode("OLD_MINIMAL");
 
         TipoNumeroCivico tipoNumeroCivico = new TipoNumeroCivico();
         tipoNumeroCivico.setNumero("22");

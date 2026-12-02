@@ -1,5 +1,6 @@
 package it.pagopa.pn.national.registries.repository;
 
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.entity.BatchPolling;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +22,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -38,11 +40,23 @@ class IniPecBatchPollingRepositoryImplTest {
     private static final int RETRY_IN_PROGRESS = 24;
     private static final int AFTER = 60;
 
+    private IniPecBatchPollingRepositoryImpl repository() {
+        var config = new NationalRegistriesConfig();
+        var dao = new NationalRegistriesConfig.Dao();
+        dao.setBatchPollingTableName("test-batch-polling");
+        config.setDao(dao);
+        var inipec = new NationalRegistriesConfig.Inipec();
+        inipec.setPollingErrorMaxRetry(RETRY);
+        inipec.setPollingInProgressMaxRetry(RETRY_IN_PROGRESS);
+        inipec.setPollingRecoveryAfter(AFTER);
+        config.setInipec(inipec);
+        when(dynamoDbEnhancedAsyncClient.table(eq("test-batch-polling"), any())).thenReturn(dynamoDbAsyncTable);
+        return new IniPecBatchPollingRepositoryImpl(dynamoDbEnhancedAsyncClient, config);
+    }
+
     @Test
     void testUpdate() {
-        when(dynamoDbEnhancedAsyncClient.table(any(), any()))
-                .thenReturn(dynamoDbAsyncTable);
-        IniPecBatchPollingRepository batchPollingRepository = new IniPecBatchPollingRepositoryImpl(dynamoDbEnhancedAsyncClient, RETRY, AFTER, RETRY_IN_PROGRESS);
+        IniPecBatchPollingRepository batchPollingRepository = repository();
 
         BatchPolling batchPolling = new BatchPolling();
 
@@ -56,9 +70,7 @@ class IniPecBatchPollingRepositoryImplTest {
 
     @Test
     void testCreate() {
-        when(dynamoDbEnhancedAsyncClient.table(any(), any()))
-                .thenReturn(dynamoDbAsyncTable);
-        IniPecBatchPollingRepository batchPollingRepository = new IniPecBatchPollingRepositoryImpl(dynamoDbEnhancedAsyncClient, RETRY, AFTER, RETRY_IN_PROGRESS);
+        IniPecBatchPollingRepository batchPollingRepository = repository();
 
         BatchPolling batchPolling = new BatchPolling();
         CompletableFuture<Void> completableFuture = new CompletableFuture<>();
@@ -73,9 +85,7 @@ class IniPecBatchPollingRepositoryImplTest {
 
     @Test
     void testGetBatchPollingWithoutReservationIdAndStatusNotWorked() {
-        when(dynamoDbEnhancedAsyncClient.table(any(), any()))
-                .thenReturn(dynamoDbAsyncTable);
-        IniPecBatchPollingRepository iniPecBatchPollingRepository = new IniPecBatchPollingRepositoryImpl(dynamoDbEnhancedAsyncClient, RETRY, AFTER, RETRY_IN_PROGRESS);
+        IniPecBatchPollingRepository iniPecBatchPollingRepository = repository();
 
         Map<String, AttributeValue> lastKey = new HashMap<>();
         lastKey.put("chiave", AttributeValue.builder().s("valore").build());
@@ -93,9 +103,7 @@ class IniPecBatchPollingRepositoryImplTest {
 
     @Test
     void testSetNewReservationIdToBatchPolling() {
-        when(dynamoDbEnhancedAsyncClient.table(any(), any()))
-                .thenReturn(dynamoDbAsyncTable);
-        IniPecBatchPollingRepository batchPollingRepository = new IniPecBatchPollingRepositoryImpl(dynamoDbEnhancedAsyncClient, RETRY, AFTER, RETRY_IN_PROGRESS);
+        IniPecBatchPollingRepository batchPollingRepository = repository();
 
         BatchPolling batchPolling = new BatchPolling();
 
@@ -109,9 +117,7 @@ class IniPecBatchPollingRepositoryImplTest {
 
     @Test
     void testResetBatchRequestForRecovery1() {
-        when(dynamoDbEnhancedAsyncClient.table(any(), any()))
-                .thenReturn(dynamoDbAsyncTable);
-        IniPecBatchPollingRepository batchPollingRepository = new IniPecBatchPollingRepositoryImpl(dynamoDbEnhancedAsyncClient, RETRY, AFTER, RETRY_IN_PROGRESS);
+        IniPecBatchPollingRepository batchPollingRepository = repository();
 
         BatchPolling batchPolling = new BatchPolling();
         batchPolling.setLastReserved(LocalDateTime.now());
@@ -126,9 +132,7 @@ class IniPecBatchPollingRepositoryImplTest {
 
     @Test
     void testResetBatchRequestForRecovery2() {
-        when(dynamoDbEnhancedAsyncClient.table(any(), any()))
-                .thenReturn(dynamoDbAsyncTable);
-        IniPecBatchPollingRepository batchPollingRepository = new IniPecBatchPollingRepositoryImpl(dynamoDbEnhancedAsyncClient, RETRY, AFTER, RETRY_IN_PROGRESS);
+        IniPecBatchPollingRepository batchPollingRepository = repository();
 
         BatchPolling batchPolling = new BatchPolling();
 
@@ -142,9 +146,7 @@ class IniPecBatchPollingRepositoryImplTest {
 
     @Test
     void testGetBatchPollingToRecover() {
-        when(dynamoDbEnhancedAsyncClient.table(any(), any()))
-                .thenReturn(dynamoDbAsyncTable);
-        IniPecBatchPollingRepository batchPollingRepository = new IniPecBatchPollingRepositoryImpl(dynamoDbEnhancedAsyncClient, RETRY, AFTER, RETRY_IN_PROGRESS);
+        IniPecBatchPollingRepository batchPollingRepository = repository();
 
         BatchPolling batchPolling = new BatchPolling();
 

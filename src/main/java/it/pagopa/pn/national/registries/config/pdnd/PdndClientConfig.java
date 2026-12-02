@@ -21,7 +21,7 @@ public class PdndClientConfig extends CommonBaseClient {
     @Bean
     AuthApi authApi() {
         var apiClient = new ApiClient(initWebClient(this.builder, "PDND"));
-        apiClient.setBasePath(nationalRegistriesConfig.getPdndBaseURL());
+        apiClient.setBasePath(nationalRegistriesConfig.getPdnd().getBaseUrl());
         return new AuthApi(apiClient);
     }
 }

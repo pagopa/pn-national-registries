@@ -1096,8 +1096,8 @@ class InadPollingServiceTest {
 
     private void mockPollingConfig() {
         NationalRegistriesConfig.Inad inad = new NationalRegistriesConfig.Inad();
-        inad.setBatchPollingMaxRetry(5);
-        inad.setBatchPollingInProgressMaxRetry(10);
+        inad.setPollingErrorMaxRetry(5);
+        inad.setPollingInProgressMaxRetry(10);
 
         when(nationalRegistriesConfig.getInad())
                 .thenReturn(inad);

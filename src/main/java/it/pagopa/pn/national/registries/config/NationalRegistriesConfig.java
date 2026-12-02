@@ -14,67 +14,116 @@ public class NationalRegistriesConfig {
 
     private boolean enablePfPecFallbackFlow;
     private boolean enableInadMassiveApi;
-    private boolean valCxIdEnabled;
     private boolean enableOldInipecFlow;
+    private boolean enableCxIdValidation;
 
-    private String pdndBaseURL;
-    private String inadBaseURL;
-
-    private Dao dao;
+    private String environmentType;
+    private String issuer;
+    private String healthCheckPath;
+    private Integer customRetryMaxAttempts;
+    private Integer batchRequestTtl;
     private Integer queryLimit;
-    private Inipec inipec;
-    private Sqs sqs;
+
+    private Ade ade;
+    private Anpr anpr;
+    private Dao dao;
     private Inad inad;
+    private Infocamere infocamere;
+    private Inipec inipec;
+    private Ipa ipa;
+    private Pdnd pdnd;
     private Topic topic;
 
+    @Data
+    public static class Ade {
+        private String auth;
+        private String legalBaseUrl;
+        private String legalNameId;
+        private String legalTrustSecret;
+        private String checkCfBaseUrl;
+        private String checkCfPdndClientSecret;
+        private String checkCfTrustSecret;
+    }
 
-    private String addressCompositionMode;
-
-    private Integer ttl;
+    @Data
+    public static class Anpr {
+        private String baseUrl;
+        private String pdndClientSecret;
+        private String trustSecret;
+        private String addressCompositionMode;
+    }
 
     @Data
     public static class Dao {
+        private String counterTableName;
         private String shedlockTableName;
         private String batchesTableName;
         private String requestsTableName;
+        private String batchRequestTableName;
+        private String batchPollingTableName;
     }
-
-    @Data
-    public static class Sqs {
-        private String outputQueueName;
-        private String inputDlqQueueName;
-        private String inputQueueName;
-        private String pollingQueueName;
-    }
-
 
     @Data
     public static class Inipec {
-        private Integer maxBatchRequestSize;
-        private Integer batchRequestMaxRetry;
+        private Integer maxBatchSize;
         private String batchRequestPkSeparator;
-        private Integer batchRequestRecoveryAfter;
-        private Double pollingFirstAttemptDelaySecondsPerCf;
-        private Integer pollingFirstAttemptFixedDelaySeconds;
-        private Integer batchPollingInProgressMaxRetry;
-        private Integer batchPollingMaxRetry;
+        private Integer requestMaxRetry;
+        private Integer requestRetryAfter;
+        private Integer requestRecoveryAfter;
+        private Integer pollingErrorMaxRetry;
+        private Integer pollingInProgressMaxRetry;
         private Integer pollingErrorRetryAfter;
         private Integer pollingInProgressRetryAfter;
-        private Integer requestRetryAfter;
+        private Double pollingFirstAttemptDelaySecondsPerCf;
+        private Integer pollingFirstAttemptFixedDelaySeconds;
+        private Integer pollingRecoveryAfter;
     }
 
     @Data
     public static class Inad {
-        private Integer maxBatchRequestSize;
-        private Integer oldestRequestMaxWaitingSeconds;
-        private Integer batchPollingInProgressMaxRetry;
-        private Integer batchPollingMaxRetry;
+        private String baseUrl;
+        private String pdndClientSecret;
+        private Integer maxBatchSize;
+        private Integer requestMaxRetry;
+        private Integer requestRetryAfter;
+        private Integer requestOldestMaxWaitingSeconds;
+        private Integer pollingErrorMaxRetry;
+        private Integer pollingInProgressMaxRetry;
         private Double pollingFirstAttemptDelaySecondsPerCf;
         private Integer pollingFirstAttemptFixedDelaySeconds;
         private Integer pollingErrorRetryAfter;
         private Integer pollingInProgressRetryAfter;
-        private Integer batchRequestMaxRetry;
-        private Integer requestRetryAfter;
+    }
+
+    @Data
+    public static class Infocamere {
+        private String baseUrl;
+        private String clientId;
+        private String certPath;
+        private Integer connectionTimeoutMillis;
+        private Integer readTimeoutMillis;
+        private Integer maxRetryAttempts;
+        private boolean retryOnTimeout;
+        private Token token;
+    }
+
+    @Data
+    public static class Ipa {
+        private String baseUrl;
+        private String secret;
+    }
+
+    @Data
+    public static class Pdnd {
+        private String baseUrl;
+        private String clientAssertionType;
+        private String grantType;
+        private Token token;
+    }
+
+    @Data
+    public static class Token {
+        private Integer deadline;
     }
 
     @Data
@@ -82,6 +131,7 @@ public class NationalRegistriesConfig {
         private String outputQueueName;
         private String inputQueueName;
         private String inputDlqQueueName;
+        private String pollingQueueName;
         private String gatewayResponseQueueName;
     }
 }

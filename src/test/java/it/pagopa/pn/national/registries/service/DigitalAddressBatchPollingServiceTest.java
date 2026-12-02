@@ -100,8 +100,8 @@ class DigitalAddressBatchPollingServiceTest {
     void setup(){
         NationalRegistriesConfig.Inipec inipec = new NationalRegistriesConfig.Inipec();
         inipec.setBatchRequestPkSeparator("~");
-        inipec.setBatchPollingMaxRetry(3);
-        inipec.setBatchPollingInProgressMaxRetry(24);
+        inipec.setPollingErrorMaxRetry(3);
+        inipec.setPollingInProgressMaxRetry(24);
         when(nationalRegistriesConfig.getInipec()).thenReturn(inipec);
     }
 

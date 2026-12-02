@@ -42,7 +42,10 @@ class IniPecBatchRequestRepositoryImplTest {
 
     @BeforeEach
     void setUp() {
-        when(dynamoDbEnhancedAsyncClient.table(any(), any())).thenReturn(dynamoDbAsyncTable);
+        var dao = new NationalRegistriesConfig.Dao();
+        dao.setBatchRequestTableName("test-batch-requests");
+        when(nationalRegistriesConfig.getDao()).thenReturn(dao);
+        when(dynamoDbEnhancedAsyncClient.table(eq("test-batch-requests"), any())).thenReturn(dynamoDbAsyncTable);
         batchRequestRepository = new IniPecBatchRequestRepositoryImpl(dynamoDbEnhancedAsyncClient, nationalRegistriesConfig);
     }
 
@@ -131,8 +134,8 @@ class IniPecBatchRequestRepositoryImplTest {
 
         DynamoDbAsyncIndex<Object> index = mock(DynamoDbAsyncIndex.class);
         NationalRegistriesConfig.Inipec inipecConfig = new NationalRegistriesConfig.Inipec();
-        inipecConfig.setBatchRequestMaxRetry(RETRY);
-        inipecConfig.setBatchRequestRecoveryAfter(AFTER);
+        inipecConfig.setRequestMaxRetry(RETRY);
+        inipecConfig.setRequestRecoveryAfter(AFTER);
 
         when(nationalRegistriesConfig.getInipec())
                 .thenReturn(inipecConfig);
@@ -155,8 +158,8 @@ class IniPecBatchRequestRepositoryImplTest {
         SdkPublisher<Page<Object>> sdkPublisher = mock(SdkPublisher.class);
         DynamoDbAsyncIndex<Object> index = mock(DynamoDbAsyncIndex.class);
         NationalRegistriesConfig.Inipec inipecConfig = new NationalRegistriesConfig.Inipec();
-        inipecConfig.setBatchRequestMaxRetry(RETRY);
-        inipecConfig.setBatchRequestRecoveryAfter(AFTER);
+        inipecConfig.setRequestMaxRetry(RETRY);
+        inipecConfig.setRequestRecoveryAfter(AFTER);
 
         when(nationalRegistriesConfig.getInipec())
                 .thenReturn(inipecConfig);

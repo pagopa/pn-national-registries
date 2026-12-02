@@ -352,7 +352,7 @@ echo "### CREATE PN-NATIONALREGISTRIES-SHEDLOCK TABLE ###"
 
 aws --profile default --region us-east-1 --endpoint-url=http://localstack:4566 \
   dynamodb create-table \
-  --table-name pn-nationalRegistries-ShedLock \
+  --table-name pn-nationalRegistriesShedLock \
   --attribute-definitions \
     AttributeName=_id,AttributeType=S \
   --key-schema \

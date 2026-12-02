@@ -2,42 +2,46 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: Some storage with input and output
 
 Parameters:
+  # Deployment and nested CloudFormation stacks
   ProjectName:
     Type: String
-    Description: Nome dell'ambiente destinazione
+    Description: 'Deployment prefix used to name resources'
+
+  Version:
+    Type: String
+    Description: 'Source revision identifier for tracking the deployed version.'
 
   # Unused but required by CD pipeline
   MicroserviceNumber:
     Type: Number
-    Description: An unique number that identify the microservice inside the ECS cluster.
+    Description: 'Microservice identifier required by the deployment pipeline but not used by storage resources.'
 
-  # Unused but required by CD pipeline
+  # Required by CD pipeline and used by the nested log group and queue stacks
   TemplateBucketBaseUrl:
     Type: String
-    Description: URL da cui caricare i frammenti di template di infrastruttura
-  
-  Version:
+    Description: 'Base URL of the S3 bucket hosting the nested CloudFormation templates.'
+
+  # Log retention, forwarding and queue alarms
+  EnableDownstreamSubscriptionFilter:
     Type: String
-    Description: 'keep track of used projects commitIds'
+    Default: false
+    Description: 'Whether to enable the CloudWatch Logs subscription that forwards logs to Kinesis.'
+    AllowedValues:
+      - true
+      - false
 
   LogsKinesisSourceStreamArn:
     Type: String
-    Description: 'Where to send Logs'
+    Description: 'ARN of the Kinesis stream that receives logs when the downstream subscription is enabled.'
 
   LogRetention:
     Type: Number
     Default: 14
+    Description: 'Number of days CloudWatch Logs retains events in the microservice log group.'
 
   AlarmSNSTopicName:
     Type: String
-
-  EnableDownstreamSubscriptionFilter:
-    Type: String
-    Default: false
-    Description: Enable downstream subscription filter
-    AllowedValues:
-      - true
-      - false
+    Description: 'Name of the SNS topic notified by the SQS queue alarms.'
 
 Resources:
   ###      KEY PAIR PER CREARE JWT NECESSARIO PER ACCEDERE AI SERVIZI M2M DI PDND    ###
@@ -466,8 +470,8 @@ Resources:
 
 #Necessario a causa di bug script deploy
 Outputs:
-  PnBatchRequestEncryptKeyARN:
-    Description: PnBatchRequestEncryptKeyARN
+  BatchRequestEncryptKeyARN:
+    Description: BatchRequestEncryptKeyARN
     Value: !Sub '${PnBatchRequestEncryptKey.Arn}'
   # AnprPDNDSessionTokenSigningKeyARN:
   #   Description: AnprPDNDSessionTokenSigningKeyARN
@@ -489,35 +493,46 @@ Outputs:
   #   Value: !Sub '${InfoCamereSigningKey.Arn}'
   # InfoCamereSigningKeyId:
   #   Value: !Ref InfoCamereSigningKey
+
   CounterTableArn:
     Description: ARN Dynamo Name used by application to access the key-value store of CounterTable
     Value: !Sub '${CounterTable.Arn}'
+  CounterTableName:
+    Description: Name of the DynamoDB table that stores e-service counters.
+    Value: !Ref CounterTable
   BatchRequestTableArn:
     Description: ARM Dynamo Name used by application to access the key-value store of BatchRequestTable
     Value: !Sub '${BatchRequestTable.Arn}'
   BatchPollingTableArn:
     Description: ARM Dynamo Name used by application to access the key-value store of BatchPollingTable
     Value: !Sub '${BatchPollingTable.Arn}'
+  BatchRequestTableName:
+    Description: Name of the DynamoDB table that stores batch requests.
+    Value: !Ref BatchRequestTable
+  BatchPollingTableName:
+    Description: Name of the DynamoDB table that stores batch polling information.
+    Value: !Ref BatchPollingTable
   ShedLockTableArn:
     Description: ARN Dynamo Name used by application to access the key-value store of ShedLockTable
     Value: !Sub '${ShedLockTable.Arn}'
   ShedLockTableName:
     Description: Name of the ShedLockTable
     Value: !Ref ShedLockTable
-  PnNationalRegistriesRequestsTableArn:
-    Description: ARM Dynamo Name used by application to access the key-value store of PnNationalRegistriesRequestsTable
+  RequestsTableArn:
+    Description: ARM Dynamo Name used by application to access the key-value store of RequestsTable
     Value: !Sub '${PnNationalRegistriesRequestsTable.Arn}'
-  PnNationalRegistriesRequestsTableName:
-    Description: Name of the PnNationalRegistriesRequestsTable
+  RequestsTableName:
+    Description: Name of the RequestsTable
     Value: !Ref PnNationalRegistriesRequestsTable
-  PnNationalRegistriesRequestsTableStreamArn:
+  RequestsTableStreamArn:
     Value: !GetAtt PnNationalRegistriesRequestsTable.StreamArn
+
   # NationalRegistriesBatches Table
-  PnNationalRegistriesBatchesTableArn:
+  BatchesTableArn:
     Value: !Sub '${PnNationalRegistriesBatchesTable.Arn}'
-  PnNationalRegistriesBatchesTableName:
+  BatchesTableName:
     Value: !Ref PnNationalRegistriesBatchesTable
-  PnNationalRegistriesBatchesTableStreamArn:
+  BatchesTableStreamArn:
     Value: !GetAtt PnNationalRegistriesBatchesTable.StreamArn
 
   # Log group exports
@@ -526,33 +541,33 @@ Outputs:
 
 
   # National Registries Certificate renewal alarm DLQ
-  PnNationalRegistriesCertificateDLQName:
+  CertificateDLQName:
     Value: !GetAtt PnNationalRegistriesCertificateDLQ.Outputs.QueueName
-  PnNationalRegistriesCertificateDLQURL:
+  CertificateDLQUrl:
     Value: !GetAtt PnNationalRegistriesCertificateDLQ.Outputs.QueueURL
-  PnNationalRegistriesCertificateDLQARN:
+  CertificateDLQArn:
     Value: !GetAtt PnNationalRegistriesCertificateDLQ.Outputs.QueueARN
-  PnNationalRegistriesCertificateDLQAlarmARN:
+  CertificateDLQAlarmArn:
     Value: !GetAtt PnNationalRegistriesCertificateDLQ.Outputs.SqsDLQAlarmArn
 
   # PnNationalRegistryGatewayInputs Queue
-  NationalRegistryGatewayInputsQueueName:
+  GatewayInputsQueueName:
     Value: !GetAtt PnNationalRegistryGatewayInputsQueue.Outputs.QueueName
-  NationalRegistryGatewayInputsQueueARN:
+  GatewayInputsQueueArn:
     Value: !GetAtt PnNationalRegistryGatewayInputsQueue.Outputs.QueueARN
-  NationalRegistryGatewayInputsDLQName:
+  GatewayInputsDLQName:
     Value: !GetAtt PnNationalRegistryGatewayInputsQueue.Outputs.DeadLetterQueueName
-  PnNationalRegistryGatewayInputsDLQURL:
+  GatewayInputsDLQUrl:
     Value: !GetAtt PnNationalRegistryGatewayInputsQueue.Outputs.DeadLetterQueueURL
-  NationalRegistryGatewayInputsDLQARN:
+  GatewayInputsDLQArn:
     Value: !GetAtt PnNationalRegistryGatewayInputsQueue.Outputs.DeadLetterQueueARN
 
   # PnNationalRegistriesPolling Queue
-  NationalRegistriesPollingQueueName:
+  PollingQueueName:
     Value: !GetAtt PnNationalRegistriesPollingQueue.Outputs.QueueName
-  NationalRegistriesPollingQueueARN:
+  PollingQueueArn:
     Value: !GetAtt PnNationalRegistriesPollingQueue.Outputs.QueueARN
-  NationalRegistriesGatewayResponsesQueueName:
+  GatewayResponsesQueueName:
     Value: !GetAtt PnNationalRegistriesGatewayResponsesQueue.Outputs.QueueName
-  NationalRegistriesGatewayResponsesQueueARN:
+  GatewayResponsesQueueArn:
     Value: !GetAtt PnNationalRegistriesGatewayResponsesQueue.Outputs.QueueARN

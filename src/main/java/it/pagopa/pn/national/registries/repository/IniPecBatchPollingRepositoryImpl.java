@@ -1,8 +1,8 @@
 package it.pagopa.pn.national.registries.repository;
 
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.constant.BatchStatus;
 import it.pagopa.pn.national.registries.entity.BatchPolling;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 import reactor.core.publisher.Flux;
@@ -25,21 +25,13 @@ import static it.pagopa.pn.national.registries.constant.BatchPollingConstant.*;
 @lombok.CustomLog
 public class IniPecBatchPollingRepositoryImpl implements IniPecBatchPollingRepository {
 
+    private final NationalRegistriesConfig nationalRegistriesConfig;
     private final DynamoDbAsyncTable<BatchPolling> table;
 
-    private final int maxRetry;
-    private final int retryAfter;
-
-    private final int inProgressMaxRetry;
-
     public IniPecBatchPollingRepositoryImpl(DynamoDbEnhancedAsyncClient dynamoDbEnhancedAsyncClient,
-                                            @Value("${pn.national-registries.inipec.batch-polling-max-retry}") int maxRetry,
-                                            @Value("${pn.national-registries.inipec.batch.polling.recovery.after}") int retryAfter,
-                                            @Value("${pn.national-registries.inipec.batch-polling-in-progress-max-retry}") int inProgressMaxRetry) {
-        this.table = dynamoDbEnhancedAsyncClient.table("pn-batchPolling", TableSchema.fromClass(BatchPolling.class));
-        this.maxRetry = maxRetry;
-        this.retryAfter = retryAfter;
-        this.inProgressMaxRetry = inProgressMaxRetry;
+                                           NationalRegistriesConfig nationalRegistriesConfig) {
+        this.table = dynamoDbEnhancedAsyncClient.table(nationalRegistriesConfig.getDao().getBatchPollingTableName(), TableSchema.fromClass(BatchPolling.class));
+        this.nationalRegistriesConfig = nationalRegistriesConfig;
     }
 
     @Override
@@ -133,10 +125,11 @@ public class IniPecBatchPollingRepositoryImpl implements IniPecBatchPollingRepos
         expressionNames.put("#lastReserved", COL_LAST_RESERVED);
 
         Map<String, AttributeValue> expressionValues = new HashMap<>();
-        expressionValues.put(":retry", AttributeValue.builder().n(Integer.toString(maxRetry)).build());
-        expressionValues.put(":retryInProgress", AttributeValue.builder().n(Integer.toString(inProgressMaxRetry)).build());
+        var inipec = nationalRegistriesConfig.getInipec();
+        expressionValues.put(":retry", AttributeValue.builder().n(Integer.toString(inipec.getPollingErrorMaxRetry())).build());
+        expressionValues.put(":retryInProgress", AttributeValue.builder().n(Integer.toString(inipec.getPollingInProgressMaxRetry())).build());
         expressionValues.put(":lastReserved", AttributeValue.builder()
-                .s(LocalDateTime.now(ZoneOffset.UTC).minusSeconds(retryAfter).toString())
+                .s(LocalDateTime.now(ZoneOffset.UTC).minusSeconds(inipec.getPollingRecoveryAfter()).toString())
                 .build());
 
         String expression = "#retry < :retry AND #retryInProgress < :retryInProgress AND (:lastReserved > #lastReserved OR attribute_not_exists(#lastReserved))";

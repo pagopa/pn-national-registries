@@ -60,7 +60,7 @@ public class InipecPollingService {
     private Mono<Void> incrementAndCheckRetry(String batchId, Integer retryCount, Integer inProgressRetryCount, Throwable throwable) {
         boolean isInProgressRetry = infoCamereConverter.isPollingResponseNotReady(throwable);
         var iniPecConfig = nationalRegistriesConfig.getInipec();
-        return pollingService.incrementAndCheckRetry(batchId, retryCount, inProgressRetryCount, isInProgressRetry, iniPecConfig.getBatchPollingMaxRetry(), iniPecConfig.getBatchPollingInProgressMaxRetry(), GatewayDownstreamService.INIPEC, throwable);
+        return pollingService.incrementAndCheckRetry(batchId, retryCount, inProgressRetryCount, isInProgressRetry, iniPecConfig.getPollingErrorMaxRetry(), iniPecConfig.getPollingInProgressMaxRetry(), GatewayDownstreamService.INIPEC, throwable);
     }
 
     private Mono<Void> handleSuccessfulPolling(String batchId, Integer batchSize, IniPecPollingResponse response) {
@@ -106,7 +106,7 @@ public class InipecPollingService {
         GatewayResponse gatewayResponse = new GatewayResponse(codeSqsDto, request.getClientId());
         String resultPayload = gatewayUtils.convertGatewayResponseToString(gatewayResponse);
         String originalResponseString = gatewayUtils.convertToString(originalResponse);
-        NationalRegistriesRequest inadRequest = new NationalRegistriesRequest(request, RequestStatusEnum.WORKED, GatewayDownstreamService.INAD, resultPayload, originalResponseString, nationalRegistriesConfig.getTtl());
+        NationalRegistriesRequest inadRequest = new NationalRegistriesRequest(request, RequestStatusEnum.WORKED, GatewayDownstreamService.INAD, resultPayload, originalResponseString, nationalRegistriesConfig.getBatchRequestTtl());
         return nationalRegistriesRequestsRepository.completeWithFallback(request, inadRequest).then();
     }
 
@@ -119,12 +119,12 @@ public class InipecPollingService {
         logCfRequestedMetric(correlationId, GatewayDownstreamService.INAD, 1);
         GatewayResponse gatewayResponse = new GatewayResponse(codeSqsDto, request.getClientId());
         String resultPayload = gatewayUtils.convertGatewayResponseToString(gatewayResponse);
-        NationalRegistriesRequest inadRequest = new NationalRegistriesRequest(request, RequestStatusEnum.WORKED, GatewayDownstreamService.INAD, resultPayload, null, nationalRegistriesConfig.getTtl());
+        NationalRegistriesRequest inadRequest = new NationalRegistriesRequest(request, RequestStatusEnum.WORKED, GatewayDownstreamService.INAD, resultPayload, null, nationalRegistriesConfig.getBatchRequestTtl());
         return nationalRegistriesRequestsRepository.completeWithFallback(request, inadRequest).then();
     }
 
     private Mono<Void> createInadErrorRequest(NationalRegistriesRequest request) {
-        NationalRegistriesRequest inadRequest = new NationalRegistriesRequest(request, RequestStatusEnum.ERROR, GatewayDownstreamService.INAD, null, null, nationalRegistriesConfig.getTtl());
+        NationalRegistriesRequest inadRequest = new NationalRegistriesRequest(request, RequestStatusEnum.ERROR, GatewayDownstreamService.INAD, null, null, nationalRegistriesConfig.getBatchRequestTtl());
         return nationalRegistriesRequestsRepository.completeWithFallback(request, inadRequest).then();
     }
 
@@ -163,7 +163,7 @@ public class InipecPollingService {
     private Mono<Void> handleERState(NationalRegistriesRequest request) {
         logCfWithErrorMetric(request.getCorrelationId(), GatewayDownstreamService.INIPEC, retrieveRecipientType(request.getTaxId(), request.getRecipientType()));
         int retry = Optional.ofNullable(request.getRetryCount()).orElse(0) + 1;
-        int maxRetry = nationalRegistriesConfig.getInipec().getBatchRequestMaxRetry();
+        int maxRetry = nationalRegistriesConfig.getInipec().getRequestMaxRetry();
         if (retry >= maxRetry) {
             log.warn("IniPEC - correlationId {} - max retry reached ({}/{})", request.getCorrelationId(), retry, maxRetry);
             return nationalRegistriesRequestsRepository.updateStatusToError(request.getCorrelationId(), request.getCreatedAt().toString(), GatewayDownstreamService.INIPEC, retry).then();

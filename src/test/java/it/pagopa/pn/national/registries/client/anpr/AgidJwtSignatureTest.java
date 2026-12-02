@@ -1,6 +1,6 @@
 package it.pagopa.pn.national.registries.client.anpr;
 
-import it.pagopa.pn.national.registries.config.anpr.AnprSecretConfig;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.model.JwtConfig;
 import it.pagopa.pn.national.registries.model.PdndSecretValue;
 import it.pagopa.pn.national.registries.service.PnNationalRegistriesSecretService;
@@ -20,7 +20,7 @@ import static org.mockito.Mockito.when;
 class AgidJwtSignatureTest {
 
     @MockitoBean
-    AnprSecretConfig anprSecretConfig;
+    NationalRegistriesConfig nationalRegistriesConfig;
 
     @MockitoBean
     KmsClient kmsClient;
@@ -43,9 +43,12 @@ class AgidJwtSignatureTest {
         pdndSecretValue.setAuditDigest("audit");
         pdndSecretValue.setEserviceAudience("sservice");
 
-        when(pnNationalRegistriesSecretService.getPdndSecretValue(any())).thenReturn(pdndSecretValue);
+        var anpr = new NationalRegistriesConfig.Anpr();
+        anpr.setPdndClientSecret("anpr-pdnd");
+        when(nationalRegistriesConfig.getAnpr()).thenReturn(anpr);
+        when(pnNationalRegistriesSecretService.getPdndSecretValue("anpr-pdnd")).thenReturn(pdndSecretValue);
 
-        AgidJwtSignature agidJwtSignature = new AgidJwtSignature(anprSecretConfig, kmsClient, pnNationalRegistriesSecretService);
+        AgidJwtSignature agidJwtSignature = new AgidJwtSignature(nationalRegistriesConfig, kmsClient, pnNationalRegistriesSecretService);
         String digest = "digest";
 
 
