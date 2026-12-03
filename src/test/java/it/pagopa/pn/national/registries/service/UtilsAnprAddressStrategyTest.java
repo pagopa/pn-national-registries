@@ -19,13 +19,8 @@ class UtilsAnprAddressStrategyTest {
     }
 
     @Test
-    void initConfigUsesAddressMaxLengthProperty() {
-        NationalRegistriesConfig.Anpr anpr = new NationalRegistriesConfig.Anpr();
-        anpr.setAddressMaxLength(10);
-        NationalRegistriesConfig config = new NationalRegistriesConfig();
-        config.setAnpr(anpr);
-
-        ReflectionTestUtils.invokeMethod(utils, "initConfig", config);
+    void setMaxLengthUsesAddressMaxLengthProperty() {
+        setMaxLength(10);
 
         StringBuilder sb = new StringBuilder();
         utils.appendIfFits(sb, "a".repeat(10));
@@ -35,11 +30,9 @@ class UtilsAnprAddressStrategyTest {
 
     @Test
     void initConfigFallsBackWhenAnprConfigIsMissing() {
-        ReflectionTestUtils.invokeMethod(utils, "initConfig", new NationalRegistriesConfig());
-
         StringBuilder sb = new StringBuilder();
-        utils.appendIfFits(sb, "a".repeat(89));
-        assertEquals("a".repeat(89), sb.toString());
+        utils.appendIfFits(sb, "a".repeat(999));
+        assertEquals("a".repeat(999), sb.toString());
     }
 
     @Test
@@ -47,7 +40,7 @@ class UtilsAnprAddressStrategyTest {
         NationalRegistriesConfig config = new NationalRegistriesConfig();
         config.setAnpr(new NationalRegistriesConfig.Anpr());
 
-        ReflectionTestUtils.invokeMethod(utils, "initConfig", config);
+        ReflectionTestUtils.invokeMethod(utils, "setMaxLength", config);
 
         assertEquals(-1, ReflectionTestUtils.getField(utils, "maxLen"));
     }
@@ -138,12 +131,14 @@ class UtilsAnprAddressStrategyTest {
     }
 
     private void setMaxLength(Integer length){
+        NationalRegistriesConfig nationalRegistriesConfig = new NationalRegistriesConfig();
         NationalRegistriesConfig.Anpr anpr = new NationalRegistriesConfig.Anpr();
         anpr.setAddressMaxLength(length);
         NationalRegistriesConfig config = new NationalRegistriesConfig();
         config.setAnpr(anpr);
+        nationalRegistriesConfig.setAnpr(anpr);
 
-        ReflectionTestUtils.invokeMethod(utils, "initConfig", config);
+        utils.setMaxLength(nationalRegistriesConfig);
     }
 
 }

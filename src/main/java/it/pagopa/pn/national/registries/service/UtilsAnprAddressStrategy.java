@@ -12,7 +12,7 @@ public abstract class UtilsAnprAddressStrategy {
     private Integer maxLen = DEFAULT_MAX_LEN;
 
     @Autowired
-    private void initConfig(NationalRegistriesConfig config) {
+    public void setMaxLength(NationalRegistriesConfig config) {
         this.maxLen = Optional.ofNullable(config)
                 .map(NationalRegistriesConfig::getAnpr)
                 .map(NationalRegistriesConfig.Anpr::getAddressMaxLength).orElse(DEFAULT_MAX_LEN);

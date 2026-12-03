@@ -21,9 +21,14 @@ class FullAnprAddressStrategyTest {
 
     @BeforeEach
     void setUp() {
-        if (strategy instanceof UtilsAnprAddressStrategy) {
-            ReflectionTestUtils.setField(strategy, "maxLen", 44);
-        }
+        NationalRegistriesConfig nationalRegistriesConfig = new NationalRegistriesConfig();
+        NationalRegistriesConfig.Anpr anpr = new NationalRegistriesConfig.Anpr();
+        anpr.setAddressMaxLength(44);
+        NationalRegistriesConfig config = new NationalRegistriesConfig();
+        config.setAnpr(anpr);
+        nationalRegistriesConfig.setAnpr(anpr);
+
+        strategy.setMaxLength(nationalRegistriesConfig);
     }
 
 

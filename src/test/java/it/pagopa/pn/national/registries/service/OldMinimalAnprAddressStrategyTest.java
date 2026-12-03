@@ -1,6 +1,7 @@
 package it.pagopa.pn.national.registries.service;
 
 import it.pagopa.pn.national.registries.config.AddressModeEnum;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.TipoCivicoInterno;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.TipoIndirizzo;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.TipoNumeroCivico;
@@ -22,9 +23,14 @@ class OldMinimalAnprAddressStrategyTest extends AbstractMinimalAnprAddressStrate
 
     @BeforeEach
     void setUp() {
-        if (strategy instanceof UtilsAnprAddressStrategy) {
-            ReflectionTestUtils.setField(strategy, "maxLen", 44);
-        }
+        NationalRegistriesConfig nationalRegistriesConfig = new NationalRegistriesConfig();
+        NationalRegistriesConfig.Anpr anpr = new NationalRegistriesConfig.Anpr();
+        anpr.setAddressMaxLength(44);
+        NationalRegistriesConfig config = new NationalRegistriesConfig();
+        config.setAnpr(anpr);
+        nationalRegistriesConfig.setAnpr(anpr);
+
+        strategy.setMaxLength(nationalRegistriesConfig);
     }
 
     @Test
