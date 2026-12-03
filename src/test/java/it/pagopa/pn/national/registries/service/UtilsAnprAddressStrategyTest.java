@@ -1,6 +1,8 @@
 package it.pagopa.pn.national.registries.service;
 
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -14,6 +16,41 @@ class UtilsAnprAddressStrategyTest {
         StringBuilder sb = new StringBuilder();
         utils.appendIfFits(sb, null);
         assertEquals("", sb.toString());
+    }
+
+    @Test
+    void initConfigUsesAddressMaxLengthProperty() {
+        NationalRegistriesConfig.Anpr anpr = new NationalRegistriesConfig.Anpr();
+        anpr.setAddressMaxLength(10);
+        NationalRegistriesConfig config = new NationalRegistriesConfig();
+        config.setAnpr(anpr);
+
+        ReflectionTestUtils.invokeMethod(utils, "initConfig", config);
+
+        StringBuilder sb = new StringBuilder();
+        utils.appendIfFits(sb, "a".repeat(10));
+        utils.appendIfFits(sb, "b");
+        assertEquals("a".repeat(10), sb.toString());
+    }
+
+    @Test
+    void initConfigFallsBackWhenAnprConfigIsMissing() {
+        ReflectionTestUtils.invokeMethod(utils, "initConfig", new NationalRegistriesConfig());
+
+        StringBuilder sb = new StringBuilder();
+        utils.appendIfFits(sb, "a".repeat(44));
+        utils.appendIfFits(sb, "b");
+        assertEquals("a".repeat(44), sb.toString());
+    }
+
+    @Test
+    void initConfigFallsBackWhenAddressMaxLengthIsNull() {
+        NationalRegistriesConfig config = new NationalRegistriesConfig();
+        config.setAnpr(new NationalRegistriesConfig.Anpr());
+
+        ReflectionTestUtils.invokeMethod(utils, "initConfig", config);
+
+        assertEquals(44, ReflectionTestUtils.getField(utils, "maxLen"));
     }
 
     @Test

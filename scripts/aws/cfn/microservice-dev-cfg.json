@@ -67,6 +67,7 @@
     "PnNationalRegistriesInadBatchPollingMaxRetry": "3",
     "PnNationalRegistriesInadRequestRetryAfter": "60",
     "PnNationalRegistriesQueryLimit": "1000",
+    "PnNationalRegistriesAnprAddressMaxLength": "999",
     "MinTasksNumber": "2",
     "MaxTasksNumber": "4",
     "AutoscalingThreshold": "1500",

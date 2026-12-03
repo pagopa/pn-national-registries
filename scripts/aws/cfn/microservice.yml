@@ -393,6 +393,11 @@ Parameters:
     Description: 'Inad request retry-after delay in seconds'
     Default: 3600
 
+  PnNationalRegistriesAnprAddressMaxLength:
+    Type: Number
+    Description: 'ANPR address maximum length'
+    Default: 999
+
   PnNationalRegistriesInadMaxBatchRequestSize:
     Type: Number
     Description: 'INAD maximum batch request size'
@@ -813,7 +818,7 @@ Resources:
         ContainerEnvEntry85: !Sub 'PN_NATIONALREGISTRIES_TOPIC_GATEWAYRESPONSEQUEUENAME=${NationalRegistriesGatewayResponsesQueueName}'
         ContainerEnvEntry86: !Sub 'PN_NATIONALREGISTRIES_INAD_BATCHREQUESTMAXRETRY=${PnNationalRegistriesInadBatchRequestMaxRetry}'
         ContainerEnvEntry87: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTRETRYAFTER=${PnNationalRegistriesInadRequestRetryAfter}'
-
+        ContainerEnvEntry88: !Sub 'PN_NATIONALREGISTRIES_ANPR_ADDRESSMAXLENGTH=${PnNationalRegistriesAnprAddressMaxLength}'
         # MicroServiceSecretAndSSMPrefix: !Sub '${SecretAndSSMPrefix}'
         MappedPaths: '/national-registries-private/*'
         ECSClusterName: !Ref ECSClusterName
