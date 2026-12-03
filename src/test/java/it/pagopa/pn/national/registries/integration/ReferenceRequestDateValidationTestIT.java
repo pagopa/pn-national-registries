@@ -49,12 +49,6 @@ class ReferenceRequestDateValidationTestIT extends AbstractNationalRegistriesCom
         assertInvalid("A".repeat(5000));
     }
 
-    /*@ParameterizedTest(name = "[{index}] {0}")
-    @ValueSource(ints = 124)
-    void validReferenceRequestDate_number_isAccepted(int date) {
-        assertValid(date);
-    }*/
-
     @ParameterizedTest(name = "[{index}] {0}")
     @ValueSource(strings = VALID_DATE)
     void validReferenceRequestDate_iso8601_isAccepted(String date) {
