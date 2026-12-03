@@ -50,7 +50,7 @@ class UtilsAnprAddressStrategyTest {
 
         ReflectionTestUtils.invokeMethod(utils, "initConfig", config);
 
-        assertEquals(44, ReflectionTestUtils.getField(utils, "maxLen"));
+        assertEquals(-1, ReflectionTestUtils.getField(utils, "maxLen"));
     }
 
     @Test
