@@ -1,15 +1,14 @@
 package it.pagopa.pn.national.registries.integration;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
 
 import java.util.Map;
-import java.util.stream.Stream;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -20,9 +19,36 @@ class PracticalReferenceValidationTestIT extends AbstractNationalRegistriesCompo
 
     private static final String CORRELATION_ID = "inad-practical-reference-validation";
 
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("invalidPracticalReferences")
-    void inadDigitalAddress_invalidPracticalReference_returnsBadRequest(String scenario, String practicalReference) {
+    @ParameterizedTest(name = "[{index}] {0}")
+    @ValueSource(strings = {
+            "' OR '1'='1",
+            "",
+            "   ",
+            "A URL injected http://injected.example.test with id URL-apM8A",
+            "<script>alert(1)</script>"
+    })
+    void invalidPracticalReference_returnsBadRequest(String practicalReference) {
+        assertInvalid(practicalReference);
+    }
+
+    @Test
+    void tooLongPracticalReference_returnsBadRequest() {
+        assertInvalid("A".repeat(5000));
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @ValueSource(ints = 124)
+    void numericPracticalReference_isAccepted(int practicalReference) {
+        assertValid(practicalReference);
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @ValueSource(strings = "PRATICA-123")
+    void stringPracticalReference_isAccepted(String practicalReference) {
+        assertValid(practicalReference);
+    }
+
+    private void assertInvalid(String practicalReference) {
         postInadDigitalAddress(practicalReference)
                 .expectStatus().isBadRequest()
                 .expectHeader().doesNotExist("X-Request-ID");
@@ -30,9 +56,7 @@ class PracticalReferenceValidationTestIT extends AbstractNationalRegistriesCompo
         verifyNoInteractions(inadClient);
     }
 
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("validPracticalReferences")
-    void inadDigitalAddress_validPracticalReference_isAccepted(String scenario, Object practicalReference) {
+    private void assertValid(Object practicalReference) {
         String expectedReference = practicalReference.toString();
         when(inadClient.callEService(VALID_PF_CF, expectedReference))
                 .thenReturn(Mono.just(inadResponse(VALID_PF_CF, "personal@pec.it", null)));
@@ -53,23 +77,5 @@ class PracticalReferenceValidationTestIT extends AbstractNationalRegistriesCompo
                         "taxId", VALID_PF_CF,
                         "practicalReference", practicalReference)))
                 .exchange();
-    }
-
-    private static Stream<Arguments> invalidPracticalReferences() {
-        return Stream.of(
-                Arguments.of("SQL injection", "' OR '1'='1"),
-                Arguments.of("stringa vuota", ""),
-                Arguments.of("tre spazi", "   "),
-                Arguments.of("5000 caratteri", "A".repeat(5000)),
-                Arguments.of("URL", "A URL injected http://injected.example.test with id URL-apM8A"),
-                Arguments.of("HTML", "<script>alert(1)</script>")
-        );
-    }
-
-    private static Stream<Arguments> validPracticalReferences() {
-        return Stream.of(
-                Arguments.of("numero JSON convertito in stringa", 124),
-                Arguments.of("stringa JSON", "PRATICA-123")
-        );
     }
 }
