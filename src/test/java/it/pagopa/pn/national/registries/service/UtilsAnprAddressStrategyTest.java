@@ -38,9 +38,8 @@ class UtilsAnprAddressStrategyTest {
         ReflectionTestUtils.invokeMethod(utils, "initConfig", new NationalRegistriesConfig());
 
         StringBuilder sb = new StringBuilder();
-        utils.appendIfFits(sb, "a".repeat(44));
-        utils.appendIfFits(sb, "b");
-        assertEquals("a".repeat(44), sb.toString());
+        utils.appendIfFits(sb, "a".repeat(89));
+        assertEquals("a".repeat(89), sb.toString());
     }
 
     @Test
@@ -85,6 +84,8 @@ class UtilsAnprAddressStrategyTest {
 
     @Test
     void appendIfFitsTokenLongerThanMaxIsSkipped() {
+        setMaxLength(44);
+
         StringBuilder sb = new StringBuilder();
         utils.appendIfFits(sb, "a".repeat(45));
         assertEquals("", sb.toString());
@@ -99,6 +100,8 @@ class UtilsAnprAddressStrategyTest {
 
     @Test
     void appendIfFitsTokenExceedingMaxByOneWithSeparatorIsSkipped() {
+        setMaxLength(44);
+
         StringBuilder sb = new StringBuilder("abc");
         utils.appendIfFits(sb, "b".repeat(41));
         assertEquals("abc", sb.toString());
@@ -106,6 +109,8 @@ class UtilsAnprAddressStrategyTest {
 
     @Test
     void appendIfFitsSkipsLongTokenButAcceptsLaterShorterOne() {
+        setMaxLength(44);
+
         StringBuilder sb = new StringBuilder("VIA");
         utils.appendIfFits(sb, "x".repeat(50));
         utils.appendIfFits(sb, "10");
@@ -131,6 +136,16 @@ class UtilsAnprAddressStrategyTest {
     void constructHouseNumberWithEmptyValues() {
         assertEquals("", utils.constructHouseNumber("", ""));
     }
+
+    private void setMaxLength(Integer length){
+        NationalRegistriesConfig.Anpr anpr = new NationalRegistriesConfig.Anpr();
+        anpr.setAddressMaxLength(length);
+        NationalRegistriesConfig config = new NationalRegistriesConfig();
+        config.setAnpr(anpr);
+
+        ReflectionTestUtils.invokeMethod(utils, "initConfig", config);
+    }
+
 }
 
 

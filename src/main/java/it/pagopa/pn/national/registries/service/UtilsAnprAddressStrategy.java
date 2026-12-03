@@ -9,7 +9,7 @@ import java.util.Optional;
 public abstract class UtilsAnprAddressStrategy {
 
     private static final int DEFAULT_MAX_LEN = -1; //disable maxLength check
-    private Integer maxLen;
+    private Integer maxLen = DEFAULT_MAX_LEN;
 
     @Autowired
     private void initConfig(NationalRegistriesConfig config) {
