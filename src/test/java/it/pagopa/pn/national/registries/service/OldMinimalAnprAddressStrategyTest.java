@@ -4,7 +4,9 @@ import it.pagopa.pn.national.registries.config.AddressModeEnum;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.TipoCivicoInterno;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.TipoIndirizzo;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.TipoNumeroCivico;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static it.pagopa.pn.national.registries.service.AnprAddressTestData.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,6 +18,13 @@ class OldMinimalAnprAddressStrategyTest extends AbstractMinimalAnprAddressStrate
     @Override
     AnprAddressStrategy strategy() {
         return strategy;
+    }
+
+    @BeforeEach
+    void setUp() {
+        if (strategy instanceof UtilsAnprAddressStrategy) {
+            ReflectionTestUtils.setField(strategy, "maxLen", 44);
+        }
     }
 
     @Test
