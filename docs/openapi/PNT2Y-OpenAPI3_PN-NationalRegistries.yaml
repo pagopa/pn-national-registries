@@ -699,6 +699,8 @@ components:
       pattern: '^[A-Za-z0-9._:@#+=~-]+$'
     AddressRequestBody:
       type: object
+      required:
+        - filter
       properties:
         filter:
           type: object
@@ -728,6 +730,8 @@ components:
           $ref: '#/components/schemas/CorrelationId'
     CheckTaxIdRequestBody:
       type: object
+      required:
+        - filter
       properties:
         filter:
           $ref: '#/components/schemas/TaxIdFilter'
@@ -783,6 +787,8 @@ components:
                 type: string
     GetAddressANPRRequestBody:
       type: object
+      required:
+        - filter
       properties:
         filter:
           type: object
@@ -880,6 +886,8 @@ components:
                 type: string
     GetDigitalAddressINADRequestBody:
       type: object
+      required:
+        - filter
       properties:
         filter:
           type: object
@@ -960,6 +968,8 @@ components:
                 type: string
     GetDigitalAddressIniPECRequestBody:
       type: object
+      required:
+        - filter
       properties:
         filter:
           type: object
@@ -1006,6 +1016,8 @@ components:
                 type: string
     GetAddressRegistroImpreseRequestBody:
       type: object
+      required:
+        - filter
       properties:
         filter:
           $ref: '#/components/schemas/TaxIdFilter'
@@ -1126,6 +1138,8 @@ components:
           example: AAAZZZ00H00T000Z
     InfoCamereLegalInstitutionsRequestBody:
       type: object
+      required:
+        - filter
       properties:
         filter:
           $ref: '#/components/schemas/TaxIdFilter'
@@ -1187,6 +1201,8 @@ components:
                 type: string
     InfoCamereLegalRequestBody:
       type: object
+      required:
+        - filter
       properties:
         filter:
           type: object
@@ -1252,11 +1268,15 @@ components:
                 type: string
     IPARequestBody:
       type: object
+      required:
+        - filter
       properties:
         filter:
           $ref: '#/components/schemas/TaxIdFilter'
     ADELegalRequestBody:
       type: object
+      required:
+        - filter
       properties:
         filter:
           type: object
