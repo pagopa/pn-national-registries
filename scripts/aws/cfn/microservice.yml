@@ -1247,6 +1247,132 @@ Resources:
                   - kms:Decrypt
                 Resource: !Ref PnBatchRequestEncryptKeyARN
 
+  PnNationalRegistriesNextRegistryPipe:
+    Type: AWS::Pipes::Pipe
+    Properties:
+      Name: pn-national-registries-next-registry-pipe
+      RoleArn: !GetAtt PnNationalRegistriesNextRegistryPipeRole.Arn
+      Source: !Ref PnNationalRegistriesRequestsTableStreamArn
+      SourceParameters:
+        DynamoDBStreamParameters:
+          StartingPosition: TRIM_HORIZON
+          BatchSize: 1
+        FilterCriteria:
+          Filters:
+            - Pattern: >
+                {
+                  "eventName": ["INSERT"],
+                  "dynamodb": {
+                    "NewImage": {
+                      "status": {
+                        "S": ["WORKED"]
+                      },
+                      "nextRegistry": {
+                        "S": [
+                          {
+                            "exists": true
+                          }
+                        ]
+                      },
+                      "resultPayload": {
+                        "S": [
+                          {
+                            "exists": false
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+            - Pattern: >
+                {
+                  "eventName": ["MODIFY"],
+                  "dynamodb": {
+                    "NewImage": {
+                      "status": {
+                        "S": ["WORKED"]
+                      },
+                      "nextRegistry": {
+                        "S": [
+                          {
+                            "exists": true
+                          }
+                        ]
+                      },
+                      "resultPayload": {
+                        "S": [
+                          {
+                            "exists": false
+                          }
+                        ]
+                      }
+                    },
+                    "OldImage": {
+                      "status": {
+                        "S": [
+                          {
+                            "anything-but": "WORKED"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+      Target: !Ref NationalRegistryGatewayInputsQueueARN
+      TargetParameters:
+        InputTemplate: >
+          {
+                "taxId": "<$.dynamodb.NewImage.taxId.S>",
+                "correlationId": "<$.dynamodb.NewImage.correlationId.S>",
+                "recipientType": "<$.dynamodb.NewImage.recipientType.S>",
+                "domicileType": "<$.dynamodb.NewImage.domicileType.S>",
+                "referenceRequestDate": "<$.dynamodb.NewImage.referenceRequestDate.S>",
+                "pnNationalRegistriesCxId": "<$.dynamodb.NewImage.clientId.S>",
+                "registry":"<$.dynamodb.NewImage.nextRegistry.S>"
+          }
+
+  PnNationalRegistriesNextRegistryPipeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - pipes.amazonaws.com
+            Action:
+              - sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnEquals:
+                aws:SourceArn: !Sub 'arn:${AWS::Partition}:pipes:${AWS::Region}:${AWS::AccountId}:pipe/pn-national-registries-next-registry-pipe'
+
+      Policies:
+        - PolicyName: pn-national-registries-next-registry-pipe-policy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:DescribeStream
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                Resource:
+                  - !Ref PnNationalRegistriesRequestsTableStreamArn
+
+              - Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                Resource:
+                  - !Ref NationalRegistryGatewayInputsQueueARN
+              - Effect: Allow
+                Action:
+                  - kms:Decrypt
+                Resource: !Ref PnBatchRequestEncryptKeyARN
+
   NationalRegistryApiGateway:
     Type: AWS::CloudFormation::Stack
     Properties:
