@@ -905,6 +905,9 @@ components:
             practicalReference:
               type: string
               description: 'Riferimento del procedimento amministrativo per il quale si richiede l''estrazione'
+              minLength: 1
+              maxLength: 255
+              pattern: '^[A-Za-z0-9._:@#+=~-]+$'
     GetDigitalAddressINADOK:
       type: object
       properties:
