@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,8 +33,23 @@ class AnprConverterTest {
                 new MinimalAnprAddressStrategy()
         );
 
+        strategyList.forEach(strategy -> {
+            if (strategy instanceof UtilsAnprAddressStrategy) {
+                ReflectionTestUtils.setField(strategy, "maxLen", 44);
+            }
+        });
         configs = new NationalRegistriesConfig();
         configs.setAddressCompositionMode(AddressModeEnum.FULL.name());
+
+        NationalRegistriesConfig.Anpr anpr = new NationalRegistriesConfig.Anpr();
+        anpr.setAddressMaxLength(44);
+        configs.setAnpr(anpr);
+
+        strategyList.forEach(strategy -> {
+            if (strategy instanceof UtilsAnprAddressStrategy) {
+                ((UtilsAnprAddressStrategy) strategy).setMaxLength(configs);
+            }
+        });
 
         anprConverter = new AnprConverter(strategyList, configs);
     }

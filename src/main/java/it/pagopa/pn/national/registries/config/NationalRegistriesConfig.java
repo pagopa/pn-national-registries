@@ -29,6 +29,7 @@ public class NationalRegistriesConfig {
 
 
     private String addressCompositionMode;
+    private Anpr anpr;
 
     private Integer ttl;
 
@@ -75,6 +76,11 @@ public class NationalRegistriesConfig {
         private Integer pollingInProgressRetryAfter;
         private Integer batchRequestMaxRetry;
         private Integer requestRetryAfter;
+    }
+
+    @Data
+    public static class Anpr {
+        private Integer addressMaxLength;
     }
 
     @Data

@@ -1,10 +1,13 @@
 package it.pagopa.pn.national.registries.service;
 
 import it.pagopa.pn.national.registries.config.AddressModeEnum;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.TipoCivicoInterno;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.TipoIndirizzo;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.TipoNumeroCivico;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static it.pagopa.pn.national.registries.service.AnprAddressTestData.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,6 +19,18 @@ class MinimalAnprAddressStrategyTest extends AbstractMinimalAnprAddressStrategyT
     @Override
     AnprAddressStrategy strategy() {
         return strategy;
+    }
+
+    @BeforeEach
+    void setUp() {
+        NationalRegistriesConfig nationalRegistriesConfig = new NationalRegistriesConfig();
+        NationalRegistriesConfig.Anpr anpr = new NationalRegistriesConfig.Anpr();
+        anpr.setAddressMaxLength(44);
+        NationalRegistriesConfig config = new NationalRegistriesConfig();
+        config.setAnpr(anpr);
+        nationalRegistriesConfig.setAnpr(anpr);
+
+       strategy.setMaxLength(nationalRegistriesConfig);
     }
 
     @Test
