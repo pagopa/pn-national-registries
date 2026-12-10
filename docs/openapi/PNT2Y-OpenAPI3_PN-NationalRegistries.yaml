@@ -809,6 +809,9 @@ components:
               format: date-time
             requestReason:
               type: string
+              minLength: 1
+              maxLength: 255
+              pattern: '^[A-Za-z0-9._:@#+=~-]+$'
     GetAddressANPROK:
       type: object
       properties:
