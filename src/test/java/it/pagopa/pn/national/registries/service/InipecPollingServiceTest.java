@@ -159,13 +159,13 @@ class InipecPollingServiceTest {
                 .thenReturn(new InipecEvaluationResult.Found(result));
         when(gatewayUtils.convertToString(pec)).thenReturn(ORIGINAL_RESPONSE);
         when(gatewayUtils.convertGatewayResponseToString(new GatewayResponse(result, CLIENT_ID))).thenReturn(POSITIVE_PAYLOAD);
-        when(pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, null, POSITIVE_PAYLOAD, ORIGINAL_RESPONSE, true))
+        when(pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, POSITIVE_PAYLOAD, ORIGINAL_RESPONSE))
                 .thenReturn(Mono.empty());
 
         StepVerifier.create(service.handleMessage(payload(0, 0))).verifyComplete();
 
-        verify(pollingService).markRequestAsWorked(same(request), eq(GatewayDownstreamService.INIPEC), isNull(),
-                eq(POSITIVE_PAYLOAD), eq(ORIGINAL_RESPONSE), eq(true));
+        verify(pollingService).markRequestAsWorked(same(request), eq(GatewayDownstreamService.INIPEC),
+                eq(POSITIVE_PAYLOAD), eq(ORIGINAL_RESPONSE));
         verify(pollingService).markBatchAsWorked(BATCH_ID, GatewayDownstreamService.INIPEC);
         verifyNoDirectFallback();
     }
@@ -181,13 +181,13 @@ class InipecPollingServiceTest {
         codeSqsDto.setDigitalAddress(List.of());
         when(infoCamereConverter.convertResponsePecToCodeSqsDto(REQUEST_CORRELATION_ID, null)).thenReturn(codeSqsDto);
         when(gatewayUtils.convertGatewayResponseToString(new GatewayResponse(codeSqsDto, CLIENT_ID))).thenReturn(NEGATIVE_PAYLOAD);
-        when(pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, null, NEGATIVE_PAYLOAD, originalResponse, true))
+        when(pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, NEGATIVE_PAYLOAD, originalResponse))
                 .thenReturn(Mono.empty());
 
         StepVerifier.create(service.handleMessage(payload(0, 0))).verifyComplete();
 
-        verify(pollingService).markRequestAsWorked(same(request), eq(GatewayDownstreamService.INIPEC), isNull(),
-                eq(NEGATIVE_PAYLOAD), eq(originalResponse), eq(true));
+        verify(pollingService).markRequestAsWorked(same(request), eq(GatewayDownstreamService.INIPEC),
+                eq(NEGATIVE_PAYLOAD), eq(originalResponse));
         verifyNoDirectFallback();
     }
 
@@ -197,13 +197,13 @@ class InipecPollingServiceTest {
         NationalRegistriesRequest request = request("PF", TAX_ID_PF, null);
         request.setNextRegistry(GatewayDownstreamService.INAD);
         String originalResponse = mockDomicileNotFound(request, pecPresent);
-        when(pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, null, null, originalResponse, false))
+        when(pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, null, originalResponse))
                 .thenReturn(Mono.empty());
 
         StepVerifier.create(service.handleMessage(payload(0, 0))).verifyComplete();
 
-        verify(pollingService).markRequestAsWorked(same(request), eq(GatewayDownstreamService.INIPEC), isNull(),
-                isNull(), eq(originalResponse), eq(false));
+        verify(pollingService).markRequestAsWorked(same(request), eq(GatewayDownstreamService.INIPEC),
+                isNull(), eq(originalResponse));
         assertEquals(GatewayDownstreamService.INAD, request.getNextRegistry());
         verify(infoCamereConverter, never()).convertResponsePecToCodeSqsDto(any(), any());
         verify(gatewayUtils, never()).convertGatewayResponseToString(any());
@@ -317,7 +317,7 @@ class InipecPollingServiceTest {
         Map<String, Pec> pecByTaxId = mockPollingSuccess(List.of(request), false);
         when(infoCamereConverter.retrievePec(TAX_ID_PG, pecByTaxId)).thenReturn(null);
         IllegalStateException requestError = new IllegalStateException("request update failed");
-        when(pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, null, null, null, false))
+        when(pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, null, null))
                 .thenReturn(Mono.error(requestError));
 
         StepVerifier.create(service.handleMessage(payload(0, 0))).expectErrorMatches(error -> error == requestError).verify();
@@ -334,7 +334,7 @@ class InipecPollingServiceTest {
         when(infoCamereConverter.retrievePec(TAX_ID_PG, pecByTaxId)).thenReturn(null);
         IllegalStateException batchError = new IllegalStateException("batch update failed");
         AtomicBoolean requestUpdateSubscribed = new AtomicBoolean(false);
-        when(pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, null, null, null, false))
+        when(pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, null, null))
                 .thenReturn(Mono.fromRunnable(() -> requestUpdateSubscribed.set(true)));
         when(pollingService.markBatchAsWorked(BATCH_ID, GatewayDownstreamService.INIPEC)).thenAnswer(invocation -> {
             assertTrue(requestUpdateSubscribed.get());
@@ -360,15 +360,15 @@ class InipecPollingServiceTest {
         CodeSqsDto codeSqsDto = new CodeSqsDto();
         when(infoCamereConverter.convertResponsePecToCodeSqsDto(pf.getCorrelationId(), null)).thenReturn(codeSqsDto);
         when(gatewayUtils.convertGatewayResponseToString(any())).thenReturn(NEGATIVE_PAYLOAD);
-        when(pollingService.markRequestAsWorked(pf, GatewayDownstreamService.INIPEC, null, NEGATIVE_PAYLOAD, null, true))
+        when(pollingService.markRequestAsWorked(pf, GatewayDownstreamService.INIPEC, NEGATIVE_PAYLOAD, null))
                 .thenReturn(Mono.empty());
-        when(pollingService.markRequestAsWorked(pg, GatewayDownstreamService.INIPEC, null, null, null, false))
+        when(pollingService.markRequestAsWorked(pg, GatewayDownstreamService.INIPEC, null, null))
                 .thenReturn(Mono.empty());
 
         StepVerifier.create(service.handleMessage(payload(0, 0))).verifyComplete();
 
-        verify(pollingService).markRequestAsWorked(pf, GatewayDownstreamService.INIPEC, null, NEGATIVE_PAYLOAD, null, true);
-        verify(pollingService).markRequestAsWorked(pg, GatewayDownstreamService.INIPEC, null, null, null, false);
+        verify(pollingService).markRequestAsWorked(pf, GatewayDownstreamService.INIPEC, NEGATIVE_PAYLOAD, null);
+        verify(pollingService).markRequestAsWorked(pg, GatewayDownstreamService.INIPEC, null, null);
         verify(pollingService).markBatchAsWorked(BATCH_ID, GatewayDownstreamService.INIPEC);
         verifyNoDirectFallback();
     }
@@ -389,7 +389,7 @@ class InipecPollingServiceTest {
     }
 
     private void verifyNoRequestCompletion() {
-        verify(pollingService, never()).markRequestAsWorked(any(), any(), any(), any(), any(), anyBoolean());
+        verify(pollingService, never()).markRequestAsWorked(any(), any(), any(), any());
         verifyNoDirectFallback();
     }
 

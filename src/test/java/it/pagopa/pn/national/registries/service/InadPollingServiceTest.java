@@ -232,10 +232,8 @@ class InadPollingServiceTest {
         when(pollingService.markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                null,
                 "{\"result\":\"not-found\"}",
-                null,
-                true
+                null
         )).thenReturn(Mono.empty());
         when(pollingService.markBatchAsWorked(
                 BATCH_ID,
@@ -248,10 +246,8 @@ class InadPollingServiceTest {
         verify(pollingService).markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                null,
                 "{\"result\":\"not-found\"}",
-                null,
-                true
+                null
         );
 
         verify(pollingService, never())
@@ -308,9 +304,7 @@ class InadPollingServiceTest {
                 eq(request),
                 eq(GatewayDownstreamService.INAD),
                 any(),
-                any(),
-                any(),
-                eq(true)
+                any()
         );
     }
 
@@ -503,10 +497,8 @@ class InadPollingServiceTest {
         when(pollingService.markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                null,
                 "payload",
-                "payload",
-                true
+                "payload"
         )).thenReturn(Mono.empty());
 
         StepVerifier.create(inadPollingService.handleMessage(buildPayload()))
@@ -525,10 +517,8 @@ class InadPollingServiceTest {
         verify(pollingService).markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                null,
                 "payload",
-                "payload",
-                true
+                "payload"
         );
 
         verify(pollingService, never())
@@ -557,10 +547,8 @@ class InadPollingServiceTest {
         when(pollingService.markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                null,
                 "payload",
-                "payload",
-                true
+                "payload"
         )).thenReturn(Mono.empty());
 
         StepVerifier.create(inadPollingService.handleMessage(buildPayload()))
@@ -598,10 +586,8 @@ class InadPollingServiceTest {
         when(pollingService.markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                null,
                 "payload",
-                "payload",
-                true
+                "payload"
         )).thenReturn(Mono.empty());
 
         StepVerifier.create(inadPollingService.handleMessage(buildPayload()))
@@ -639,10 +625,8 @@ class InadPollingServiceTest {
         when(pollingService.markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                null,
                 "payload",
-                "payload",
-                true
+                "payload"
         )).thenReturn(Mono.empty());
 
         StepVerifier.create(inadPollingService.handleMessage(buildPayload()))
@@ -685,7 +669,7 @@ class InadPollingServiceTest {
         );
 
         verify(pollingService, never())
-                .markRequestAsWorked(any(), any(), any(), any(), any(), anyBoolean());
+                .markRequestAsWorked(any(), any(), any(), any());
 
         verify(pollingService).markBatchAsWorked(
                 BATCH_ID,
@@ -711,10 +695,8 @@ class InadPollingServiceTest {
         when(pollingService.markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                null,
                 "payload",
-                "payload",
-                true
+                "payload"
         )).thenReturn(Mono.empty());
 
         StepVerifier.create(inadPollingService.handleMessage(buildPayload()))
@@ -726,10 +708,8 @@ class InadPollingServiceTest {
         verify(pollingService).markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                null,
                 "payload",
-                "payload",
-                true
+                "payload"
         );
     }
 
@@ -754,10 +734,8 @@ class InadPollingServiceTest {
         when(pollingService.markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                null,
                 "payload",
-                "payload",
-                true
+                "payload"
         )).thenReturn(Mono.empty());
 
         StepVerifier.create(inadPollingService.handleMessage(buildPayload()))
@@ -803,7 +781,7 @@ class InadPollingServiceTest {
         );
 
         verify(pollingService, never())
-                .markRequestAsWorked(any(), any(), any(),  any(), any(),anyBoolean());
+                .markRequestAsWorked(any(), any(), any(), any());
     }
 
     @Test
@@ -831,10 +809,8 @@ class InadPollingServiceTest {
         when(pollingService.markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                null,
                 "payload",
-                "payload",
-                true
+                "payload"
         )).thenReturn(Mono.empty());
 
         StepVerifier.create(inadPollingService.handleMessage(buildPayload()))
@@ -870,10 +846,8 @@ class InadPollingServiceTest {
         when(pollingService.markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                null,
                 "payload",
-                "payload",
-                true
+                "payload"
         )).thenReturn(Mono.empty());
 
         StepVerifier.create(inadPollingService.handleMessage(buildPayload()))
@@ -885,10 +859,8 @@ class InadPollingServiceTest {
         verify(pollingService).markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                null,
                 "payload",
-                "payload",
-                true
+                "payload"
         );
     }
 
@@ -916,7 +888,7 @@ class InadPollingServiceTest {
         assertTrue(batchCloseSubscribed.get());
         verify(nationalRegistriesRequestsRepository).getRequestsBatchId(BATCH_ID, RequestStatusEnum.WORKING);
         verify(pollingService, never()).createFallbackRequest(any(), any(), any());
-        verify(pollingService, never()).markRequestAsWorked(any(), any(), any(), any(),  any(),anyBoolean());
+        verify(pollingService, never()).markRequestAsWorked(any(), any(), any(), any());
     }
 
     /**
@@ -1022,10 +994,8 @@ class InadPollingServiceTest {
         when(pollingService.markRequestAsWorked(
                 found,
                 GatewayDownstreamService.INAD,
-                null,
                 "payload",
-                "payload",
-                true
+                "payload"
         )).thenReturn(Mono.empty());
 
         when(pollingService.markBatchAsWorked(
@@ -1039,10 +1009,8 @@ class InadPollingServiceTest {
         verify(pollingService).markRequestAsWorked(
                 found,
                 GatewayDownstreamService.INAD,
-                null,
                 "payload",
-                "payload",
-                true
+                "payload"
         );
 
         verify(pollingService).createFallbackRequest(
@@ -1055,9 +1023,7 @@ class InadPollingServiceTest {
                 eq(missing),
                 any(),
                 any(),
-                any(),
-                any(),
-                anyBoolean()
+                any()
         );
     }
 

@@ -65,7 +65,7 @@ public class InipecPollingService {
     private Mono<Void> processSuccessfulRequest(NationalRegistriesRequest request, Map<String, Pec> pecByTaxId) {
         Pec pec = infoCamereConverter.retrievePec(request.getTaxId(), pecByTaxId);
         if (Objects.isNull(pec)) {
-            return handlePecNotFoundResponse(request, request.getOriginalResponse());
+            return handlePecNotFoundResponse(request);
         }
         return evaluateStatoImpresa(request, pec);
     }
@@ -76,23 +76,23 @@ public class InipecPollingService {
         request.setOriginalResponse(originalResponse);
         return switch (result) {
             case InipecEvaluationResult.Found found -> completeWithResult(request, found.codeSqsDto(), originalResponse);
-            case InipecEvaluationResult.NotFound ignored -> handlePecNotFoundResponse(request, originalResponse);
+            case InipecEvaluationResult.NotFound ignored -> handlePecNotFoundResponse(request);
             case InipecEvaluationResult.Retry ignored -> handleERState(request);
         };
     }
 
-    private Mono<Void> handlePecNotFoundResponse(NationalRegistriesRequest request, String originalResponse) {
-        if (!Objects.isNull(request.getNextRegistry())) {
-            return pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, null, null, originalResponse, false);
+    private Mono<Void> handlePecNotFoundResponse(NationalRegistriesRequest request) {
+        if (Objects.nonNull(request.getNextRegistry())) {
+            return pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, null, request.getOriginalResponse());
         }
         CodeSqsDto codeSqsDto = infoCamereConverter.convertResponsePecToCodeSqsDto(request.getCorrelationId(), null);
-        return completeWithResult(request, codeSqsDto, originalResponse);
+        return completeWithResult(request, codeSqsDto, request.getOriginalResponse());
     }
 
     private Mono<Void> completeWithResult(NationalRegistriesRequest request, CodeSqsDto codeSqsDto, String originalResponse) {
         GatewayResponse gatewayResponse = new GatewayResponse(codeSqsDto, request.getClientId());
         String resultPayload = gatewayUtils.convertGatewayResponseToString(gatewayResponse);
-        return pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, null, resultPayload, originalResponse, true);
+        return pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, resultPayload, originalResponse);
     }
 
     private Mono<Void> handleERState(NationalRegistriesRequest request) {

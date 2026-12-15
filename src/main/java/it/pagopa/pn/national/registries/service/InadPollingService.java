@@ -134,7 +134,7 @@ public class InadPollingService {
                         );
                         GatewayResponse gatewayResponse = new GatewayResponse(codeSqsDto, request.getClientId());
                         String resultPayload = gatewayUtils.convertGatewayResponseToString(gatewayResponse);
-                        return pollingService.markRequestAsWorked(request, GatewayDownstreamService.INAD, null,  resultPayload, originalResponse,true);
+                        return pollingService.markRequestAsWorked(request, GatewayDownstreamService.INAD,  resultPayload, originalResponse);
                     }
                     return handlePecNotFoundResponse(request, codeSqsDto);
                 })
@@ -154,6 +154,6 @@ public class InadPollingService {
         }
         GatewayResponse gatewayResponse = new GatewayResponse(codeSqsDto, request.getClientId());
         String resultPayload = gatewayUtils.convertGatewayResponseToString(gatewayResponse);
-        return pollingService.markRequestAsWorked(request, GatewayDownstreamService.INAD, null, resultPayload, request.getOriginalResponse() ,true);
+        return pollingService.markRequestAsWorked(request, GatewayDownstreamService.INAD, resultPayload, request.getOriginalResponse());
     }
 }

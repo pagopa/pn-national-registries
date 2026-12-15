@@ -72,7 +72,7 @@ public class PollingService {
                     Instant.parse(request.getReferenceRequestDate())
             );
             return infoCamereService.getIniPecDigitalAddress(request.getClientId(), convertToGetDigitalAddressIniPecRequest(request.getCorrelationId(), request.getTaxId()), referenceRequestDate, RecipientType.fromString(request.getRecipientType()))
-                    .then(Mono.defer(() -> markRequestAsWorked(request, sourceRegistry, targetRegistry, null, null, false)))
+                    .then(Mono.defer(() -> markRequestAsWorked(request, sourceRegistry, null, null)))
                     .then();
         }
         NationalRegistriesRequest fallbackRequest = new NationalRegistriesRequest(request, RequestStatusEnum.NOT_WORKED, targetRegistry, null, null, nationalRegistriesConfig.getTtl());
@@ -82,9 +82,9 @@ public class PollingService {
                 .then();
     }
 
-    public Mono<Void> markRequestAsWorked(NationalRegistriesRequest request, GatewayDownstreamService sourceRegistry, GatewayDownstreamService targetRegistry, String resultPayload, String originalResponse, boolean publishResult) {
+    public Mono<Void> markRequestAsWorked(NationalRegistriesRequest request, GatewayDownstreamService sourceRegistry, String resultPayload, String originalResponse) {
         return nationalRegistriesRequestsRepository
-                .updateStatusToWorked(request.getCorrelationId(), request.getCreatedAt().toString(), resultPayload, originalResponse, sourceRegistry, targetRegistry, publishResult)
+                .updateStatusToWorked(request.getCorrelationId(), request.getCreatedAt().toString(), resultPayload, originalResponse, sourceRegistry)
                 .then();
     }
 
