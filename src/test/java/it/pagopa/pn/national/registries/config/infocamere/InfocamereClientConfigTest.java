@@ -1,6 +1,8 @@
+
 package it.pagopa.pn.national.registries.config.infocamere;
 
 import it.pagopa.pn.national.registries.config.CustomRetryConfig;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -23,17 +25,43 @@ class InfocamereClientConfigTest {
     private static final int MAX_ATTEMPTS = MAX_RETRIES + 1;
 
     private InfocamereClientConfig createConfig() {
-        return new InfocamereClientConfig(new CustomRetryConfig(3));
+
+        NationalRegistriesConfig properties =
+                new NationalRegistriesConfig();
+
+        properties.setCustomRetryMaxAttempts(MAX_RETRIES);
+
+        NationalRegistriesConfig.Infocamere infocamere =
+                new NationalRegistriesConfig.Infocamere();
+
+        infocamere.setBaseUrl("http://localhost");
+
+        properties.setInfocamere(infocamere);
+
+        CustomRetryConfig retryConfig =
+                new CustomRetryConfig(properties);
+
+        return new InfocamereClientConfig(
+                retryConfig,
+                properties
+        );
     }
 
-    private WebClient createWebClient(ExchangeFunction exchangeFunction) {
+    private WebClient createWebClient(
+            ExchangeFunction exchangeFunction) {
+
         return WebClient.builder()
-                .filter(createConfig().buildRetryExchangeFilterFunction())
+                .filter(
+                        createConfig()
+                                .buildRetryExchangeFilterFunction()
+                )
                 .exchangeFunction(exchangeFunction)
                 .build();
     }
 
-    private WebClientResponseException createException(int status) {
+    private WebClientResponseException createException(
+            int status) {
+
         return WebClientResponseException.create(
                 status,
                 "Simulated error",
@@ -55,17 +83,23 @@ class InfocamereClientConfigTest {
                     return Mono.error(createException(status));
                 });
 
-        WebClient webClient = createWebClient(exchangeFunction);
+        WebClient webClient =
+                createWebClient(exchangeFunction);
 
-        assertThrows(RuntimeException.class, () ->
-                webClient.get()
+        assertThrows(
+                WebClientResponseException.class,
+                () -> webClient.get()
                         .uri("http://localhost/test")
                         .retrieve()
                         .bodyToMono(String.class)
                         .block()
         );
 
-        assertEquals(MAX_ATTEMPTS, attempts.get(), "Il numero di tentativi HTTP non deve superare 4");
+        assertEquals(
+                MAX_ATTEMPTS,
+                attempts.get(),
+                "Il numero di tentativi HTTP non deve superare 4"
+        );
     }
 
     @Test
@@ -79,10 +113,12 @@ class InfocamereClientConfigTest {
                     return Mono.error(createException(400));
                 });
 
-        WebClient webClient = createWebClient(exchangeFunction);
+        WebClient webClient =
+                createWebClient(exchangeFunction);
 
-        assertThrows(RuntimeException.class, () ->
-                webClient.get()
+        assertThrows(
+                WebClientResponseException.class,
+                () -> webClient.get()
                         .uri("http://localhost/test")
                         .retrieve()
                         .bodyToMono(String.class)
@@ -100,20 +136,25 @@ class InfocamereClientConfigTest {
         ExchangeFunction exchangeFunction = request ->
                 Mono.defer(() -> {
 
-                    int attempt = attempts.incrementAndGet();
+                    int attempt =
+                            attempts.incrementAndGet();
 
                     if (attempt <= 2) {
-                        return Mono.error(createException(503));
+                        return Mono.error(
+                                createException(503)
+                        );
                     }
 
                     return Mono.just(
-                            ClientResponse.create(HttpStatus.OK)
+                            ClientResponse
+                                    .create(HttpStatus.OK)
                                     .body("OK")
                                     .build()
                     );
                 });
 
-        WebClient webClient = createWebClient(exchangeFunction);
+        WebClient webClient =
+                createWebClient(exchangeFunction);
 
         String response = webClient.get()
                 .uri("http://localhost/test")
@@ -132,10 +173,18 @@ class InfocamereClientConfigTest {
 
         ExchangeFunction exchangeFunction = request -> {
             attempts.incrementAndGet();
-            return Mono.just(ClientResponse.create(HttpStatus.OK).body("OK").build());
+
+            return Mono.just(
+                    ClientResponse
+                            .create(HttpStatus.OK)
+                            .body("OK")
+                            .build()
+            );
         };
 
-        WebClient webClient = createWebClient(exchangeFunction);
+        WebClient webClient =
+                createWebClient(exchangeFunction);
+
         String response = webClient.get()
                 .uri("http://localhost/test")
                 .retrieve()
@@ -144,5 +193,31 @@ class InfocamereClientConfigTest {
 
         assertEquals("OK", response);
         assertEquals(1, attempts.get());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {429, 500, 502, 503, 504})
+    void shouldRetryOnRetryableStatus(int status) {
+
+        InfocamereClientConfig config = createConfig();
+
+        assertTrue(
+                config.retryCondition(
+                        createException(status)
+                )
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {400, 401, 403, 404, 422})
+    void shouldNotRetryOnNonRetryableStatus(int status) {
+
+        InfocamereClientConfig config = createConfig();
+
+        assertFalse(
+                config.retryCondition(
+                        createException(status)
+                )
+        );
     }
 }

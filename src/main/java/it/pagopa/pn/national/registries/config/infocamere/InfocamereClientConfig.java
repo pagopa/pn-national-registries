@@ -32,31 +32,31 @@ public class InfocamereClientConfig extends CommonBaseClient {
     private final NationalRegistriesConfig nationalRegistriesConfig;
 
     @Bean
-    AuthenticationApi authenticationApi(@Value("${pn.national.registries.infocamere.base-path}") String basePath) {
+    AuthenticationApi authenticationApi() {
         var apiClient = new ApiClient(initWebClient(ApiClient.buildWebClientBuilder(), "INFOCAMERE-AUTH"));
-        apiClient.setBasePath(basePath);
+        apiClient.setBasePath(nationalRegistriesConfig.getInfocamere().getBaseUrl());
         return new AuthenticationApi(apiClient);
     }
 
 
     @Bean
-    LegalRepresentationApi legalRepresentationApi(@Value("${pn.national.registries.infocamere.base-path}") String basePath) {
+    LegalRepresentationApi legalRepresentationApi() {
         var apiClient = new ApiClient(initWebClient(ApiClient.buildWebClientBuilder(), "INFOCAMERE-LEGALE_RAPPRESENTANTE"));
-        apiClient.setBasePath(basePath);
+        apiClient.setBasePath(nationalRegistriesConfig.getInfocamere().getBaseUrl());
         return new LegalRepresentationApi(apiClient);
     }
 
     @Bean
-    SedeApi sedeApi(@Value("${pn.national.registries.infocamere.base-path}") String basePath) {
+    SedeApi sedeApi() {
         var apiClient = new ApiClient(initWebClient(ApiClient.buildWebClientBuilder(), "INFOCAMERE-SEDE"));
-        apiClient.setBasePath(basePath);
+        apiClient.setBasePath(nationalRegistriesConfig.getInfocamere().getBaseUrl());
         return new SedeApi(apiClient);
     }
 
     @Bean
-    LegalRepresentativeApi legalRepresentativeApi(@Value("${pn.national.registries.infocamere.base-path}") String basePath) {
+    LegalRepresentativeApi legalRepresentativeApi() {
         var apiClient = new ApiClient(initWebClient(ApiClient.buildWebClientBuilder(), "INFOCAMERE-LISTA_LEGALE_RAPPRESENTANTE"));
-        apiClient.setBasePath(basePath);
+        apiClient.setBasePath(nationalRegistriesConfig.getInfocamere().getBaseUrl());
         return new LegalRepresentativeApi(apiClient);
     }
 

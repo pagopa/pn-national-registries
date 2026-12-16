@@ -1,7 +1,9 @@
+
 package it.pagopa.pn.national.registries.config.infocamere;
 
 import com.sun.net.httpserver.HttpServer;
 import it.pagopa.pn.national.registries.config.CustomRetryConfig;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,14 +29,22 @@ class InfocamereClientConfigRetryTest {
 
     @BeforeEach
     void startServer() throws IOException {
-        server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        requests.set(0);
+
+        server = HttpServer.create(
+                new InetSocketAddress("localhost", 0), 0
+        );
+
         server.createContext("/", exchange -> {
             requests.incrementAndGet();
             exchange.sendResponseHeaders(500, -1);
             exchange.close();
         });
+
         server.start();
-        baseUrl = "http://localhost:" + server.getAddress().getPort();
+
+        baseUrl = "http://localhost:" +
+                server.getAddress().getPort();
     }
 
     @AfterEach
@@ -47,31 +57,85 @@ class InfocamereClientConfigRetryTest {
     @Test
     void everyInfocamereClientShouldNotExceedMaxRetries() {
 
-        InfocamereClientConfig config = new InfocamereClientConfig(new CustomRetryConfig(MAX_RETRY_ATTEMPTS));
+        NationalRegistriesConfig properties =
+                new NationalRegistriesConfig();
 
-        Map<String, WebClient> webClients = new LinkedHashMap<>();
+        properties.setCustomRetryMaxAttempts(MAX_RETRY_ATTEMPTS);
 
-        webClients.put("AuthenticationApi", config.authenticationApi(baseUrl).getApiClient().getWebClient());
-        webClients.put("LegalRepresentationApi", config.legalRepresentationApi(baseUrl).getApiClient().getWebClient());
-        webClients.put("SedeApi", config.sedeApi(baseUrl).getApiClient().getWebClient());
-        webClients.put("LegalRepresentativeApi", config.legalRepresentativeApi(baseUrl).getApiClient().getWebClient());
+        NationalRegistriesConfig.Infocamere infocamere =
+                new NationalRegistriesConfig.Infocamere();
 
-        for (Map.Entry<String, WebClient> entry : webClients.entrySet()) {
+        infocamere.setBaseUrl(baseUrl);
+        properties.setInfocamere(infocamere);
+
+        CustomRetryConfig retryConfig =
+                new CustomRetryConfig(properties);
+
+        InfocamereClientConfig config =
+                new InfocamereClientConfig(
+                        retryConfig,
+                        properties
+                );
+
+        Map<String, WebClient> webClients =
+                new LinkedHashMap<>();
+
+        webClients.put(
+                "AuthenticationApi",
+                config.authenticationApi()
+                        .getApiClient()
+                        .getWebClient()
+        );
+
+        webClients.put(
+                "LegalRepresentationApi",
+                config.legalRepresentationApi()
+                        .getApiClient()
+                        .getWebClient()
+        );
+
+        webClients.put(
+                "SedeApi",
+                config.sedeApi()
+                        .getApiClient()
+                        .getWebClient()
+        );
+
+        webClients.put(
+                "LegalRepresentativeApi",
+                config.legalRepresentativeApi()
+                        .getApiClient()
+                        .getWebClient()
+        );
+
+        for (Map.Entry<String, WebClient> entry :
+                webClients.entrySet()) {
 
             String clientName = entry.getKey();
             WebClient webClient = entry.getValue();
 
             int requestsBefore = requests.get();
 
-            StepVerifier.create(webClient.get()
+            StepVerifier.create(
+                            webClient.get()
                                     .uri(baseUrl)
                                     .retrieve()
-                                    .bodyToMono(String.class))
-                    .expectError(WebClientResponseException.InternalServerError.class)
+                                    .bodyToMono(String.class)
+                    )
+                    .expectError(
+                            WebClientResponseException
+                                    .InternalServerError.class
+                    )
                     .verify();
 
-            int actualAttempts = requests.get() - requestsBefore;
-            assertEquals(MAX_RETRY_ATTEMPTS + 1, actualAttempts, "Unexpected number of HTTP requests for " + clientName
+            int actualAttempts =
+                    requests.get() - requestsBefore;
+
+            assertEquals(
+                    MAX_RETRY_ATTEMPTS + 1,
+                    actualAttempts,
+                    "Unexpected number of HTTP requests for "
+                            + clientName
             );
         }
     }
