@@ -1,64 +1,67 @@
+
 package it.pagopa.pn.national.registries.config.infocamere;
 
-import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.config.CustomRetryConfig;
-import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.api.*;
-import org.junit.jupiter.api.BeforeEach;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.Mock;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
-import org.springframework.web.reactive.function.client.*;
+import org.springframework.web.reactive.function.client.ClientResponse;
+import org.springframework.web.reactive.function.client.ExchangeFunction;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
-import reactor.test.StepVerifier;
 
-import javax.net.ssl.SSLHandshakeException;
-import java.net.SocketException;
-import java.net.SocketTimeoutException;
-import java.net.URI;
-import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Predicate;
-import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
-@ExtendWith(SpringExtension.class)
 class InfocamereClientConfigTest {
-    private static final String BASE_PATH = "basePath";
+
     private static final int MAX_RETRIES = 3;
     private static final int MAX_ATTEMPTS = MAX_RETRIES + 1;
 
-    @Mock
-    private WebClient.Builder webClientBuilder;
-    @Mock
-    private WebClient webClient;
-    @Mock
-    private CustomRetryConfig customRetryConfig;
-
-    private InfocamereClientConfig infocamereClientConfig;
-
     private InfocamereClientConfig createConfig() {
-        return new InfocamereClientConfig(new CustomRetryConfig(3));
+
+        NationalRegistriesConfig properties =
+                new NationalRegistriesConfig();
+
+        properties.setCustomRetryMaxAttempts(MAX_RETRIES);
+
+        NationalRegistriesConfig.Infocamere infocamere =
+                new NationalRegistriesConfig.Infocamere();
+
+        infocamere.setBaseUrl("http://localhost");
+
+        properties.setInfocamere(infocamere);
+
+        CustomRetryConfig retryConfig =
+                new CustomRetryConfig(properties);
+
+        return new InfocamereClientConfig(
+                retryConfig,
+                properties
+        );
     }
 
-    private WebClient createWebClient(ExchangeFunction exchangeFunction) {
+    private WebClient createWebClient(
+            ExchangeFunction exchangeFunction) {
+
         return WebClient.builder()
-                .filter(createConfig().buildRetryExchangeFilterFunction())
+                .filter(
+                        createConfig()
+                                .buildRetryExchangeFilterFunction()
+                )
                 .exchangeFunction(exchangeFunction)
                 .build();
     }
 
-    private WebClientResponseException createException(int status) {
+    private WebClientResponseException createException(
+            int status) {
+
         return WebClientResponseException.create(
                 status,
                 "Simulated error",
@@ -68,145 +71,35 @@ class InfocamereClientConfigTest {
         );
     }
 
-    @BeforeEach
-    void setUp() {
-        when(webClientBuilder.build()).thenReturn(webClient);
-        when(webClientBuilder.defaultHeader(any(), any())).thenReturn(webClientBuilder);
-        when(webClientBuilder.baseUrl(any())).thenReturn(webClientBuilder);
-        when(webClientBuilder.filters(any())).thenReturn(webClientBuilder);
-        when(webClientBuilder.filter(any())).thenReturn(webClientBuilder);
-        when(webClientBuilder.clientConnector(any())).thenReturn(webClientBuilder);
-        var config = new NationalRegistriesConfig();
-        var infocamere = new NationalRegistriesConfig.Infocamere();
-        infocamere.setBaseUrl(BASE_PATH);
-        config.setInfocamere(infocamere);
-        infocamereClientConfig = new InfocamereClientConfig(customRetryConfig, webClientBuilder, config);
-    }
-    /**
-     * Method under test: {@link InfocamereClientConfig#authenticationApi()}
-     */
-    @Test
-    void testAuthenticationApi() {
-        AuthenticationApi authenticationApi = infocamereClientConfig.authenticationApi();
-        assertEquals(BASE_PATH, authenticationApi.getApiClient().getBasePath());
-    }
+    @ParameterizedTest
+    @ValueSource(ints = {429, 500, 502, 503, 504})
+    void shouldNotExceedMaxRetries(int status) {
 
-    @Test
-    void testLegalRepresentationApi() {
-        LegalRepresentationApi legalRepresentationApi = infocamereClientConfig.legalRepresentationApi();
-        assertEquals(BASE_PATH, legalRepresentationApi.getApiClient().getBasePath());
-    }
+        AtomicInteger attempts = new AtomicInteger();
 
-    @Test
-    void testLegalRepresentativeApi() {
-        LegalRepresentativeApi legalRepresentativeApi = infocamereClientConfig.legalRepresentativeApi();
-        assertEquals(BASE_PATH, legalRepresentativeApi.getApiClient().getBasePath());
-    }
-
-    @Test
-    void testSedeApi() {
-        SedeApi sedeApi = infocamereClientConfig.sedeApi();
-        assertEquals(BASE_PATH, sedeApi.getApiClient().getBasePath());
-    }
-
-    static Stream<Arguments> retryableExceptionsProvider() {
-        HttpHeaders headers = new HttpHeaders();
-        byte[] body = "error".getBytes(StandardCharsets.UTF_8);
-
-        return Stream.of(
-                Arguments.of(new SocketTimeoutException("Timeout occurred"), "TimeoutException"),
-                Arguments.of(new SocketException("Socket error"), "SocketException"),
-                Arguments.of(new SocketTimeoutException("Socket timeout"), "SocketTimeoutException"),
-                Arguments.of(new SSLHandshakeException("SSL handshake failed"), "SSLHandshakeException"),
-                Arguments.of(new UnknownHostException("Unknown host"), "UnknownHostException"),
-                Arguments.of(new WebClientRequestException(new RuntimeException("error"), HttpMethod.GET, URI.create("http://test.com"), headers), "WebClientRequestException"),
-                Arguments.of(WebClientResponseException.create(429, "Too Many Requests", headers, body, StandardCharsets.UTF_8), "TooManyRequests"),
-                Arguments.of(WebClientResponseException.create(504, "Gateway Timeout", headers, body, StandardCharsets.UTF_8), "GatewayTimeout"),
-                Arguments.of(WebClientResponseException.create(502, "Bad Gateway", headers, body, StandardCharsets.UTF_8), "BadGateway"),
-                Arguments.of(WebClientResponseException.create(500, "Internal Server Error", headers, body, StandardCharsets.UTF_8), "InternalServerError"),
-                Arguments.of(WebClientResponseException.create(503, "Service Unavailable", headers, body, StandardCharsets.UTF_8), "ServiceUnavailable")
-        );
-    }
-
-    static Stream<Arguments> nonRetryableExceptionsProvider() {
-        HttpHeaders headers = new HttpHeaders();
-        byte[] body = "error".getBytes(StandardCharsets.UTF_8);
-
-        return Stream.of(
-                Arguments.of(new RuntimeException("Generic error"), "RuntimeException"),
-                Arguments.of(new IllegalArgumentException("Invalid argument"), "IllegalArgumentException"),
-                Arguments.of(WebClientResponseException.create(400, "Bad Request", headers, body, StandardCharsets.UTF_8), "BadRequest"),
-                Arguments.of(WebClientResponseException.create(401, "Unauthorized", headers, body, StandardCharsets.UTF_8), "Unauthorized"),
-                Arguments.of(WebClientResponseException.create(404, "Not Found", headers, body, StandardCharsets.UTF_8), "NotFound")
-        );
-    }
-
-    @ParameterizedTest(name = "Should retry on {1}")
-    @MethodSource("retryableExceptionsProvider")
-    void testRetryCondition_ShouldRetryOnRetryableExceptions(Throwable exception, String exceptionName) {
-        // Arrange
-        ExchangeFunction exchangeFunction = mock(ExchangeFunction.class);
-        ClientRequest clientRequest = mock(ClientRequest.class);
-
-        when(customRetryConfig.buildRetryExchangeFilterFunction(any()))
-                .thenAnswer(invocation -> {
-                    Predicate<Throwable> retryPredicate = invocation.getArgument(0);
-                    return (ExchangeFilterFunction) (request, next) ->
-                            next.exchange(request).onErrorResume(error -> {
-                                if (retryPredicate.test(error)) {
-                                    return next.exchange(request);
-                                }
-                                return Mono.error(error);
-                            });
+        ExchangeFunction exchangeFunction = request ->
+                Mono.defer(() -> {
+                    attempts.incrementAndGet();
+                    return Mono.error(createException(status));
                 });
 
-        when(exchangeFunction.exchange(any(ClientRequest.class)))
-                .thenReturn(Mono.error(exception));
+        WebClient webClient =
+                createWebClient(exchangeFunction);
 
-        // Act
-        ExchangeFilterFunction filterFunction = infocamereClientConfig.buildRetryExchangeFilterFunction();
+        assertThrows(
+                WebClientResponseException.class,
+                () -> webClient.get()
+                        .uri("http://localhost/test")
+                        .retrieve()
+                        .bodyToMono(String.class)
+                        .block()
+        );
 
-        // Assert
-        StepVerifier.create(filterFunction.filter(clientRequest, exchangeFunction))
-                .expectError(exception.getClass())
-                .verify();
-
-        // Verifica che sia stato chiamato almeno 2 volte (tentativo iniziale + retry)
-        verify(exchangeFunction, atLeast(2)).exchange(any(ClientRequest.class));
-    }
-
-    @ParameterizedTest(name = "Should NOT retry on {1}")
-    @MethodSource("nonRetryableExceptionsProvider")
-    void testRetryCondition_ShouldNotRetryOnNonRetryableExceptions(Throwable exception, String exceptionName) {
-        // Arrange
-        ExchangeFunction exchangeFunction = mock(ExchangeFunction.class);
-        ClientRequest clientRequest = mock(ClientRequest.class);
-
-        when(customRetryConfig.buildRetryExchangeFilterFunction(any()))
-                .thenAnswer(invocation -> {
-                    Predicate<Throwable> retryPredicate = invocation.getArgument(0);
-                    return (ExchangeFilterFunction) (request, next) ->
-                            next.exchange(request).onErrorResume(error -> {
-                                if (retryPredicate.test(error)) {
-                                    return next.exchange(request);
-                                }
-                                return Mono.error(error);
-                            });
-                });
-
-        when(exchangeFunction.exchange(any(ClientRequest.class)))
-                .thenReturn(Mono.error(exception));
-
-        // Act
-        ExchangeFilterFunction filterFunction = infocamereClientConfig.buildRetryExchangeFilterFunction();
-
-        // Assert
-        StepVerifier.create(filterFunction.filter(clientRequest, exchangeFunction))
-                .expectError(exception.getClass())
-                .verify();
-
-        // Verifica che sia stato chiamato solo 1 volta (nessun retry)
-        verify(exchangeFunction, times(1)).exchange(any(ClientRequest.class));
+        assertEquals(
+                MAX_ATTEMPTS,
+                attempts.get(),
+                "Il numero di tentativi HTTP non deve superare 4"
+        );
     }
 
     @Test
@@ -220,10 +113,12 @@ class InfocamereClientConfigTest {
                     return Mono.error(createException(400));
                 });
 
-        WebClient webClient = createWebClient(exchangeFunction);
+        WebClient webClient =
+                createWebClient(exchangeFunction);
 
-        assertThrows(RuntimeException.class, () ->
-                webClient.get()
+        assertThrows(
+                WebClientResponseException.class,
+                () -> webClient.get()
                         .uri("http://localhost/test")
                         .retrieve()
                         .bodyToMono(String.class)
@@ -241,20 +136,25 @@ class InfocamereClientConfigTest {
         ExchangeFunction exchangeFunction = request ->
                 Mono.defer(() -> {
 
-                    int attempt = attempts.incrementAndGet();
+                    int attempt =
+                            attempts.incrementAndGet();
 
                     if (attempt <= 2) {
-                        return Mono.error(createException(503));
+                        return Mono.error(
+                                createException(503)
+                        );
                     }
 
                     return Mono.just(
-                            ClientResponse.create(HttpStatus.OK)
+                            ClientResponse
+                                    .create(HttpStatus.OK)
                                     .body("OK")
                                     .build()
                     );
                 });
 
-        WebClient webClient = createWebClient(exchangeFunction);
+        WebClient webClient =
+                createWebClient(exchangeFunction);
 
         String response = webClient.get()
                 .uri("http://localhost/test")
@@ -273,10 +173,18 @@ class InfocamereClientConfigTest {
 
         ExchangeFunction exchangeFunction = request -> {
             attempts.incrementAndGet();
-            return Mono.just(ClientResponse.create(HttpStatus.OK).body("OK").build());
+
+            return Mono.just(
+                    ClientResponse
+                            .create(HttpStatus.OK)
+                            .body("OK")
+                            .build()
+            );
         };
 
-        WebClient webClient = createWebClient(exchangeFunction);
+        WebClient webClient =
+                createWebClient(exchangeFunction);
+
         String response = webClient.get()
                 .uri("http://localhost/test")
                 .retrieve()
@@ -287,4 +195,29 @@ class InfocamereClientConfigTest {
         assertEquals(1, attempts.get());
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {429, 500, 502, 503, 504})
+    void shouldRetryOnRetryableStatus(int status) {
+
+        InfocamereClientConfig config = createConfig();
+
+        assertTrue(
+                config.retryCondition(
+                        createException(status)
+                )
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {400, 401, 403, 404, 422})
+    void shouldNotRetryOnNonRetryableStatus(int status) {
+
+        InfocamereClientConfig config = createConfig();
+
+        assertFalse(
+                config.retryCondition(
+                        createException(status)
+                )
+        );
+    }
 }

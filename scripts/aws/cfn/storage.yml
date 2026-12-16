@@ -5,43 +5,40 @@ Parameters:
   # Deployment and nested CloudFormation stacks
   ProjectName:
     Type: String
-    Description: 'Deployment prefix used to name resources'
-
-  Version:
-    Type: String
-    Description: 'Source revision identifier for tracking the deployed version.'
+    Description: Nome dell'ambiente destinazione
 
   # Unused but required by CD pipeline
   MicroserviceNumber:
     Type: Number
-    Description: 'Microservice identifier required by the deployment pipeline but not used by storage resources.'
+    Description: An unique number that identify the microservice inside the ECS cluster.
 
-  # Required by CD pipeline and used by the nested log group and queue stacks
+  # Unused but required by CD pipeline
   TemplateBucketBaseUrl:
     Type: String
-    Description: 'Base URL of the S3 bucket hosting the nested CloudFormation templates.'
+    Description: URL da cui caricare i frammenti di template di infrastruttura
 
-  # Log retention, forwarding and queue alarms
-  EnableDownstreamSubscriptionFilter:
+  Version:
     Type: String
-    Default: false
-    Description: 'Whether to enable the CloudWatch Logs subscription that forwards logs to Kinesis.'
-    AllowedValues:
-      - true
-      - false
+    Description: 'keep track of used projects commitIds'
 
   LogsKinesisSourceStreamArn:
     Type: String
-    Description: 'ARN of the Kinesis stream that receives logs when the downstream subscription is enabled.'
+    Description: 'Where to send Logs'
 
   LogRetention:
     Type: Number
     Default: 14
-    Description: 'Number of days CloudWatch Logs retains events in the microservice log group.'
 
   AlarmSNSTopicName:
     Type: String
-    Description: 'Name of the SNS topic notified by the SQS queue alarms.'
+
+  EnableDownstreamSubscriptionFilter:
+    Type: String
+    Default: false
+    Description: Enable downstream subscription filter
+    AllowedValues:
+      - true
+      - false
 
 Resources:
   ###      KEY PAIR PER CREARE JWT NECESSARIO PER ACCEDERE AI SERVIZI M2M DI PDND    ###
@@ -493,7 +490,6 @@ Outputs:
   #   Value: !Sub '${InfoCamereSigningKey.Arn}'
   # InfoCamereSigningKeyId:
   #   Value: !Ref InfoCamereSigningKey
-
   CounterTableArn:
     Description: ARN Dynamo Name used by application to access the key-value store of CounterTable
     Value: !Sub '${CounterTable.Arn}'
@@ -526,7 +522,6 @@ Outputs:
     Value: !Ref PnNationalRegistriesRequestsTable
   RequestsTableStreamArn:
     Value: !GetAtt PnNationalRegistriesRequestsTable.StreamArn
-
   # NationalRegistriesBatches Table
   BatchesTableArn:
     Value: !Sub '${PnNationalRegistriesBatchesTable.Arn}'

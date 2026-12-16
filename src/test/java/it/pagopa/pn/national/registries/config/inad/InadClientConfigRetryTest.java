@@ -22,7 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class InadClientConfigRetryTest {
 
     private static final int MAX_RETRY_ATTEMPTS = 3;
-    private static final int EXPECTED_HTTP_REQUESTS = MAX_RETRY_ATTEMPTS + 1;
+    private static final int EXPECTED_HTTP_REQUESTS =
+            MAX_RETRY_ATTEMPTS + 1;
 
     private HttpServer server;
     private final AtomicInteger requests = new AtomicInteger();
@@ -31,19 +32,23 @@ class InadClientConfigRetryTest {
     @BeforeEach
     void startServer() throws IOException {
 
+        requests.set(0);
+
         server = HttpServer.create(
                 new InetSocketAddress("localhost", 0), 0
         );
 
         server.createContext("/", exchange -> {
             requests.incrementAndGet();
+
             exchange.sendResponseHeaders(503, -1);
             exchange.close();
         });
 
         server.start();
 
-        baseUrl = "http://localhost:" + server.getAddress().getPort();
+        baseUrl = "http://localhost:" +
+                server.getAddress().getPort();
     }
 
     @AfterEach
@@ -56,31 +61,71 @@ class InadClientConfigRetryTest {
     @Test
     void everyInadClientShouldNotExceedMaxRetries() {
 
-        NationalRegistriesConfig nationalRegistriesConfig = new NationalRegistriesConfig();
-        nationalRegistriesConfig.setInadBaseURL(baseUrl);
-        InadClientConfig config = new InadClientConfig(new CustomRetryConfig(MAX_RETRY_ATTEMPTS), nationalRegistriesConfig);
-        Map<String, WebClient> webClients = new LinkedHashMap<>();
+        NationalRegistriesConfig nationalRegistriesConfig =
+                new NationalRegistriesConfig();
 
-        webClients.put("ApiEstrazioniPuntualiApi", config.apiEstrazioniPuntualiApi().getApiClient().getWebClient());
-        webClients.put("ApiEstrazioniMultipleApi", config.apiEstrazioniMultipleApi().getApiClient().getWebClient());
+        NationalRegistriesConfig.Inad inad =
+                new NationalRegistriesConfig.Inad();
 
-        for (Map.Entry<String, WebClient> entry : webClients.entrySet()) {
+        inad.setBaseUrl(baseUrl);
+        nationalRegistriesConfig.setInad(inad);
+
+        nationalRegistriesConfig.setCustomRetryMaxAttempts(
+                MAX_RETRY_ATTEMPTS
+        );
+
+        CustomRetryConfig customRetryConfig =
+                new CustomRetryConfig(nationalRegistriesConfig);
+
+        InadClientConfig config = new InadClientConfig(
+                customRetryConfig,
+                nationalRegistriesConfig
+        );
+
+        Map<String, WebClient> webClients =
+                new LinkedHashMap<>();
+
+        webClients.put(
+                "ApiEstrazioniPuntualiApi",
+                config.apiEstrazioniPuntualiApi()
+                        .getApiClient()
+                        .getWebClient()
+        );
+
+        webClients.put(
+                "ApiEstrazioniMultipleApi",
+                config.apiEstrazioniMultipleApi()
+                        .getApiClient()
+                        .getWebClient()
+        );
+
+        for (Map.Entry<String, WebClient> entry :
+                webClients.entrySet()) {
 
             String clientName = entry.getKey();
             WebClient webClient = entry.getValue();
 
             int requestsBefore = requests.get();
 
-            StepVerifier.create(webClient.get()
+            StepVerifier.create(
+                            webClient.get()
                                     .uri(baseUrl)
                                     .retrieve()
-                                    .bodyToMono(String.class))
-                    .expectError(WebClientResponseException.ServiceUnavailable.class)
+                                    .bodyToMono(String.class)
+                    )
+                    .expectError(
+                            WebClientResponseException
+                                    .ServiceUnavailable.class
+                    )
                     .verify();
 
-            int actualAttempts = requests.get() - requestsBefore;
+            int actualAttempts =
+                    requests.get() - requestsBefore;
 
-            assertEquals(EXPECTED_HTTP_REQUESTS, actualAttempts, "Unexpected number of HTTP requests for "
+            assertEquals(
+                    EXPECTED_HTTP_REQUESTS,
+                    actualAttempts,
+                    "Unexpected number of HTTP requests for "
                             + clientName
                             + ". Expected "
                             + EXPECTED_HTTP_REQUESTS
