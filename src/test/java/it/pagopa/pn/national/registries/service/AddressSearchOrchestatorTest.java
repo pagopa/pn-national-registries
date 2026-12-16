@@ -71,10 +71,9 @@ class AddressSearchOrchestatorTest {
     @Test
     void handleMessageWithRegistryDoesNotCallFirst() {
         var payload = payload(DomicileType.DIGITAL, RecipientType.PG, GatewayDownstreamService.INIPEC);
-        var request = new AddressRegistryRequest(payload, GatewayDownstreamService.INAD);
         when(addressWorkflowDefinition.next(DomicileType.DIGITAL, RecipientType.PG, GatewayDownstreamService.INIPEC))
                 .thenReturn(Optional.of(GatewayDownstreamService.INAD));
-        when(inipecAddressRegistry.submit(request)).thenReturn(Mono.empty());
+        when(inipecAddressRegistry.submit(payload, GatewayDownstreamService.INAD)).thenReturn(Mono.empty());
 
         StepVerifier.create(orchestator.handleMessage(payload))
                 .verifyComplete();
@@ -82,6 +81,43 @@ class AddressSearchOrchestatorTest {
         verify(validateTaxIdUtils).validateTaxId(TAX_ID, PROCESS_NAME_AGENZIA_ENTRATE_CHECK_TAX_ID, false);
         verify(addressWorkflowDefinition, never()).first(any(), any());
         verify(addressWorkflowDefinition).next(DomicileType.DIGITAL, RecipientType.PG, GatewayDownstreamService.INIPEC);
-        verify(inipecAddressRegistry).submit(request);
+        verify(inipecAddressRegistry).submit(payload, GatewayDownstreamService.INAD);
+    }
+
+    @Test
+    void handleMessagePropagatesRegistryError() {
+        var payload = payload(DomicileType.DIGITAL, RecipientType.PG, GatewayDownstreamService.INIPEC);
+        var failure = new IllegalStateException("persistence failed");
+        when(addressWorkflowDefinition.next(DomicileType.DIGITAL, RecipientType.PG, GatewayDownstreamService.INIPEC))
+                .thenReturn(Optional.empty());
+        when(inipecAddressRegistry.submit(payload, null)).thenReturn(Mono.error(failure));
+
+        StepVerifier.create(orchestator.handleMessage(payload))
+                .expectErrorSatisfies(e -> org.junit.jupiter.api.Assertions.assertSame(failure, e))
+                .verify();
+    }
+
+    @Test
+    void handleMessageDoesNotCallInipecForOtherRegistries() {
+        var payload = payload(DomicileType.DIGITAL, RecipientType.PG, GatewayDownstreamService.IPA);
+        when(addressWorkflowDefinition.next(DomicileType.DIGITAL, RecipientType.PG, GatewayDownstreamService.IPA))
+                .thenReturn(Optional.of(GatewayDownstreamService.INIPEC));
+
+        StepVerifier.create(orchestator.handleMessage(payload)).verifyComplete();
+
+        verifyNoInteractions(inipecAddressRegistry);
+    }
+
+    @Test
+    void handleMessageFailsOnInvalidTaxId() {
+        var payload = payload(DomicileType.DIGITAL, RecipientType.PG, GatewayDownstreamService.INIPEC);
+        org.mockito.Mockito.doThrow(new IllegalArgumentException("invalid taxId"))
+                .when(validateTaxIdUtils).validateTaxId(TAX_ID, PROCESS_NAME_AGENZIA_ENTRATE_CHECK_TAX_ID, false);
+
+        StepVerifier.create(orchestator.handleMessage(payload))
+                .expectError(IllegalArgumentException.class)
+                .verify();
+
+        verifyNoInteractions(inipecAddressRegistry);
     }
 }

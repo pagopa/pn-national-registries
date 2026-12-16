@@ -365,7 +365,9 @@ public class GatewayConverter {
         request.setCreatedAt(now);
         request.setAttemptAfter(formatInstant(now));
         request.setCorrelationId(payload.getCorrelationId());
-        request.setReferenceRequestDate(payload.getReferenceRequestDate().toInstant().toString());
+        if (payload.getReferenceRequestDate() != null) {
+            request.setReferenceRequestDate(payload.getReferenceRequestDate().toInstant().toString());
+        }
         request.setDomicileType(payload.getDomicileType());
         request.setTaxId(payload.getTaxId());
         request.setRecipientType(payload.getRecipientType());
@@ -373,7 +375,7 @@ public class GatewayConverter {
         request.setRegistry(currentRegistry);
         request.setNextRegistry(nextRegistry);
         request.setStatus(status);
-        request.setRegistryStatus(String.join("#", payload.getRegistry().name(), status.name()));
+        request.setRegistryStatus(String.join("#", currentRegistry.name(), status.name()));
 
         return request;
     }

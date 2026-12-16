@@ -27,6 +27,7 @@ import java.time.Instant;
 import java.util.Date;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -58,7 +59,6 @@ class InipecAddressRegistryTest {
     @Test
     void submitCreatesInfoCamereBatchWhenLegacyFlowIsEnabled() {
         var payload = payload();
-        var request = new AddressRegistryRequest(payload, GatewayDownstreamService.INAD);
         var dtoCaptor = ArgumentCaptor.forClass(GetDigitalAddressIniPECRequestBodyDto.class);
         String messageId = "test-message-id";
         when(config.isEnableOldInipecFlow()).thenReturn(true);
@@ -70,7 +70,7 @@ class InipecAddressRegistryTest {
         String previousMessageId = MDC.get(MESSAGE_ID_KEY);
         MDC.put(MESSAGE_ID_KEY, messageId);
         try {
-            StepVerifier.create(addressRegistry.submit(request)).verifyComplete();
+            StepVerifier.create(addressRegistry.submit(payload, GatewayDownstreamService.INAD)).verifyComplete();
         } finally {
             if (previousMessageId == null) {
                 MDC.remove(MESSAGE_ID_KEY);
@@ -93,13 +93,12 @@ class InipecAddressRegistryTest {
     @EnumSource(value = GatewayDownstreamService.class, names = "INAD")
     void submitPersistsNotWorkedRequestWhenLegacyFlowIsDisabled(GatewayDownstreamService nextRegistry) {
         var payload = payload();
-        var request = new AddressRegistryRequest(payload, nextRegistry);
         var itemCaptor = ArgumentCaptor.forClass(NationalRegistriesRequest.class);
         when(config.isEnableOldInipecFlow()).thenReturn(false);
         when(requestsRepository.putRequest(any())).thenAnswer(invocation ->
                 Mono.just(invocation.getArgument(0, NationalRegistriesRequest.class)));
 
-        StepVerifier.create(addressRegistry.submit(request)).verifyComplete();
+        StepVerifier.create(addressRegistry.submit(payload, nextRegistry)).verifyComplete();
 
         verify(requestsRepository).putRequest(itemCaptor.capture());
         var item = itemCaptor.getValue();
@@ -113,7 +112,31 @@ class InipecAddressRegistryTest {
         assertEquals(nextRegistry, item.getNextRegistry());
         assertEquals(RequestStatusEnum.NOT_WORKED, item.getStatus());
         assertEquals("INIPEC#NOT_WORKED", item.getRegistryStatus());
+        assertNull(item.getResultPayload());
         verifyNoInteractions(infoCamereService);
+    }
+
+    @Test
+    void submitUsesResolvedRegistryWhenPayloadRegistryIsNull() {
+        var payload = PnAddressGatewayEvent.Payload.builder()
+                .correlationId("test-correlation-id")
+                .taxId("12345678901")
+                .referenceRequestDate(Date.from(REFERENCE_DATE))
+                .domicileType(DomicileType.DIGITAL.name())
+                .recipientType(RecipientType.PG.name())
+                .pnNationalRegistriesCxId("test-client-id")
+                .build();
+        var itemCaptor = ArgumentCaptor.forClass(NationalRegistriesRequest.class);
+        when(config.isEnableOldInipecFlow()).thenReturn(false);
+        when(requestsRepository.putRequest(any())).thenAnswer(invocation ->
+                Mono.just(invocation.getArgument(0, NationalRegistriesRequest.class)));
+
+        StepVerifier.create(addressRegistry.submit(payload, GatewayDownstreamService.INAD))
+                .verifyComplete();
+
+        verify(requestsRepository).putRequest(itemCaptor.capture());
+        assertEquals(GatewayDownstreamService.INIPEC, itemCaptor.getValue().getRegistry());
+        assertEquals("INIPEC#NOT_WORKED", itemCaptor.getValue().getRegistryStatus());
     }
 
     @Test
@@ -123,7 +146,7 @@ class InipecAddressRegistryTest {
         when(infoCamereService.createBatchRequestByCf(any(), any(), any(), any(), any()))
                 .thenReturn(Mono.error(failure));
 
-        StepVerifier.create(addressRegistry.submit(new AddressRegistryRequest(payload(), null)))
+        StepVerifier.create(addressRegistry.submit(payload(), null))
                 .expectErrorSatisfies(error -> assertSame(failure, error))
                 .verify();
 
@@ -136,7 +159,7 @@ class InipecAddressRegistryTest {
         when(config.isEnableOldInipecFlow()).thenReturn(false);
         when(requestsRepository.putRequest(any())).thenReturn(Mono.error(failure));
 
-        StepVerifier.create(addressRegistry.submit(new AddressRegistryRequest(payload(), null)))
+        StepVerifier.create(addressRegistry.submit(payload(), null))
                 .expectErrorSatisfies(error -> assertSame(failure, error))
                 .verify();
 

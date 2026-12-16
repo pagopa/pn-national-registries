@@ -42,7 +42,7 @@ public class AddressSearchOrchestator {
                 case REGISTRO_IMPRESE -> Mono.empty();
                 case IPA -> Mono.empty();
                 case INAD -> Mono.empty();
-                case INIPEC -> inipecAddressRegistry.submit(new AddressRegistryRequest(payload, nextRegistry));
+                case INIPEC -> inipecAddressRegistry.submit(payload, nextRegistry);
             };
         }).contextWrite(context -> gatewayUtils.enrichFluxContext(
                 context,
