@@ -2,6 +2,7 @@ package it.pagopa.pn.national.registries.middleware.queue.consumer.event;
 
 import it.pagopa.pn.api.dto.events.GenericEvent;
 import it.pagopa.pn.api.dto.events.StandardEventHeader;
+import it.pagopa.pn.national.registries.model.gateway.GatewayDownstreamService;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.*;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -46,6 +47,8 @@ public class PnAddressGatewayEvent implements GenericEvent<StandardEventHeader, 
 
         @NotEmpty
         private String pnNationalRegistriesCxId;
+
+        private GatewayDownstreamService registry;
     }
 
 }

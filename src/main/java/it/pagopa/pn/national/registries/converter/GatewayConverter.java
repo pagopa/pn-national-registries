@@ -355,6 +355,29 @@ public class GatewayConverter {
         return nationalRegistriesRequest;
     }
 
+    public static NationalRegistriesRequest constructNationalRegistriesRequest(PnAddressGatewayEvent.Payload payload,
+                                                                               GatewayDownstreamService currentRegistry,
+                                                                               GatewayDownstreamService nextRegistry,
+                                                                               RequestStatusEnum status) {
+        NationalRegistriesRequest request = new NationalRegistriesRequest();
+
+        Instant now = Instant.now();
+        request.setCreatedAt(now);
+        request.setAttemptAfter(formatInstant(now));
+        request.setCorrelationId(payload.getCorrelationId());
+        request.setReferenceRequestDate(payload.getReferenceRequestDate().toInstant().toString());
+        request.setDomicileType(payload.getDomicileType());
+        request.setTaxId(payload.getTaxId());
+        request.setRecipientType(payload.getRecipientType());
+        request.setClientId(payload.getPnNationalRegistriesCxId());
+        request.setRegistry(currentRegistry);
+        request.setNextRegistry(nextRegistry);
+        request.setStatus(status);
+        request.setRegistryStatus(String.join("#", payload.getRegistry().name(), status.name()));
+
+        return request;
+    }
+
     public static GetDigitalAddressINADRequestBodyDto convertToGetDigitalAddressInadRequest(String correlationId, String taxId) {
         GetDigitalAddressINADRequestBodyDto dto = new GetDigitalAddressINADRequestBodyDto();
         GetDigitalAddressINADRequestBodyFilterDto filterDto = new GetDigitalAddressINADRequestBodyFilterDto();
