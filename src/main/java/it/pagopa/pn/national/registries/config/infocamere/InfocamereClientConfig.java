@@ -14,7 +14,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.reactive.function.client.ExchangeFilterFunction;
-import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
@@ -29,35 +28,36 @@ import java.net.UnknownHostException;
 public class InfocamereClientConfig extends CommonBaseClient {
 
     private final CustomRetryConfig customRetryConfig;
-    private final WebClient.Builder builder;
 
     private final NationalRegistriesConfig nationalRegistriesConfig;
 
     @Bean
-    AuthenticationApi authenticationApi() {
-        return new AuthenticationApi(buildApiClient("INFOCAMERE-AUTH"));
+    AuthenticationApi authenticationApi(@Value("${pn.national.registries.infocamere.base-path}") String basePath) {
+        var apiClient = new ApiClient(initWebClient(ApiClient.buildWebClientBuilder(), "INFOCAMERE-AUTH"));
+        apiClient.setBasePath(basePath);
+        return new AuthenticationApi(apiClient);
     }
 
 
     @Bean
-    LegalRepresentationApi legalRepresentationApi() {
-        return new LegalRepresentationApi(buildApiClient("INFOCAMERE-LEGALE_RAPPRESENTANTE"));
+    LegalRepresentationApi legalRepresentationApi(@Value("${pn.national.registries.infocamere.base-path}") String basePath) {
+        var apiClient = new ApiClient(initWebClient(ApiClient.buildWebClientBuilder(), "INFOCAMERE-LEGALE_RAPPRESENTANTE"));
+        apiClient.setBasePath(basePath);
+        return new LegalRepresentationApi(apiClient);
     }
 
     @Bean
-    SedeApi sedeApi() {
-        return new SedeApi(buildApiClient("INFOCAMERE-SEDE"));
+    SedeApi sedeApi(@Value("${pn.national.registries.infocamere.base-path}") String basePath) {
+        var apiClient = new ApiClient(initWebClient(ApiClient.buildWebClientBuilder(), "INFOCAMERE-SEDE"));
+        apiClient.setBasePath(basePath);
+        return new SedeApi(apiClient);
     }
 
     @Bean
-    LegalRepresentativeApi legalRepresentativeApi() {
-        return new LegalRepresentativeApi(buildApiClient("INFOCAMERE-LISTA_LEGALE_RAPPRESENTANTE"));
-    }
-
-    private ApiClient buildApiClient(String clientName) {
-        var apiClient = new ApiClient(initWebClient(builder, clientName));
-        apiClient.setBasePath(nationalRegistriesConfig.getInfocamere().getBaseUrl());
-        return apiClient;
+    LegalRepresentativeApi legalRepresentativeApi(@Value("${pn.national.registries.infocamere.base-path}") String basePath) {
+        var apiClient = new ApiClient(initWebClient(ApiClient.buildWebClientBuilder(), "INFOCAMERE-LISTA_LEGALE_RAPPRESENTANTE"));
+        apiClient.setBasePath(basePath);
+        return new LegalRepresentativeApi(apiClient);
     }
 
     @Override
