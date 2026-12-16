@@ -36,8 +36,7 @@ public class InfocamereClientConfig extends CommonBaseClient {
     @Bean
     AuthenticationApi authenticationApi() {
         return new AuthenticationApi(buildApiClient("INFOCAMERE-AUTH"));
-    }
-
+}
 
     @Bean
     LegalRepresentationApi legalRepresentationApi() {

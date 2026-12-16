@@ -9,9 +9,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.web.reactive.function.client.*;
 import reactor.core.publisher.Mono;
@@ -23,16 +24,19 @@ import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(SpringExtension.class)
 class InfocamereClientConfigTest {
     private static final String BASE_PATH = "basePath";
+    private static final int MAX_RETRIES = 3;
+    private static final int MAX_ATTEMPTS = MAX_RETRIES + 1;
 
     @Mock
     private WebClient.Builder webClientBuilder;
@@ -42,6 +46,27 @@ class InfocamereClientConfigTest {
     private CustomRetryConfig customRetryConfig;
 
     private InfocamereClientConfig infocamereClientConfig;
+
+    private InfocamereClientConfig createConfig() {
+        return new InfocamereClientConfig(new CustomRetryConfig(3));
+    }
+
+    private WebClient createWebClient(ExchangeFunction exchangeFunction) {
+        return WebClient.builder()
+                .filter(createConfig().buildRetryExchangeFilterFunction())
+                .exchangeFunction(exchangeFunction)
+                .build();
+    }
+
+    private WebClientResponseException createException(int status) {
+        return WebClientResponseException.create(
+                status,
+                "Simulated error",
+                new HttpHeaders(),
+                new byte[0],
+                StandardCharsets.UTF_8
+        );
+    }
 
     @BeforeEach
     void setUp() {
@@ -183,4 +208,83 @@ class InfocamereClientConfigTest {
         // Verifica che sia stato chiamato solo 1 volta (nessun retry)
         verify(exchangeFunction, times(1)).exchange(any(ClientRequest.class));
     }
+
+    @Test
+    void shouldNotRetryOnNonRetryableError() {
+
+        AtomicInteger attempts = new AtomicInteger();
+
+        ExchangeFunction exchangeFunction = request ->
+                Mono.defer(() -> {
+                    attempts.incrementAndGet();
+                    return Mono.error(createException(400));
+                });
+
+        WebClient webClient = createWebClient(exchangeFunction);
+
+        assertThrows(RuntimeException.class, () ->
+                webClient.get()
+                        .uri("http://localhost/test")
+                        .retrieve()
+                        .bodyToMono(String.class)
+                        .block()
+        );
+
+        assertEquals(1, attempts.get());
+    }
+
+    @Test
+    void shouldStopRetryingAfterSuccess() {
+
+        AtomicInteger attempts = new AtomicInteger();
+
+        ExchangeFunction exchangeFunction = request ->
+                Mono.defer(() -> {
+
+                    int attempt = attempts.incrementAndGet();
+
+                    if (attempt <= 2) {
+                        return Mono.error(createException(503));
+                    }
+
+                    return Mono.just(
+                            ClientResponse.create(HttpStatus.OK)
+                                    .body("OK")
+                                    .build()
+                    );
+                });
+
+        WebClient webClient = createWebClient(exchangeFunction);
+
+        String response = webClient.get()
+                .uri("http://localhost/test")
+                .retrieve()
+                .bodyToMono(String.class)
+                .block();
+
+        assertEquals("OK", response);
+        assertEquals(3, attempts.get());
+    }
+
+    @Test
+    void shouldNotRetryOnFirstAttemptSuccess() {
+
+        AtomicInteger attempts = new AtomicInteger();
+
+        ExchangeFunction exchangeFunction = request -> {
+            attempts.incrementAndGet();
+            return Mono.just(ClientResponse.create(HttpStatus.OK).body("OK").build());
+        };
+
+        WebClient webClient = createWebClient(exchangeFunction);
+        String response = webClient.get()
+                .uri("http://localhost/test")
+                .retrieve()
+                .bodyToMono(String.class)
+                .block();
+
+        assertEquals("OK", response);
+        assertEquals(1, attempts.get());
+    }
+
 }

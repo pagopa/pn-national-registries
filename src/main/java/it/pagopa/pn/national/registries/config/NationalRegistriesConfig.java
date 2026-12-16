@@ -51,6 +51,7 @@ public class NationalRegistriesConfig {
         private String pdndClientSecret;
         private String trustSecret;
         private String addressCompositionMode;
+        private Integer addressMaxLength;
     }
 
     @Data
