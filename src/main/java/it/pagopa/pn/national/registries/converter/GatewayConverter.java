@@ -17,10 +17,9 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
@@ -329,7 +328,7 @@ public class GatewayConverter {
                 .build();
     }
 
-
+    //TODO rimuovere nel task di pulizia della feature Orchestratore
     public static NationalRegistriesRequest constructNationalRegistriesRequest(AddressRequestBodyDto addressRequestBodyDto, RecipientType recipientType, String pnNationalRegistriesCxId, GatewayDownstreamService registry) {
         NationalRegistriesRequest nationalRegistriesRequest = new NationalRegistriesRequest();
 
@@ -355,15 +354,27 @@ public class GatewayConverter {
         return nationalRegistriesRequest;
     }
 
-    public static GetDigitalAddressINADRequestBodyDto convertToGetDigitalAddressInadRequest(String correlationId, String taxId) {
-        GetDigitalAddressINADRequestBodyDto dto = new GetDigitalAddressINADRequestBodyDto();
-        GetDigitalAddressINADRequestBodyFilterDto filterDto = new GetDigitalAddressINADRequestBodyFilterDto();
+    public static NationalRegistriesRequest constructNationalRegistriesRequest(PnAddressGatewayEvent.Payload payload,
+                                                                               GatewayDownstreamService currentRegistry,
+                                                                               GatewayDownstreamService nextRegistry,
+                                                                               RequestStatusEnum status) {
+        NationalRegistriesRequest request = new NationalRegistriesRequest();
 
-        filterDto.setTaxId(taxId);
-        filterDto.setPracticalReference(correlationId);
+        Instant now = Instant.now();
+        request.setCreatedAt(now);
+        request.setAttemptAfter(formatInstant(now));
+        request.setCorrelationId(payload.getCorrelationId());
+        request.setReferenceRequestDate(Objects.nonNull(payload.getReferenceRequestDate()) ? payload.getReferenceRequestDate().toInstant().toString() : null);
+        request.setDomicileType(payload.getDomicileType());
+        request.setTaxId(payload.getTaxId());
+        request.setRecipientType(payload.getRecipientType());
+        request.setClientId(payload.getPnNationalRegistriesCxId());
+        request.setRegistry(currentRegistry);
+        request.setNextRegistry(nextRegistry);
+        request.setStatus(status);
+        request.setRegistryStatus(String.join("#", currentRegistry.name(), status.name()));
 
-        dto.setFilter(filterDto);
-        return dto;
+        return request;
     }
 
     public static NationalRegistriesBatch constructBatchEntity(String batchId, List<NationalRegistriesRequest> requests, Instant now, GatewayDownstreamService registry, String pollingId) {

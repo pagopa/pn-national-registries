@@ -1,9 +1,9 @@
 package it.pagopa.pn.national.registries.service;
 
+import it.pagopa.pn.national.registries.client.inad.InadClient;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.constant.RecipientType;
 import it.pagopa.pn.national.registries.constant.RequestStatusEnum;
-import it.pagopa.pn.national.registries.converter.GatewayConverter;
 import it.pagopa.pn.national.registries.converter.InadConverter;
 import it.pagopa.pn.national.registries.converter.InfoCamereConverter;
 import it.pagopa.pn.national.registries.entity.NationalRegistriesRequest;
@@ -46,7 +46,7 @@ public class InipecPollingService {
     private final NationalRegistriesRequestsRepository nationalRegistriesRequestsRepository;
     private final InfoCamereConverter infoCamereConverter;
     private final NationalRegistriesConfig nationalRegistriesConfig;
-    private final InadService inadService;
+    private final InadClient inadClient;
     private final GatewayUtils gatewayUtils;
     private final PollingService pollingService;
 
@@ -90,7 +90,7 @@ public class InipecPollingService {
     }
 
     private Mono<Void> callInadSync(NationalRegistriesRequest request, RecipientType recipientType, String correlationId) {
-        return inadService.callEService(GatewayConverter.convertToGetDigitalAddressInadRequest(request.getCorrelationId(), request.getTaxId()))
+        return inadClient.callEService(request.getTaxId(), correlationId)
                 .map(originalResponse -> Tuples.of(originalResponse, InadConverter.mapToResponseOk(originalResponse, recipientType, request.getTaxId(), nationalRegistriesConfig.isEnablePfPecFallbackFlow(), correlationId)))
                 .doOnNext(unused -> logCfRequestedMetric(correlationId, GatewayDownstreamService.INAD, 1))
                 .onErrorResume(e -> handleInadError(request, correlationId, e).then(Mono.empty()))

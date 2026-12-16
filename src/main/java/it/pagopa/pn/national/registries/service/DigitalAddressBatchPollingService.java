@@ -1,5 +1,6 @@
 package it.pagopa.pn.national.registries.service;
 
+import it.pagopa.pn.national.registries.client.inad.InadClient;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.constant.BatchSendStatus;
 import it.pagopa.pn.national.registries.constant.BatchStatus;
@@ -62,7 +63,7 @@ public class DigitalAddressBatchPollingService{
     private final NationalRegistriesRequestsRepository nationalRegistriesRequestsRepository;
     private final InfoCamereService infoCamereService;
     private final IniPecBatchSqsService iniPecBatchSqsService;
-    private final InadService inadService;
+    private final InadClient inadClient;
 
     private final NationalRegistriesConfig nationalRegistriesConfig;
 
@@ -262,7 +263,7 @@ public class DigitalAddressBatchPollingService{
                     .doOnNext(batchRequest -> log.info("Closing batchRequest for correlationId: {} to start INAD massive", request.getCorrelationId()))
                     .then();
         }
-        return inadService.callEService(GatewayConverter.convertToGetDigitalAddressInadRequest(request.getCorrelationId(), request.getCf()))
+        return inadClient.callEService(request.getCf(), correlationId)
                 .map(responseRequestDigitalAddressDto -> InadConverter.mapToResponseOk(responseRequestDigitalAddressDto, recipientType, request.getCf(), nationalRegistriesConfig.isEnablePfPecFallbackFlow(), correlationId))
                 .doOnNext(getDigitalAddressINADOKDto -> logCfRequestedMetric(correlationId, GatewayDownstreamService.INAD, 1))
                 .doOnNext(inadResponse -> {

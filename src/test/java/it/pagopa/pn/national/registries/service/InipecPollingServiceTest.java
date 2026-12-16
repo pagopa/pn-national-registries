@@ -1,5 +1,6 @@
 package it.pagopa.pn.national.registries.service;
 
+import it.pagopa.pn.national.registries.client.inad.InadClient;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.constant.RequestStatusEnum;
 import it.pagopa.pn.national.registries.converter.InfoCamereConverter;
@@ -60,7 +61,7 @@ class InipecPollingServiceTest {
     @Mock
     private InfoCamereConverter infoCamereConverter;
     @Mock
-    private InadService inadService;
+    private InadClient inadClient;
     @Mock
     private GatewayUtils gatewayUtils;
     @Mock
@@ -85,7 +86,7 @@ class InipecPollingServiceTest {
         config.setTtl(10);
 
         service = new InipecPollingService(infoCamereService, requestsRepository, infoCamereConverter, config,
-                inadService, gatewayUtils, pollingService);
+                inadClient, gatewayUtils, pollingService);
     }
 
     // ---- errore nella chiamata di polling ----
@@ -161,7 +162,7 @@ class InipecPollingServiceTest {
 
         verify(pollingService).markRequestAsWorked(request, GatewayDownstreamService.INIPEC, null, "payload", "payload", true);
         verify(pollingService).markBatchAsWorked(BATCH_ID, GatewayDownstreamService.INIPEC);
-        verifyNoInteractions(inadService);
+        verifyNoInteractions(inadClient);
     }
 
     // ---- PEC non trovata ----
@@ -180,7 +181,7 @@ class InipecPollingServiceTest {
         StepVerifier.create(service.handleMessage(payload(0, 0))).verifyComplete();
 
         verify(pollingService).markRequestAsWorked(request, GatewayDownstreamService.INIPEC, null,"payload", null, true);
-        verifyNoInteractions(inadService);
+        verifyNoInteractions(inadClient);
         verify(pollingService, never()).createFallbackRequest(any(), any(), any());
     }
 
@@ -218,7 +219,7 @@ class InipecPollingServiceTest {
         StepVerifier.create(service.handleMessage(payload(0, 0))).verifyComplete();
 
         verify(pollingService).createFallbackRequest(request, GatewayDownstreamService.INIPEC, GatewayDownstreamService.INAD);
-        verifyNoInteractions(inadService);
+        verifyNoInteractions(inadClient);
         verify(requestsRepository, never()).putRequest(any());
     }
 
@@ -237,7 +238,7 @@ class InipecPollingServiceTest {
         StepVerifier.create(service.handleMessage(payload(0, 0))).verifyComplete();
 
         verify(pollingService).createFallbackRequest(request, GatewayDownstreamService.INIPEC, GatewayDownstreamService.INAD);
-        verifyNoInteractions(inadService);
+        verifyNoInteractions(inadClient);
     }
 
     @Test
@@ -248,7 +249,7 @@ class InipecPollingServiceTest {
         when(infoCamereConverter.retrievePec(request.getTaxId(), pecByTaxId)).thenReturn(null);
 
         ResponseRequestDigitalAddress inadResponse = inadResponse(TAX_ID_PG, "pec@pec.it");
-        when(inadService.callEService(any()))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.just(inadResponse));
         when(gatewayUtils.convertGatewayResponseToString(any(GatewayResponse.class))).thenReturn("inad-payload");
         when(requestsRepository.completeWithFallback(eq(request), any(NationalRegistriesRequest.class)))
@@ -273,7 +274,7 @@ class InipecPollingServiceTest {
         NationalRegistriesRequest request = request("PG", TAX_ID_PG, null);
         Map<String, Pec> pecByTaxId = mockPollingSuccess(List.of(request), false);
         when(infoCamereConverter.retrievePec(request.getTaxId(), pecByTaxId)).thenReturn(null);
-        when(inadService.callEService(any()))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.just(inadResponse(TAX_ID_PG, "pec@pec.it")));
         when(gatewayUtils.convertGatewayResponseToString(any(GatewayResponse.class))).thenReturn("inad-payload");
         IllegalStateException failure = new IllegalStateException("transaction failed");
@@ -294,7 +295,7 @@ class InipecPollingServiceTest {
         when(infoCamereConverter.retrievePec(request.getTaxId(), pecByTaxId)).thenReturn(null);
         ResponseRequestDigitalAddress inadResponse = new ResponseRequestDigitalAddress();
         inadResponse.setCodiceFiscale(TAX_ID_PG);
-        when(inadService.callEService(any())).thenReturn(Mono.just(inadResponse));
+        when(inadClient.callEService(any(), any())).thenReturn(Mono.just(inadResponse));
         when(gatewayUtils.convertGatewayResponseToString(any(GatewayResponse.class))).thenReturn("inad-payload");
         when(requestsRepository.completeWithFallback(eq(request), any(NationalRegistriesRequest.class)))
                 .thenAnswer(invocation -> Mono.just(invocation.getArgument(1)));
@@ -313,7 +314,7 @@ class InipecPollingServiceTest {
         NationalRegistriesRequest request = request("PG", TAX_ID_PG, null);
         Map<String, Pec> pecByTaxId = mockPollingSuccess(List.of(request));
         when(infoCamereConverter.retrievePec(request.getTaxId(), pecByTaxId)).thenReturn(null);
-        when(inadService.callEService(any()))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.just(inadResponse(TAX_ID_PG, "not-an-email")));
         when(gatewayUtils.convertGatewayResponseToString(any(GatewayResponse.class))).thenReturn("inad-payload");
         when(requestsRepository.completeWithFallback(eq(request), any(NationalRegistriesRequest.class)))
@@ -333,7 +334,7 @@ class InipecPollingServiceTest {
         NationalRegistriesRequest request = request("PG", TAX_ID_PG, null);
         Map<String, Pec> pecByTaxId = mockPollingSuccess(List.of(request));
         when(infoCamereConverter.retrievePec(request.getTaxId(), pecByTaxId)).thenReturn(null);
-        when(inadService.callEService(any())).thenReturn(Mono.error(inadException(404, "CF non trovato")));
+        when(inadClient.callEService(any(), any())).thenReturn(Mono.error(inadException(404, "CF non trovato")));
         when(gatewayUtils.convertGatewayResponseToString(any(GatewayResponse.class))).thenReturn("inad-payload");
         when(requestsRepository.completeWithFallback(eq(request), any(NationalRegistriesRequest.class)))
                 .thenAnswer(invocation -> Mono.just(invocation.getArgument(1)));
@@ -352,7 +353,7 @@ class InipecPollingServiceTest {
         NationalRegistriesRequest request = request("PG", TAX_ID_PG, null);
         Map<String, Pec> pecByTaxId = mockPollingSuccess(List.of(request));
         when(infoCamereConverter.retrievePec(request.getTaxId(), pecByTaxId)).thenReturn(null);
-        when(inadService.callEService(any())).thenReturn(Mono.error(inadException(500, "boom")));
+        when(inadClient.callEService(any(), any())).thenReturn(Mono.error(inadException(500, "boom")));
         when(requestsRepository.completeWithFallback(eq(request), any(NationalRegistriesRequest.class)))
                 .thenAnswer(invocation -> Mono.just(invocation.getArgument(1)));
 
@@ -371,14 +372,14 @@ class InipecPollingServiceTest {
         NationalRegistriesRequest request = request(null, TAX_ID_PG, null);
         Map<String, Pec> pecByTaxId = mockPollingSuccess(List.of(request));
         when(infoCamereConverter.retrievePec(request.getTaxId(), pecByTaxId)).thenReturn(null);
-        when(inadService.callEService(any()))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.error(inadException(500, "boom")));
         when(requestsRepository.completeWithFallback(eq(request), any(NationalRegistriesRequest.class)))
                 .thenAnswer(invocation -> Mono.just(invocation.getArgument(1)));
 
         StepVerifier.create(service.handleMessage(payload(0, 0))).verifyComplete();
 
-        verify(inadService).callEService(any());
+        verify(inadClient).callEService(any(), any());
     }
 
     // ---- stato impresa "da riprovare" ----

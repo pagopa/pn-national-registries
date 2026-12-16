@@ -1,13 +1,13 @@
 package it.pagopa.pn.national.registries.rest;
 
 import it.pagopa.pn.commons.utils.MDCUtils;
+import it.pagopa.pn.national.registries.client.inad.InadClient;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.constant.RecipientType;
 import it.pagopa.pn.national.registries.converter.InadConverter;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.api.DigitalAddressInadApi;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetDigitalAddressINADOKDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetDigitalAddressINADRequestBodyDto;
-import it.pagopa.pn.national.registries.service.InadService;
 import it.pagopa.pn.national.registries.utils.RequestIdUtils;
 import it.pagopa.pn.national.registries.utils.ValidateTaxIdUtils;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +23,7 @@ import static it.pagopa.pn.national.registries.constant.ProcessStatus.PROCESS_NA
 @RequiredArgsConstructor
 public class InadController implements DigitalAddressInadApi {
 
-    private final InadService inadService;
+    private final InadClient inadClient;
     private final ValidateTaxIdUtils validateTaxIdUtils;
     private final NationalRegistriesConfig nationalRegistriesConfig;
 
@@ -47,7 +47,7 @@ public class InadController implements DigitalAddressInadApi {
                 .flatMap(requestBody -> {
                     validateTaxIdUtils.validateTaxId(requestBody.getFilter().getTaxId(), PROCESS_NAME_INAD_ADDRESS, false);
                     RequestIdUtils.putRequestIdToMDCAndExchangeResponseHeader(requestBody.getFilter().getCorrelationId(), exchange);
-                    return MDCUtils.addMDCToContextAndExecute(inadService.callEService(requestBody)
+                    return MDCUtils.addMDCToContextAndExecute(inadClient.callEService(requestBody.getFilter().getTaxId(), requestBody.getFilter().getPracticalReference())
                                     .map(responseRequestDigitalAddressDto ->
                                             InadConverter.mapToResponseOk(responseRequestDigitalAddressDto, recipientTypeEnum, requestBody.getFilter().getTaxId(), nationalRegistriesConfig.isEnablePfPecFallbackFlow(), requestBody.getFilter().getCorrelationId())))
                             .map(ResponseEntity::ok);
