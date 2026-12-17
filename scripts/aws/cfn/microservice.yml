@@ -606,10 +606,10 @@ Parameters:
     Type: String
     Description: ade-api.client.<codice-ambiente>.notifichedigitali.it
 
-  PnNationalRegistriesCertificateDLQARN:
+  CertificateDLQARN:
     Type: String
 
-  PnNationalRegistriesCertificateDLQURL:
+  CertificateDLQURL:
     Type: String
 
   EnvironmentType:
@@ -1342,7 +1342,7 @@ Resources:
               - sqs:ReceiveMessage
               - sqs:SendMessage
             Resource:
-              - !Ref PnNationalRegistriesCertificateDLQARN
+              - !Ref CertificateDLQARN
                   
   CertificateRenewalCodeBuildServiceRole:
     Type: AWS::IAM::Role
@@ -1521,7 +1521,7 @@ Resources:
                   - sqs:SendMessage
                 Effect: Allow
                 Resource:
-                  - !Ref PnNationalRegistriesCertificateDLQARN
+                  - !Ref CertificateDLQARN
                   
   InfocamereScheduledRule:
     Type: AWS::Events::Rule
@@ -1532,7 +1532,7 @@ Resources:
       RoleArn: !GetAtt "CertificateRenewalCodeBuildRole.Arn"
       Targets: 
         - Id: "CertRenewalAlarm"
-          Arn: !Ref PnNationalRegistriesCertificateDLQARN
+          Arn: !Ref CertificateDLQARN
         - Id: "CertRenewalRunner"
           RoleArn: !GetAtt "CertificateRenewalCodeBuildRole.Arn"
           Arn: 
@@ -1549,7 +1549,7 @@ Resources:
       RoleArn: !GetAtt "CertificateRenewalCodeBuildRole.Arn"
       Targets: 
         - Id: "CertRenewalAlarm"
-          Arn: !Ref PnNationalRegistriesCertificateDLQARN
+          Arn: !Ref CertificateDLQARN
         - Id: "CertRenewalRunner"
           RoleArn: !GetAtt "CertificateRenewalCodeBuildRole.Arn"
           Arn: 
@@ -1561,7 +1561,7 @@ Resources:
     Type: AWS::SQS::QueuePolicy
     Properties:
       Queues:
-        - !Ref PnNationalRegistriesCertificateDLQURL
+        - !Ref CertificateDLQURL
       PolicyDocument:
         Statement:
           - Sid: "SendEventsToDLQ"
@@ -1572,4 +1572,4 @@ Resources:
             Action: 
               - "SQS:SendMessage"
             Resource:
-              - !Ref PnNationalRegistriesCertificateDLQARN
+              - !Ref CertificateDLQARN
