@@ -466,8 +466,8 @@ Resources:
 
 #Necessario a causa di bug script deploy
 Outputs:
-  BatchRequestEncryptKeyARN:
-    Description: BatchRequestEncryptKeyARN
+  BatchRequestEncryptKeyArn:
+    Description: BatchRequestEncryptKeyArn
     Value: !Sub '${PnBatchRequestEncryptKey.Arn}'
   # AnprPDNDSessionTokenSigningKeyARN:
   #   Description: AnprPDNDSessionTokenSigningKeyARN
@@ -537,11 +537,11 @@ Outputs:
   # National Registries Certificate renewal alarm DLQ
   CertificateDLQName:
     Value: !GetAtt PnNationalRegistriesCertificateDLQ.Outputs.QueueName
-  CertificateDLQURL:
+  CertificateDLQUrl:
     Value: !GetAtt PnNationalRegistriesCertificateDLQ.Outputs.QueueURL
-  CertificateDLQARN:
+  CertificateDLQArn:
     Value: !GetAtt PnNationalRegistriesCertificateDLQ.Outputs.QueueARN
-  CertificateDLQAlarmARN:
+  CertificateDLQAlarmArn:
     Value: !GetAtt PnNationalRegistriesCertificateDLQ.Outputs.SqsDLQAlarmArn
 
   # PnNationalRegistryGatewayInputs Queue
