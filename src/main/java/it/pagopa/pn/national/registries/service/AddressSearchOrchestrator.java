@@ -18,7 +18,7 @@ import static it.pagopa.pn.national.registries.constant.ProcessStatus.PROCESS_NA
 @Service
 @lombok.CustomLog
 @RequiredArgsConstructor
-public class AddressSearchOrchestator {
+public class AddressSearchOrchestrator {
 
     private final AddressWorkflowDefinition addressWorkflowDefinition;
     private final ValidateTaxIdUtils validateTaxIdUtils;

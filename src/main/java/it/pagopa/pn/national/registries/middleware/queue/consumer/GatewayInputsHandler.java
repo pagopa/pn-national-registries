@@ -3,7 +3,7 @@ package it.pagopa.pn.national.registries.middleware.queue.consumer;
 import io.awspring.cloud.sqs.annotation.SqsListener;
 import it.pagopa.pn.commons.utils.MDCUtils;
 import it.pagopa.pn.national.registries.middleware.queue.consumer.event.PnAddressGatewayEvent;
-import it.pagopa.pn.national.registries.service.AddressSearchOrchestator;
+import it.pagopa.pn.national.registries.service.AddressSearchOrchestrator;
 import it.pagopa.pn.national.registries.utils.ConsumerMDCUtils;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.MDC;
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 @lombok.CustomLog
 @RequiredArgsConstructor
 public class GatewayInputsHandler {
-    private final AddressSearchOrchestator addressSearchOrchestrator;
+    private final AddressSearchOrchestrator addressSearchOrchestrator;
 
     private static final String HANDLER_PROCESS = "pnNationalRegistriesGatewayRequestConsumer";
 

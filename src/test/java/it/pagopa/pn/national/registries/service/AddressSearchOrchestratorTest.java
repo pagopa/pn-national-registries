@@ -19,7 +19,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class AddressSearchOrchestatorTest {
+class AddressSearchOrchestratorTest {
 
     private static final String TAX_ID = "RSSMRA80A01H501U";
 
@@ -30,11 +30,11 @@ class AddressSearchOrchestatorTest {
     @Mock
     private GatewayUtils gatewayUtils;
 
-    private AddressSearchOrchestator orchestator;
+    private AddressSearchOrchestrator orchestrator;
 
     @BeforeEach
     void setUp() {
-        orchestator = new AddressSearchOrchestator(addressWorkflowDefinition, validateTaxIdUtils, gatewayUtils);
+        orchestrator = new AddressSearchOrchestrator(addressWorkflowDefinition, validateTaxIdUtils, gatewayUtils);
         lenient().when(gatewayUtils.enrichFluxContext(any(), any()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
     }
@@ -57,7 +57,7 @@ class AddressSearchOrchestatorTest {
         when(addressWorkflowDefinition.next(DomicileType.PHYSICAL, RecipientType.PF, GatewayDownstreamService.ANPR))
                 .thenReturn(Optional.empty());
 
-        StepVerifier.create(orchestator.handleMessage(payload(DomicileType.PHYSICAL, RecipientType.PF, null)))
+        StepVerifier.create(orchestrator.handleMessage(payload(DomicileType.PHYSICAL, RecipientType.PF, null)))
                 .verifyComplete();
 
         verify(validateTaxIdUtils).validateTaxId(TAX_ID, PROCESS_NAME_AGENZIA_ENTRATE_CHECK_TAX_ID, false);
@@ -70,7 +70,7 @@ class AddressSearchOrchestatorTest {
         when(addressWorkflowDefinition.next(DomicileType.DIGITAL, RecipientType.PG, GatewayDownstreamService.INIPEC))
                 .thenReturn(Optional.of(GatewayDownstreamService.INAD));
 
-        StepVerifier.create(orchestator.handleMessage(
+        StepVerifier.create(orchestrator.handleMessage(
                 payload(DomicileType.DIGITAL, RecipientType.PG, GatewayDownstreamService.INIPEC)))
                 .verifyComplete();
 
