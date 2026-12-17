@@ -34,7 +34,7 @@ public class PhysicalAddressService{
     private static final String AUDIT_LOG_END_FAILURE_MESSAGE = "The registry {} has responded with an error for the request with correlationId: {} and recIndex: {}";
 
     private final InfoCamereService infoCamereService;
-    private final AnprAddressRegistry anprAddressRegistry;
+    private final AnprService anprService;
     private final GatewayUtils gatewayUtils;
     private final ValidateTaxIdUtils validateTaxIdUtils;
 
@@ -63,7 +63,7 @@ public class PhysicalAddressService{
     private Mono<PhysicalAddressResponseDto> retrieveSyncPhysicalAddressForPF(AddressQueryRequest addressQueryRequest) {
         PnAuditLogEvent auditLogEvent = gatewayUtils.buildAndPrintRequestAuditLog(addressQueryRequest, GatewayDownstreamService.ANPR);
 
-        return anprAddressRegistry.getAddressANPR(GatewayConverter.convertToGetAddressAnprRequest(addressQueryRequest))
+        return anprService.getAddressANPR(GatewayConverter.convertToGetAddressAnprRequest(addressQueryRequest))
                 .doOnNext(getAddressANPROKDto -> logCfRequestedMetric(addressQueryRequest.getCorrelationId(), GatewayDownstreamService.ANPR, 1))
                 .map(res -> GatewayConverter.convertAnprResponseToInternalRecipientAddress(res, addressQueryRequest))
                 .doOnNext(physicalAddressResponseDto -> {
@@ -107,7 +107,7 @@ public class PhysicalAddressService{
     }
 
     public Mono<AddressInternalResult> retrieveAsyncPhysicalAddressFromAnpr(AddressRequestBodyDto addressRequestBodyDto, String correlationId) {
-        return anprAddressRegistry.getAddressANPR(GatewayConverter.convertToGetAddressAnprRequest(addressRequestBodyDto))
+        return anprService.getAddressANPR(GatewayConverter.convertToGetAddressAnprRequest(addressRequestBodyDto))
                 .doOnNext(getAddressANPROKDto -> logCfRequestedMetric(correlationId, GatewayDownstreamService.ANPR, 1))
                 .map(getAddressANPROKDto -> GatewayConverter.anprToSqsDto(correlationId, getAddressANPROKDto))
                 .<AddressInternalResult>map(addressSQSMessageDto -> {

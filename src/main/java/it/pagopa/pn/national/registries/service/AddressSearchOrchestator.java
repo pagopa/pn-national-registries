@@ -23,7 +23,6 @@ public class AddressSearchOrchestator {
     private final AddressWorkflowDefinition addressWorkflowDefinition;
     private final ValidateTaxIdUtils validateTaxIdUtils;
     private final GatewayUtils gatewayUtils;
-    private final InipecAddressRegistry inipecAddressRegistry;
     private final AnprAddressRegistry anprAddressRegistry;
 
 
@@ -44,7 +43,7 @@ public class AddressSearchOrchestator {
                 case REGISTRO_IMPRESE -> Mono.empty();
                 case IPA -> Mono.empty();
                 case INAD -> Mono.empty();
-                case INIPEC -> inipecAddressRegistry.submit(payload, nextRegistry);
+                case INIPEC -> Mono.empty();
             };
         }).contextWrite(context -> gatewayUtils.enrichFluxContext(
                 context,

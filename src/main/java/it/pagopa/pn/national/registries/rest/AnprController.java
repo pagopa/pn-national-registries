@@ -6,7 +6,7 @@ import it.pagopa.pn.national.registries.generated.openapi.server.v1.api.AddressA
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetAddressANPROKDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetAddressANPRRequestBodyDto;
 import it.pagopa.pn.national.registries.model.gateway.GatewayDownstreamService;
-import it.pagopa.pn.national.registries.service.AnprAddressRegistry;
+import it.pagopa.pn.national.registries.service.AnprService;
 import it.pagopa.pn.national.registries.utils.RequestIdUtils;
 import it.pagopa.pn.national.registries.utils.ValidateTaxIdUtils;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ import static it.pagopa.pn.national.registries.utils.MetricUtils.logCfWithAddres
 @RequiredArgsConstructor
 public class AnprController implements AddressAnprApi {
 
-    private final AnprAddressRegistry anprAddressRegistry;
+    private final AnprService anprService;
     private final ValidateTaxIdUtils validateTaxIdUtils;
 
     /**
@@ -45,7 +45,7 @@ public class AnprController implements AddressAnprApi {
                 .flatMap(requestBody -> {
                     validateTaxIdUtils.validateTaxId(requestBody.getFilter().getTaxId(), PROCESS_NAME_ANPR_ADDRESS, false);
                     RequestIdUtils.putRequestIdToMDCAndExchangeResponseHeader(requestBody.getFilter().getCorrelationId(), exchange);
-                    var response = anprAddressRegistry.getAddressANPR(requestBody)
+                    var response = anprService.getAddressANPR(requestBody)
                             .doOnNext(getAddressANPROKDto -> {
                                 logCfRequestedMetric(null, GatewayDownstreamService.ANPR, 1);
                                 if(!CollectionUtils.isEmpty(getAddressANPROKDto.getResidentialAddresses())){

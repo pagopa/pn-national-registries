@@ -36,7 +36,7 @@ class PhysicalAddressServiceTest {
     private InfoCamereService infoCamereService;
 
     @Mock
-    private AnprAddressRegistry anprAddressRegistry;
+    private AnprService anprService;
 
     @Mock
     private GatewayUtils gatewayUtils;
@@ -74,7 +74,7 @@ class PhysicalAddressServiceTest {
                 )
                 .verify();
 
-        verifyNoInteractions(anprAddressRegistry);
+        verifyNoInteractions(anprService);
         verifyNoInteractions(infoCamereService);
     }
 
@@ -96,7 +96,7 @@ class PhysicalAddressServiceTest {
 
         mockAuditSuccess();
 
-        when(anprAddressRegistry.getAddressANPR(any(GetAddressANPRRequestBodyDto.class)))
+        when(anprService.getAddressANPR(any(GetAddressANPRRequestBodyDto.class)))
                 .thenReturn(Mono.just(anprResponse));
 
         StepVerifier.create(
@@ -124,7 +124,7 @@ class PhysicalAddressServiceTest {
                 })
                 .verifyComplete();
 
-        verify(anprAddressRegistry)
+        verify(anprService)
                 .getAddressANPR(any(GetAddressANPRRequestBodyDto.class));
 
         verifyNoInteractions(infoCamereService);
@@ -147,7 +147,7 @@ class PhysicalAddressServiceTest {
 
         mockAuditSuccess();
 
-        when(anprAddressRegistry.getAddressANPR(any(GetAddressANPRRequestBodyDto.class)))
+        when(anprService.getAddressANPR(any(GetAddressANPRRequestBodyDto.class)))
                 .thenReturn(Mono.error(exception));
 
         StepVerifier.create(
@@ -192,7 +192,7 @@ class PhysicalAddressServiceTest {
 
         mockAuditFailure();
 
-        when(anprAddressRegistry.getAddressANPR(any(GetAddressANPRRequestBodyDto.class)))
+        when(anprService.getAddressANPR(any(GetAddressANPRRequestBodyDto.class)))
                 .thenReturn(Mono.error(exception));
 
         when(gatewayUtils.handleException(
@@ -274,7 +274,7 @@ class PhysicalAddressServiceTest {
                         any(GetAddressRegistroImpreseRequestBodyDto.class)
                 );
 
-        verifyNoInteractions(anprAddressRegistry);
+        verifyNoInteractions(anprService);
     }
 
 
@@ -382,7 +382,7 @@ class PhysicalAddressServiceTest {
                 any(Object[].class)
         )).thenReturn(successAuditEvent);
 
-        when(anprAddressRegistry.getAddressANPR(
+        when(anprService.getAddressANPR(
                 any(GetAddressANPRRequestBodyDto.class)
         )).thenReturn(Mono.just(anprResponse));
 
@@ -431,7 +431,7 @@ class PhysicalAddressServiceTest {
                 List.of(residentialAddress)
         );
 
-        when(anprAddressRegistry.getAddressANPR(
+        when(anprService.getAddressANPR(
                 any(GetAddressANPRRequestBodyDto.class)
         )).thenReturn(Mono.just(response));
 
@@ -460,7 +460,7 @@ class PhysicalAddressServiceTest {
         RuntimeException exception =
                 new RuntimeException("ANPR error");
 
-        when(anprAddressRegistry.getAddressANPR(
+        when(anprService.getAddressANPR(
                 any(GetAddressANPRRequestBodyDto.class)
         )).thenReturn(Mono.error(exception));
 
@@ -552,7 +552,7 @@ class PhysicalAddressServiceTest {
     void retrieveAsyncPhysicalAddressFromAnpr_shouldReturnNotFoundWhenNoResidentialAddress() {
         GetAddressANPROKDto response = new GetAddressANPROKDto();
         response.setResidentialAddresses(List.of());
-        when(anprAddressRegistry.getAddressANPR(any(GetAddressANPRRequestBodyDto.class))).thenReturn(Mono.just(response));
+        when(anprService.getAddressANPR(any(GetAddressANPRRequestBodyDto.class))).thenReturn(Mono.just(response));
 
         StepVerifier.create(physicalAddressService.retrieveAsyncPhysicalAddressFromAnpr(buildAsyncRequest(), CORRELATION_ID))
                 .assertNext(result -> {
@@ -569,7 +569,7 @@ class PhysicalAddressServiceTest {
         PnNationalRegistriesException exception = new PnNationalRegistriesException("not found", 404, "Not Found", null,
                 "{\"codiceErroreAnomalia\":\"EN122\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8),
                 java.nio.charset.StandardCharsets.UTF_8, Object.class);
-        when(anprAddressRegistry.getAddressANPR(any(GetAddressANPRRequestBodyDto.class))).thenReturn(Mono.error(exception));
+        when(anprService.getAddressANPR(any(GetAddressANPRRequestBodyDto.class))).thenReturn(Mono.error(exception));
 
         StepVerifier.create(physicalAddressService.retrieveAsyncPhysicalAddressFromAnpr(buildAsyncRequest(), CORRELATION_ID))
                 .expectErrorMatches(error -> error == exception)
@@ -593,13 +593,13 @@ class PhysicalAddressServiceTest {
     @Test
     void retrieveAsyncPhysicalAddressFromAnpr_shouldSendTaxIdAndDateToAnpr() {
         GetAddressANPROKDto response = new GetAddressANPROKDto();
-        when(anprAddressRegistry.getAddressANPR(any(GetAddressANPRRequestBodyDto.class))).thenReturn(Mono.just(response));
+        when(anprService.getAddressANPR(any(GetAddressANPRRequestBodyDto.class))).thenReturn(Mono.just(response));
 
         StepVerifier.create(physicalAddressService.retrieveAsyncPhysicalAddressFromAnpr(buildAsyncRequest(), CORRELATION_ID))
                 .expectNextCount(1)
                 .verifyComplete();
 
-        verify(anprAddressRegistry).getAddressANPR(argThat(body ->
+        verify(anprService).getAddressANPR(argThat(body ->
                 TAX_ID.equals(body.getFilter().getTaxId())
                         && CORRELATION_ID.equals(body.getFilter().getRequestReason())
                         && body.getFilter().getReferenceRequestDate() != null));
