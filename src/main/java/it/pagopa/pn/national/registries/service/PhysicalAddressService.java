@@ -40,8 +40,8 @@ public class PhysicalAddressService{
 
     public Mono<PhysicalAddressesResponseDto> retrieveSyncPhysicalAddresses(PhysicalAddressesRequestBodyDto request) {
         log.info("Starting retrievePhysicalAddresses - request: {}", request);
-        if (CollectionUtils.isEmpty(request.getAddresses())) {
-            return Mono.error(new PnNationalRegistriesException("addresses required", HttpStatus.BAD_REQUEST.value(),
+        if (CollectionUtils.isEmpty(request.getAddresses()) || request.getAddresses().stream().anyMatch(Objects::isNull)) {
+            return Mono.error(new PnNationalRegistriesException("addresses required and must not contain null elements", HttpStatus.BAD_REQUEST.value(),
                     HttpStatus.BAD_REQUEST.getReasonPhrase(), null, null, Charset.defaultCharset(), AddressErrorDto.class));
         }
 

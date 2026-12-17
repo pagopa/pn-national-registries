@@ -20,7 +20,7 @@ import static org.mockito.Mockito.when;
  * Il client di ANPR è mockato
  */
 @SpringBootTest(classes = PnNationalRegistriesTestApplication.class)
-@TestPropertySource(properties = "pn.national-registries.address-composition-mode=OLD")
+@TestPropertySource(properties = "pn.national-registries.anpr.address-composition-mode=OLD")
 class PhysicalAddressOldModeTestIT extends AbstractNationalRegistriesComponentIT {
 
     /**

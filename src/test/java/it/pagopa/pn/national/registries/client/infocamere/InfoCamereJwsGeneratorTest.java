@@ -1,14 +1,13 @@
 package it.pagopa.pn.national.registries.client.infocamere;
 
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.config.SsmParameterConsumerActivation;
 import it.pagopa.pn.national.registries.model.SSLData;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import software.amazon.awssdk.core.SdkBytes;
 import software.amazon.awssdk.services.kms.KmsClient;
 import software.amazon.awssdk.services.kms.model.SignRequest;
@@ -18,33 +17,37 @@ import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@ContextConfiguration(classes = {InfoCamereJwsGenerator.class, String.class})
-@ExtendWith(SpringExtension.class)
+@ExtendWith(MockitoExtension.class)
 class InfoCamereJwsGeneratorTest {
 
-    @Autowired
-    private InfoCamereJwsGenerator authRest;
-
-    @MockitoBean
+    @Mock
     private KmsClient kmsClient;
 
-    @MockitoBean
+    @Mock
     private SsmParameterConsumerActivation ssmParameterConsumerActivation;
 
     @Test
     void testCreateAuthRest() {
-        InfoCamereJwsGenerator authRest = new InfoCamereJwsGenerator(kmsClient, ssmParameterConsumerActivation, "aud", "clientID", "infoCamereAuthRestSecret");
+        var config = new NationalRegistriesConfig();
+        var infocamere = new NationalRegistriesConfig.Infocamere();
+        infocamere.setBaseUrl("aud");
+        infocamere.setClientId("clientID");
+        infocamere.setCertPath("infoCamereAuthRestSecret");
+        config.setInfocamere(infocamere);
+        InfoCamereJwsGenerator authRest = new InfoCamereJwsGenerator(kmsClient, ssmParameterConsumerActivation, config);
         String scope = "test_scope";
         SSLData sslData = new SSLData();
         sslData.setCert("TestCert");
         sslData.setKeyId("KeyID");
-        when(ssmParameterConsumerActivation.getParameterValue(any(), any())).thenReturn(Optional.of(sslData));
+        when(ssmParameterConsumerActivation.getParameterValue(infocamere.getCertPath(), SSLData.class)).thenReturn(Optional.of(sslData));
         SignResponse signResponse = SignResponse.builder()
                 .signature(SdkBytes.fromByteArray("".getBytes(StandardCharsets.UTF_8)))
                 .build();
-        when(kmsClient.sign((SignRequest) any())).thenReturn(signResponse);
+        when(kmsClient.sign(any(SignRequest.class))).thenReturn(signResponse);
         Assertions.assertDoesNotThrow(() -> authRest.createAuthRest(scope));
+        verify(ssmParameterConsumerActivation).getParameterValue(infocamere.getCertPath(), SSLData.class);
     }
 }

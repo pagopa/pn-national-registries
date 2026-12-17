@@ -75,7 +75,7 @@ public class PollingService {
                     .then(Mono.defer(() -> markRequestAsWorked(request, sourceRegistry, targetRegistry, null, null, false)))
                     .then();
         }
-        NationalRegistriesRequest fallbackRequest = new NationalRegistriesRequest(request, RequestStatusEnum.NOT_WORKED, targetRegistry, null, null, nationalRegistriesConfig.getTtl());
+        NationalRegistriesRequest fallbackRequest = new NationalRegistriesRequest(request, RequestStatusEnum.NOT_WORKED, targetRegistry, null, null, nationalRegistriesConfig.getBatchRequestTtl());
         return nationalRegistriesRequestsRepository
                 .completeWithFallback(request, fallbackRequest)
                 .doOnNext(r -> log.info("Created request for correlationId: {} for registry {}", r.getCorrelationId(), targetRegistry))

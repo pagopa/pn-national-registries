@@ -1,6 +1,5 @@
 package it.pagopa.pn.national.registries.client.agenziaentrate;
 
-import it.pagopa.pn.national.registries.config.adelegal.AdeLegalSecretConfig;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.ADELegalRequestBodyFilterDto;
 import it.pagopa.pn.national.registries.utils.XMLWriter;
 import org.junit.jupiter.api.DisplayName;
@@ -38,9 +37,6 @@ class AdELegalClientTest {
 
     @MockitoBean
     XMLWriter xMLWriter;
-
-    @MockitoBean
-    AdeLegalSecretConfig adeLegalSecretConfig;
 
     @Test
     void checkTaxIdAndVatNumberErrorTest() {

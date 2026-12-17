@@ -73,7 +73,7 @@ class GatewayServiceTest {
     void retrieveDigitalOrPhysicalAddressAsync_shouldPushMessageToInputQueue() {
         AddressRequestBodyDto request = newAddressRequestBodyDto(AddressRequestBodyFilterDto.DomicileTypeEnum.PHYSICAL);
 
-        when(nationalRegistriesConfig.isValCxIdEnabled()).thenReturn(true);
+        when(nationalRegistriesConfig.isEnableCxIdValidation()).thenReturn(true);
         when(sqsService.pushToInputQueue(any(InternalCodeSqsDto.class)))
                 .thenReturn(Mono.empty());
 
@@ -95,7 +95,7 @@ class GatewayServiceTest {
     @Test
     void retrieveDigitalOrPhysicalAddressAsync_shouldThrowWhenCxIdIsRequiredAndNull() {
         AddressRequestBodyDto request = newAddressRequestBodyDto(AddressRequestBodyFilterDto.DomicileTypeEnum.PHYSICAL);
-        when(nationalRegistriesConfig.isValCxIdEnabled()).thenReturn(true);
+        when(nationalRegistriesConfig.isEnableCxIdValidation()).thenReturn(true);
 
         PnNationalRegistriesException exception = assertThrows(
                 PnNationalRegistriesException.class,
@@ -110,7 +110,7 @@ class GatewayServiceTest {
     void retrieveDigitalOrPhysicalAddressAsync_shouldAllowNullCxIdWhenValidationIsDisabled() {
         AddressRequestBodyDto request = newAddressRequestBodyDto(AddressRequestBodyFilterDto.DomicileTypeEnum.DIGITAL);
 
-        when(nationalRegistriesConfig.isValCxIdEnabled()).thenReturn(false);
+        when(nationalRegistriesConfig.isEnableCxIdValidation()).thenReturn(false);
         when(sqsService.pushToInputQueue(any(InternalCodeSqsDto.class)))
                 .thenReturn(Mono.empty());
 
@@ -763,7 +763,7 @@ class GatewayServiceTest {
     void retrieveDigitalOrPhysicalAddressAsync_shouldAcceptNonNullCxIdWhenValidationIsDisabled() {
         AddressRequestBodyDto request = newAddressRequestBodyDto(AddressRequestBodyFilterDto.DomicileTypeEnum.DIGITAL);
 
-        when(nationalRegistriesConfig.isValCxIdEnabled()).thenReturn(false);
+        when(nationalRegistriesConfig.isEnableCxIdValidation()).thenReturn(false);
         when(sqsService.pushToInputQueue(any(InternalCodeSqsDto.class)))
                 .thenReturn(Mono.empty());
 
@@ -778,7 +778,7 @@ class GatewayServiceTest {
     @Test
     void retrieveDigitalOrPhysicalAddressAsync_missingClientId_shouldNotQueueOrPersistAnything() {
         AddressRequestBodyDto request = newAddressRequestBodyDto(AddressRequestBodyFilterDto.DomicileTypeEnum.DIGITAL);
-        when(nationalRegistriesConfig.isValCxIdEnabled()).thenReturn(true);
+        when(nationalRegistriesConfig.isEnableCxIdValidation()).thenReturn(true);
 
         StepVerifier.create(Mono.defer(() -> gatewayService.retrieveDigitalOrPhysicalAddressAsync("PF", null, request)))
                 .expectError(PnNationalRegistriesException.class)
