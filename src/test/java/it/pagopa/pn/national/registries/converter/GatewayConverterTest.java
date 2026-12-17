@@ -917,7 +917,8 @@ class GatewayConverterTest {
                             payload,
                             GatewayDownstreamService.INAD,
                             GatewayDownstreamService.INIPEC,
-                            status);
+                            status,
+                            3600);
 
             assertEquals(GatewayDownstreamService.INAD, result.getRegistry());
             assertEquals(GatewayDownstreamService.INIPEC, result.getNextRegistry());
@@ -945,7 +946,8 @@ class GatewayConverterTest {
                             payload,
                             GatewayDownstreamService.INAD,
                             GatewayDownstreamService.INIPEC,
-                            status);
+                            status,
+                            3600);
 
             assertNull(result.getReferenceRequestDate());
             assertEquals(C_ID, result.getCorrelationId());

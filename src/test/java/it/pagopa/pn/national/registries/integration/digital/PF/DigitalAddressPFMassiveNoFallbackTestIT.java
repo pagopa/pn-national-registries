@@ -45,15 +45,15 @@ import static org.mockito.Mockito.*;
 @TestPropertySource(properties = {
         "pn.national-registries.enable-pf-pec-fallback-flow=false",
         "pn.national-registries.enable-inad-massive-api=true",
-        "pn.national-registries.inad.max-batch-request-size=9",
-        "pn.national-registries.inad.batch-request-max-retry=2",
+        "pn.national-registries.inad.max-batch-size=9",
+        "pn.national-registries.inad.request-max-retry=2",
         "pn.national-registries.inad.request-retry-after=0",
         "pn.national-registries.query-limit=2",
-        "pn.national-registries.inad.oldest-request-max-waiting-seconds=60",
+        "pn.national-registries.inad.request-oldest-max-waiting-seconds=60",
         "pn.national-registries.inad.polling-first-attempt-delay-seconds-per-cf=0",
         "pn.national-registries.inad.polling-first-attempt-fixed-delay-seconds=0",
-        "pn.national-registries.inad.batch-polling-max-retry=5",
-        "pn.national-registries.inad.batch-polling-in-progress-max-retry=10",
+        "pn.national-registries.inad.polling-error-max-retry=5",
+        "pn.national-registries.inad.polling-in-progress-max-retry=10",
         "pn.national-registries.inad.polling-error-retry-after=1",
         "pn.national-registries.inad.polling-in-progress-retry-after=1"
 })

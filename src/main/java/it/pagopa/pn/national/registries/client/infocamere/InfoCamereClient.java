@@ -4,8 +4,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import it.pagopa.pn.commons.exceptions.PnInternalException;
 import it.pagopa.pn.commons.log.PnLogger;
-import it.pagopa.pn.commons.pnclients.CommonBaseClient;
 import it.pagopa.pn.national.registries.cache.AccessTokenExpiringMap;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.constant.InipecScopeEnum;
 import it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesException;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.ApiClient;
@@ -19,8 +19,8 @@ import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.TaxIdFil
 import it.pagopa.pn.national.registries.model.infocamere.InfocamereResponseKO;
 import it.pagopa.pn.national.registries.model.inipec.IniPecBatchRequest;
 import it.pagopa.pn.national.registries.utils.MaskTaxIdInPathUtils;
+import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.NotNull;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
@@ -29,7 +29,6 @@ import reactor.core.publisher.Mono;
 import reactor.util.retry.Retry;
 
 import java.nio.charset.Charset;
-import java.util.Optional;
 import java.util.function.Consumer;
 
 import static it.pagopa.pn.national.registries.constant.ProcessStatus.*;
@@ -37,9 +36,9 @@ import static it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesEx
 
 @Component
 @lombok.CustomLog
+@RequiredArgsConstructor
 public class InfoCamereClient {
     private final AccessTokenExpiringMap accessTokenExpiringMap;
-    private final String clientId;
     private final ObjectMapper mapper;
     private static final String TRAKING_ID = "X-Tracking-trackingId";
 
@@ -47,24 +46,7 @@ public class InfoCamereClient {
     private final LegalRepresentativeApi legalRepresentativeApi;
     private final PecApi pecApi;
     private final SedeApi sedeApi;
-
-    protected InfoCamereClient(@Value("${pn.national.registries.infocamere.client-id}") String clientId,
-                               AccessTokenExpiringMap accessTokenExpiringMap,
-                               ObjectMapper mapper,
-                               LegalRepresentationApi legalRepresentationApi,
-                               LegalRepresentativeApi legalRepresentativeApi,
-                               PecApi pecApi,
-                               SedeApi sedeApi
-    ) {
-        this.clientId = clientId;
-        this.accessTokenExpiringMap = accessTokenExpiringMap;
-        this.mapper = mapper;
-
-        this.legalRepresentationApi = legalRepresentationApi;
-        this.legalRepresentativeApi = legalRepresentativeApi;
-        this.pecApi = pecApi;
-        this.sedeApi = sedeApi;
-    }
+    private final NationalRegistriesConfig nationalRegistriesConfig;
 
     private void logJwt(String token) {
         log.debug("Using jwt = {}", token);
@@ -86,7 +68,7 @@ public class InfoCamereClient {
 
         var apiClient = pecApi.getApiClient();
         apiClient.setBearerToken(token);
-        return pecApi.callRichiestaElencoPecWithHttpInfo(InipecScopeEnum.PEC.value(), body, clientId)
+        return pecApi.callRichiestaElencoPecWithHttpInfo(InipecScopeEnum.PEC.value(), body, nationalRegistriesConfig.getInfocamere().getClientId())
                 .doOnNext(responseEntity -> {
                     String trackingId = responseEntity.getHeaders().getFirst(TRAKING_ID);
                     log.info("callRichiestaElencoPec - responded with tracking ID: {}", trackingId);
@@ -110,7 +92,7 @@ public class InfoCamereClient {
 
         ApiClient apiClient = pecApi.getApiClient();
         apiClient.setBearerToken(token);
-        return pecApi.callGetElencoPecWithHttpInfo(correlationId, InipecScopeEnum.PEC.value(), clientId)
+        return pecApi.callGetElencoPecWithHttpInfo(correlationId, InipecScopeEnum.PEC.value(), nationalRegistriesConfig.getInfocamere().getClientId())
                 .doOnNext(responseEntity -> {
                     String trackingId = responseEntity.getHeaders().getFirst(TRAKING_ID);
                     log.info("callGetElencoPec - responded with tracking ID: {}", trackingId);
@@ -134,7 +116,7 @@ public class InfoCamereClient {
 
         ApiClient apiClient = sedeApi.getApiClient();
         apiClient.setBearerToken(token);
-        return sedeApi.getAddressByTaxIdWithHttpInfo(taxId, InipecScopeEnum.SEDE.value(), clientId)
+        return sedeApi.getAddressByTaxIdWithHttpInfo(taxId, InipecScopeEnum.SEDE.value(), nationalRegistriesConfig.getInfocamere().getClientId())
                 .doOnNext(responseEntity -> {
                     String trackingId = responseEntity.getHeaders().getFirst(TRAKING_ID);
                     log.info("callGetLegalAddress - responded with tracking ID: {}", trackingId);
@@ -158,7 +140,7 @@ public class InfoCamereClient {
 
         ApiClient apiClient = legalRepresentativeApi.getApiClient();
         apiClient.setBearerToken(token);
-        return legalRepresentativeApi.getLegalRepresentativeListByTaxIdWithHttpInfo(taxId, InipecScopeEnum.LEGALE_RAPPRESENTANTE.value(), clientId)
+        return legalRepresentativeApi.getLegalRepresentativeListByTaxIdWithHttpInfo(taxId, InipecScopeEnum.LEGALE_RAPPRESENTANTE.value(), nationalRegistriesConfig.getInfocamere().getClientId())
                 .doOnNext(responseEntity -> {
                     String trackingId = responseEntity.getHeaders().getFirst(TRAKING_ID);
                     log.info("callGetLegalInstitutions - responded with tracking ID: {}", trackingId);
@@ -181,7 +163,7 @@ public class InfoCamereClient {
         this.logJwt(token);
 
         legalRepresentationApi.getApiClient().setBearerToken(token);
-        return legalRepresentationApi.checkTaxIdForLegalRepresentationWithHttpInfo(filterDto.getTaxId(), filterDto.getVatNumber(), InipecScopeEnum.LEGALE_RAPPRESENTANTE.value(), clientId)
+        return legalRepresentationApi.checkTaxIdForLegalRepresentationWithHttpInfo(filterDto.getTaxId(), filterDto.getVatNumber(), InipecScopeEnum.LEGALE_RAPPRESENTANTE.value(), nationalRegistriesConfig.getInfocamere().getClientId())
                 .doOnNext(responseEntity -> {
                     String trackingId = responseEntity.getHeaders().getFirst(TRAKING_ID);
                     log.info("callCheckTaxId - responded with tracking ID: {}", trackingId);
@@ -196,19 +178,15 @@ public class InfoCamereClient {
 
     private @NotNull Consumer<Throwable> handleErrorCall() {
         return throwable -> {
-            String maskedErrorMessage = Optional.ofNullable(throwable.getMessage())
-                    .map(MaskTaxIdInPathUtils::maskTaxIdInPath)
-                    .orElse("Unknown error");
             if (!shouldRetry(throwable) && throwable instanceof WebClientResponseException e) {
                 log.info(TRAKING_ID + ": {}", e.getHeaders().getFirst(TRAKING_ID));
-                String exceptionMessage = MaskTaxIdInPathUtils.maskTaxIdInPath(CommonBaseClient.elabExceptionMessage(e));
-                log.logInvokationResultDownstreamFailed(PnLogger.EXTERNAL_SERVICES.INFO_CAMERE, exceptionMessage, throwable);
-                throw new PnNationalRegistriesException(maskedErrorMessage, e.getStatusCode().value(),
+                log.logInvokationResultDownstreamFailed(PnLogger.EXTERNAL_SERVICES.INFO_CAMERE, e.getMessage(), throwable, MaskTaxIdInPathUtils.maskTaxIdInPath());
+                throw new PnNationalRegistriesException(e.getMessage(), e.getStatusCode().value(),
                         e.getStatusText(), e.getHeaders(), e.getResponseBodyAsByteArray(),
                         Charset.defaultCharset(), InfocamereResponseKO.class);
             } else {
                 log.debug("Unhandled exception during call to InfoCamere", throwable);
-                log.logInvokationResultDownstreamFailed(PnLogger.EXTERNAL_SERVICES.INFO_CAMERE, maskedErrorMessage, throwable);
+                log.logInvokationResultDownstreamFailed(PnLogger.EXTERNAL_SERVICES.INFO_CAMERE, throwable.getMessage(), throwable, MaskTaxIdInPathUtils.maskTaxIdInPath());
             }
         };
     }

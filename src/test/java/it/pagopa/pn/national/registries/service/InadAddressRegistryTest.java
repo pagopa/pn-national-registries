@@ -141,7 +141,7 @@ class InadAddressRegistryTest {
         when(config.isEnablePfPecFallbackFlow()).thenReturn(true);
         stubPersistence();
 
-        when(config.getTtl()).thenReturn(3600);
+        when(config.getBatchRequestTtl()).thenReturn(3600);
         long before = Instant.now().getEpochSecond();
 
         StepVerifier.create(registry.submit(payload, nextRegistry))
@@ -183,7 +183,7 @@ class InadAddressRegistryTest {
             when(gatewayUtils.convertGatewayResponseToString(any())).thenReturn(RESULT_PAYLOAD);
         }
         stubPersistence();
-        when(config.getTtl()).thenReturn(3600);
+        when(config.getBatchRequestTtl()).thenReturn(3600);
         long before = Instant.now().getEpochSecond();
 
         StepVerifier.create(registry.retrieveDigitalAddressFromInadSync(payload, nextRegistry))
@@ -216,7 +216,7 @@ class InadAddressRegistryTest {
             when(gatewayUtils.convertGatewayResponseToString(any())).thenReturn(RESULT_PAYLOAD);
         }
         stubPersistence();
-        when(config.getTtl()).thenReturn(3600);
+        when(config.getBatchRequestTtl()).thenReturn(3600);
         long before = Instant.now().getEpochSecond();
 
         StepVerifier.create(registry.retrieveDigitalAddressFromInadSync(payload, nextRegistry))

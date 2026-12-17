@@ -19,10 +19,11 @@ import org.springframework.util.StringUtils;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
+import static it.pagopa.pn.national.registries.constant.RequestStatusEnum.ERROR;
+import static it.pagopa.pn.national.registries.constant.RequestStatusEnum.WORKED;
 import static it.pagopa.pn.national.registries.utils.GatewayUtils.formatInstant;
 
 @Slf4j
@@ -357,14 +358,17 @@ public class GatewayConverter {
     public static NationalRegistriesRequest constructNationalRegistriesRequest(PnAddressGatewayEvent.Payload payload,
                                                                                GatewayDownstreamService currentRegistry,
                                                                                GatewayDownstreamService nextRegistry,
-                                                                               RequestStatusEnum status) {
+                                                                               RequestStatusEnum status,
+                                                                               Integer ttlSeconds) {
         NationalRegistriesRequest request = new NationalRegistriesRequest();
 
         Instant now = Instant.now();
         request.setCreatedAt(now);
         request.setAttemptAfter(formatInstant(now));
         request.setCorrelationId(payload.getCorrelationId());
-        request.setReferenceRequestDate(Objects.nonNull(payload.getReferenceRequestDate()) ? payload.getReferenceRequestDate().toInstant().toString() : null);
+        if (payload.getReferenceRequestDate() != null) {
+            request.setReferenceRequestDate(payload.getReferenceRequestDate().toInstant().toString());
+        }
         request.setDomicileType(payload.getDomicileType());
         request.setTaxId(payload.getTaxId());
         request.setRecipientType(payload.getRecipientType());
@@ -373,6 +377,9 @@ public class GatewayConverter {
         request.setNextRegistry(nextRegistry);
         request.setStatus(status);
         request.setRegistryStatus(String.join("#", currentRegistry.name(), status.name()));
+        if(WORKED.equals(status) || ERROR.equals(status)){
+            request.setTtl(Instant.now().plusSeconds(ttlSeconds).getEpochSecond());
+        }
 
         return request;
     }

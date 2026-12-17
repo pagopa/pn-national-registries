@@ -20,7 +20,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import reactor.core.publisher.Mono;
 
-import java.time.Instant;
 import java.util.Objects;
 
 import static it.pagopa.pn.national.registries.converter.GatewayConverter.constructNationalRegistriesRequest;
@@ -50,7 +49,7 @@ public class InadAddressRegistry implements AddressRegistry {
     @Override
     public Mono<Void> submit(PnAddressGatewayEvent.Payload payload, GatewayDownstreamService nextRegistry) {
         if (nationalRegistriesConfig.isEnableInadMassiveApi()) {
-            NationalRegistriesRequest entity = constructNationalRegistriesRequest(payload, registry(), nextRegistry, RequestStatusEnum.NOT_WORKED);
+            NationalRegistriesRequest entity = constructNationalRegistriesRequest(payload, registry(), nextRegistry, RequestStatusEnum.NOT_WORKED, nationalRegistriesConfig.getBatchRequestTtl());
             return requestsRepository.putRequest(entity).then();
         }
         return retrieveDigitalAddressFromInadSync(payload, nextRegistry);
@@ -59,7 +58,7 @@ public class InadAddressRegistry implements AddressRegistry {
     public Mono<Void> retrieveDigitalAddressFromInadSync(PnAddressGatewayEvent.Payload payload, GatewayDownstreamService nextRegistry) {
         String correlationId = payload.getCorrelationId();
         RecipientType recipientType = RecipientType.fromString(payload.getRecipientType());
-        NationalRegistriesRequest entity = constructNationalRegistriesRequest(payload, registry(), nextRegistry, RequestStatusEnum.WORKED);
+        NationalRegistriesRequest entity = constructNationalRegistriesRequest(payload, registry(), nextRegistry, RequestStatusEnum.WORKED, nationalRegistriesConfig.getBatchRequestTtl());
         return inadClient.callEService(payload.getTaxId(), correlationId)
                 .doOnNext(responseRequestDigitalAddress -> entity.setOriginalResponse(gatewayUtils.convertToString(responseRequestDigitalAddress)))
                 .map(responseRequestDigitalAddressDto -> InadConverter.mapToResponseOk(responseRequestDigitalAddressDto, recipientType, payload.getTaxId(), nationalRegistriesConfig.isEnablePfPecFallbackFlow(), correlationId))
@@ -88,12 +87,7 @@ public class InadAddressRegistry implements AddressRegistry {
                                 new GatewayResponse(codeSqsDto, payload.getPnNationalRegistriesCxId())));
                     }
                 })
-                .then(Mono.defer(() -> {
-                    entity.setTtl(Instant.now()
-                            .plusSeconds(nationalRegistriesConfig.getTtl())
-                            .getEpochSecond());
-                    return requestsRepository.putRequest(entity);
-                }))
+                .flatMap(unused -> requestsRepository.putRequest(entity))
                 .then();
     }
 }

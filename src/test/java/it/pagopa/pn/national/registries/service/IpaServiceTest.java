@@ -1,7 +1,7 @@
 package it.pagopa.pn.national.registries.service;
 
 import it.pagopa.pn.national.registries.client.ipa.IpaClient;
-import it.pagopa.pn.national.registries.config.ipa.IpaSecretConfig;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.converter.IpaConverter;
 import it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesException;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.ipa.v1.dto.*;
@@ -35,8 +35,6 @@ class IpaServiceTest {
     @Mock
     private IpaConverter ipaConverter;
 
-    @Mock
-    IpaSecretConfig ipaSecretConfig;
 
     @Mock
     PnNationalRegistriesSecretService pnNationalRegistriesSecretService;
@@ -216,9 +214,12 @@ class IpaServiceTest {
     private IpaService buildService() {
         IpaSecret ipaSecret = new IpaSecret();
         ipaSecret.setAuthId(AUTH_ID);
-        when(ipaSecretConfig.getIpaSecret()).thenReturn("ipaSecret");
+        var config = new NationalRegistriesConfig();
+        var ipa = new NationalRegistriesConfig.Ipa();
+        ipa.setSecret("ipaSecret");
+        config.setIpa(ipa);
         when(pnNationalRegistriesSecretService.getIpaSecret("ipaSecret")).thenReturn(ipaSecret);
-        return new IpaService(ipaConverter, ipaClient, pnNationalRegistriesSecretService, ipaSecretConfig);
+        return new IpaService(ipaConverter, ipaClient, pnNationalRegistriesSecretService, config);
     }
 
     private IPARequestBodyDto request(String taxId) {

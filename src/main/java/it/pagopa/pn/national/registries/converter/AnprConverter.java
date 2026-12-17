@@ -91,7 +91,7 @@ public class AnprConverter {
     private AnprAddressStrategy getAnprAddressStrategy() {
         AnprAddressStrategy strategy;
         try {
-            strategy = strategies.get(configs.getAddressCompositionMode());
+            strategy = strategies.get(configs.getAnpr().getAddressCompositionMode());
             if (Objects.isNull(strategy)) {
                 log.error("Mode not recognised, defaulting to {}", AddressModeEnum.OLD.name());
                 strategy = strategies.get(AddressModeEnum.OLD.name());
