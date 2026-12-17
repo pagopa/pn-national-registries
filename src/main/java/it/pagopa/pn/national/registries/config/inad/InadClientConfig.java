@@ -11,27 +11,25 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.reactive.function.client.ExchangeFilterFunction;
-import org.springframework.web.reactive.function.client.WebClient;
 
 @Configuration
 @RequiredArgsConstructor
 @Slf4j
 public class InadClientConfig extends CommonBaseClient {
-    private final WebClient.Builder builder;
     private final CustomRetryConfig customRetryConfig;
     private final NationalRegistriesConfig nationalRegistriesConfig;
 
     @Bean
     ApiEstrazioniPuntualiApi apiEstrazioniPuntualiApi() {
-        var apiClient = new ApiClient(initWebClient(this.builder, "INAD"));
-        apiClient.setBasePath(nationalRegistriesConfig.getInadBaseURL());
+        var apiClient = new ApiClient(initWebClient(ApiClient.buildWebClientBuilder(), "INAD"));
+        apiClient.setBasePath(nationalRegistriesConfig.getInad().getBaseUrl());
         return new ApiEstrazioniPuntualiApi(apiClient);
     }
 
     @Bean
     ApiEstrazioniMultipleApi apiEstrazioniMultipleApi() {
-        var apiClient = new ApiClient(initWebClient(this.builder, "INAD"));
-        apiClient.setBasePath(nationalRegistriesConfig.getInadBaseURL());
+        var apiClient = new ApiClient(initWebClient(ApiClient.buildWebClientBuilder(), "INAD"));
+        apiClient.setBasePath(nationalRegistriesConfig.getInad().getBaseUrl());
         return new ApiEstrazioniMultipleApi(apiClient);
     }
 

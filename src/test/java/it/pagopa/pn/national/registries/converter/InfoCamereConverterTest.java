@@ -57,7 +57,7 @@ class InfoCamereConverterTest {
         inipec.setPollingFirstAttemptDelaySecondsPerCf(0.085);
         inipec.setPollingFirstAttemptFixedDelaySeconds(300);
         inipec.setBatchRequestPkSeparator("~");
-        when(nationalRegistriesConfig.getTtl()).thenReturn(0);
+        when(nationalRegistriesConfig.getBatchRequestTtl()).thenReturn(0);
 
         when(nationalRegistriesConfig.getInipec()).thenReturn(inipec);
 

@@ -26,6 +26,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import reactor.core.publisher.Mono;
 import software.amazon.awssdk.services.sqs.model.Message;
 
@@ -46,6 +47,7 @@ import static org.mockito.Mockito.*;
  * Il client di ANPR e Registro Imprese è mockato
  */
 @SpringBootTest(classes = PnNationalRegistriesTestApplication.class)
+@TestPropertySource(properties = "pn.national-registries.anpr.address-max-length=44")
 public class PhysicalAddressTestIT extends AbstractNationalRegistriesComponentIT {
 
     /**

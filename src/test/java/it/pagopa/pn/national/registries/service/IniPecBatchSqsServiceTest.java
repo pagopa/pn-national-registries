@@ -40,7 +40,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @TestPropertySource(properties = {
-        "pn.national-registries.inipec.batch.sqs.recovery.delay=30000",
+        "pn.national-registries.inipec.sqs-recovery-delay=30000",
         "pn.national-registries.inipec.batch-request-pk-separator=~"
 })
 @ContextConfiguration(classes = IniPecBatchSqsService.class)
@@ -263,7 +263,7 @@ class IniPecBatchSqsServiceTest {
         CodeSqsDto outputKoPayload = mock(CodeSqsDto.class);
         CodeSqsDto outputOkPayload = mock(CodeSqsDto.class);
 
-        when(nationalRegistriesConfig.getTtl()).thenReturn(123);
+        when(nationalRegistriesConfig.getBatchRequestTtl()).thenReturn(123);
 
         when(batchRequestRepository.setNewReservationIdToBatchRequest(same(reservationKo)))
                 .thenReturn(Mono.error(

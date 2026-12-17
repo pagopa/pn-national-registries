@@ -4,7 +4,7 @@ import it.pagopa.pn.commons.exceptions.PnInternalException;
 import it.pagopa.pn.commons.log.PnLogger;
 import it.pagopa.pn.national.registries.cache.AccessTokenCacheEntry;
 import it.pagopa.pn.national.registries.cache.AccessTokenExpiringMap;
-import it.pagopa.pn.national.registries.config.adecheckcf.CheckCfSecretConfig;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesException;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.ade.v1.api.VerificheApi;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.ade.v1.dto.Richiesta;
@@ -29,23 +29,23 @@ public class CheckCfClient {
 
     private final AccessTokenExpiringMap accessTokenExpiringMap;
     private final VerificheApi verificheApi;
-    private final CheckCfSecretConfig checkCfSecretConfig;
+    private final NationalRegistriesConfig nationalRegistriesConfig;
 
 
     private final PnNationalRegistriesSecretService pnNationalRegistriesSecretService;
 
     protected CheckCfClient(AccessTokenExpiringMap accessTokenExpiringMap,
                             VerificheApi verificheApi,
-                            CheckCfSecretConfig checkCfSecretConfig,
+                            NationalRegistriesConfig nationalRegistriesConfig,
                             PnNationalRegistriesSecretService pnNationalRegistriesSecretService) {
         this.accessTokenExpiringMap = accessTokenExpiringMap;
-        this.checkCfSecretConfig = checkCfSecretConfig;
+        this.nationalRegistriesConfig = nationalRegistriesConfig;
         this.verificheApi = verificheApi;
         this.pnNationalRegistriesSecretService = pnNationalRegistriesSecretService;
     }
 
     public Mono<VerificaCodiceFiscale> callEService(Richiesta richiesta) {
-        PdndSecretValue pdndSecretValue = pnNationalRegistriesSecretService.getPdndSecretValue(checkCfSecretConfig.getPdndSecret());
+        PdndSecretValue pdndSecretValue = pnNationalRegistriesSecretService.getPdndSecretValue(nationalRegistriesConfig.getAde().getCheckCfPdndClientSecret());
         return accessTokenExpiringMap.getPDNDToken(pdndSecretValue.getJwtConfig().getPurposeId(), pdndSecretValue, false)
                 .flatMap(tokenEntry -> callVerifica(richiesta, tokenEntry))
                 .retryWhen(Retry.max(1).filter(this::shouldRetry)

@@ -2,7 +2,6 @@ package it.pagopa.pn.national.registries.utils;
 
 import it.pagopa.pn.commons.exceptions.PnInternalException;
 import it.pagopa.pn.national.registries.config.SsmParameterConsumerActivation;
-import it.pagopa.pn.national.registries.config.adelegal.AdeLegalSecretConfig;
 import it.pagopa.pn.national.registries.model.SSLData;
 import it.pagopa.pn.national.registries.service.PnNationalRegistriesSecretService;
 import org.springframework.stereotype.Component;
@@ -25,13 +24,10 @@ import static it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesEx
 
 @Component
 public class X509CertificateUtils {
-    private final AdeLegalSecretConfig adeLegalSecretConfig;
-
     private final SsmParameterConsumerActivation ssmParameterConsumerActivation;
     private final PnNationalRegistriesSecretService pnNationalRegistriesSecretService;
 
-    public X509CertificateUtils(AdeLegalSecretConfig adeLegalSecretConfig, SsmParameterConsumerActivation ssmParameterConsumerActivation, PnNationalRegistriesSecretService pnNationalRegistriesSecretService) {
-        this.adeLegalSecretConfig = adeLegalSecretConfig;
+    public X509CertificateUtils(SsmParameterConsumerActivation ssmParameterConsumerActivation, PnNationalRegistriesSecretService pnNationalRegistriesSecretService) {
         this.ssmParameterConsumerActivation = ssmParameterConsumerActivation;
         this.pnNationalRegistriesSecretService = pnNationalRegistriesSecretService;
     }

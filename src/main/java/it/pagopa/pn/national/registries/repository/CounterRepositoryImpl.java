@@ -1,7 +1,7 @@
 package it.pagopa.pn.national.registries.repository;
 
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.entity.CounterModel;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbAsyncTable;
@@ -15,17 +15,14 @@ public class CounterRepositoryImpl implements CounterRepository {
 
     private final DynamoDbAsyncTable<CounterModel> table;
 
-    private final String tableName;
-
     public CounterRepositoryImpl(DynamoDbEnhancedAsyncClient dynamoDbEnhancedAsyncClient,
-                                 @Value("${pn.national.registries.anpr.table}") String tableName) {
-        this.tableName = tableName;
-        this.table = dynamoDbEnhancedAsyncClient.table(tableName, TableSchema.fromClass(CounterModel.class));
+                                 NationalRegistriesConfig nationalRegistriesConfig) {
+        this.table = dynamoDbEnhancedAsyncClient.table(nationalRegistriesConfig.getDao().getCounterTableName(), TableSchema.fromClass(CounterModel.class));
     }
 
     @Override
     public Mono<CounterModel> getCounter(String eService) {
-        log.logUpdateDynamoDBEntity(tableName, eService);
+        log.logUpdateDynamoDBEntity(table.tableName(), eService);
         return Mono.fromFuture(table.updateItem(createUpdateItemEnhancedRequest(eService)))
                 .map(counterModel -> counterModel);
     }
