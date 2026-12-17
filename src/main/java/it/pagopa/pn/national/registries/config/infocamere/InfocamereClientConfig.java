@@ -3,6 +3,7 @@ package it.pagopa.pn.national.registries.config.infocamere;
 import io.netty.handler.timeout.TimeoutException;
 import it.pagopa.pn.commons.pnclients.CommonBaseClient;
 import it.pagopa.pn.national.registries.config.CustomRetryConfig;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.ApiClient;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.api.AuthenticationApi;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.api.LegalRepresentationApi;
@@ -10,7 +11,6 @@ import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1
 import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.api.SedeApi;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.reactive.function.client.ExchangeFilterFunction;
@@ -29,32 +29,34 @@ public class InfocamereClientConfig extends CommonBaseClient {
 
     private final CustomRetryConfig customRetryConfig;
 
+    private final NationalRegistriesConfig nationalRegistriesConfig;
+
     @Bean
-    AuthenticationApi authenticationApi(@Value("${pn.national.registries.infocamere.base-path}") String basePath) {
+    AuthenticationApi authenticationApi() {
         var apiClient = new ApiClient(initWebClient(ApiClient.buildWebClientBuilder(), "INFOCAMERE-AUTH"));
-        apiClient.setBasePath(basePath);
+        apiClient.setBasePath(nationalRegistriesConfig.getInfocamere().getBaseUrl());
         return new AuthenticationApi(apiClient);
     }
 
 
     @Bean
-    LegalRepresentationApi legalRepresentationApi(@Value("${pn.national.registries.infocamere.base-path}") String basePath) {
+    LegalRepresentationApi legalRepresentationApi() {
         var apiClient = new ApiClient(initWebClient(ApiClient.buildWebClientBuilder(), "INFOCAMERE-LEGALE_RAPPRESENTANTE"));
-        apiClient.setBasePath(basePath);
+        apiClient.setBasePath(nationalRegistriesConfig.getInfocamere().getBaseUrl());
         return new LegalRepresentationApi(apiClient);
     }
 
     @Bean
-    SedeApi sedeApi(@Value("${pn.national.registries.infocamere.base-path}") String basePath) {
+    SedeApi sedeApi() {
         var apiClient = new ApiClient(initWebClient(ApiClient.buildWebClientBuilder(), "INFOCAMERE-SEDE"));
-        apiClient.setBasePath(basePath);
+        apiClient.setBasePath(nationalRegistriesConfig.getInfocamere().getBaseUrl());
         return new SedeApi(apiClient);
     }
 
     @Bean
-    LegalRepresentativeApi legalRepresentativeApi(@Value("${pn.national.registries.infocamere.base-path}") String basePath) {
+    LegalRepresentativeApi legalRepresentativeApi() {
         var apiClient = new ApiClient(initWebClient(ApiClient.buildWebClientBuilder(), "INFOCAMERE-LISTA_LEGALE_RAPPRESENTANTE"));
-        apiClient.setBasePath(basePath);
+        apiClient.setBasePath(nationalRegistriesConfig.getInfocamere().getBaseUrl());
         return new LegalRepresentativeApi(apiClient);
     }
 

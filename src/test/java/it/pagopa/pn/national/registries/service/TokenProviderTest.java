@@ -1,5 +1,6 @@
 package it.pagopa.pn.national.registries.service;
 
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.client.infocamere.InfoCamereTokenClient;
 import it.pagopa.pn.national.registries.client.pdnd.PdndClient;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.pdnd.v1.dto.ClientCredentialsResponse;
@@ -40,6 +41,15 @@ class TokenProviderTest {
     @Mock
     InfoCamereTokenClient infoCamereTokenClient;
 
+    private TokenProvider tokenProvider(String clientAssertionType, String grantType) {
+        var config = new NationalRegistriesConfig();
+        var pdnd = new NationalRegistriesConfig.Pdnd();
+        pdnd.setClientAssertionType(clientAssertionType);
+        pdnd.setGrantType(grantType);
+        config.setPdnd(pdnd);
+        return new TokenProvider(assertionGenerator, pdndClient, infoCamereTokenClient, config);
+    }
+
     @Test
     @DisplayName("Should throw an exception when the client id and secret are invalid")
     void getTokenWhenClientIdAndSecretAreInvalidThenThrowException() {
@@ -50,8 +60,7 @@ class TokenProviderTest {
         when(pdndClient.createToken(anyString(), anyString(), anyString(), anyString()))
                 .thenReturn(Mono.empty());
 
-        TokenProvider tokenProvider = new TokenProvider(assertionGenerator, pdndClient, infoCamereTokenClient,
-                "clientAssertionType", "grantType");
+        TokenProvider tokenProvider = tokenProvider("clientAssertionType", "grantType");
         Mono<ClientCredentialsResponse> token = tokenProvider.getTokenPdnd(pdndSecretValue);
 
         StepVerifier.create(token).verifyComplete();
@@ -73,8 +82,7 @@ class TokenProviderTest {
         when(pdndClient.createToken(anyString(), anyString(), anyString(), anyString()))
                 .thenReturn(Mono.just(clientCredentialsResponse));
 
-        TokenProvider tokenProvider = new TokenProvider(assertionGenerator, pdndClient, infoCamereTokenClient,
-                "clientAssertionType", "grantType");
+        TokenProvider tokenProvider = tokenProvider("clientAssertionType", "grantType");
 
         Mono<ClientCredentialsResponse> tokenMono = tokenProvider.getTokenPdnd(pdndSecretValue);
 
@@ -90,8 +98,7 @@ class TokenProviderTest {
 
     @Test
     void getToken() {
-        TokenProvider tokenProvider = new TokenProvider(assertionGenerator, pdndClient, infoCamereTokenClient,
-                "client_credentials", "basePath");
+        TokenProvider tokenProvider = tokenProvider("client_credentials", "basePath");
         ClientCredentialsResponse clientCredentialsResponse = new ClientCredentialsResponse();
         clientCredentialsResponse.setAccessToken("token");
         when(assertionGenerator.generateClientAssertion(any())).thenReturn("clientAssertion");
@@ -102,8 +109,7 @@ class TokenProviderTest {
 
     @Test
     void getTokenSecretEmpty() {
-        TokenProvider tokenProvider = new TokenProvider(assertionGenerator, pdndClient, infoCamereTokenClient,
-                "test", "client_credentials");
+        TokenProvider tokenProvider = tokenProvider("test", "client_credentials");
         ClientCredentialsResponse clientCredentialsResponse = new ClientCredentialsResponse();
         clientCredentialsResponse.setTokenType(TokenType.BEARER);
         when(pdndClient.createToken(null, "test", "client_credentials", null))
@@ -114,16 +120,14 @@ class TokenProviderTest {
 
     @Test
     void getTokenInfoCamere(){
-        TokenProvider tokenProvider = new TokenProvider(assertionGenerator, pdndClient, infoCamereTokenClient,
-                "test", "client_credentials");
+        TokenProvider tokenProvider = tokenProvider("test", "client_credentials");
         when(infoCamereTokenClient.getToken(anyString())).thenReturn(Mono.just("scope"));
         StepVerifier.create(tokenProvider.getTokenInfoCamere("scope")).expectNext("scope").verifyComplete();
     }
 
     @Test
     void getTokenPdndShouldPropagateAssertionGenerationError() {
-        TokenProvider tokenProvider = new TokenProvider(assertionGenerator, pdndClient, infoCamereTokenClient,
-                "clientAssertionType", "grantType");
+        TokenProvider tokenProvider = tokenProvider("clientAssertionType", "grantType");
         PdndSecretValue pdndSecretValue = new PdndSecretValue();
         RuntimeException error = new RuntimeException("assertion error");
         when(assertionGenerator.generateClientAssertion(pdndSecretValue)).thenThrow(error);
@@ -136,8 +140,7 @@ class TokenProviderTest {
 
     @Test
     void getTokenPdndShouldPropagatePdndClientError() {
-        TokenProvider tokenProvider = new TokenProvider(assertionGenerator, pdndClient, infoCamereTokenClient,
-                "clientAssertionType", "grantType");
+        TokenProvider tokenProvider = tokenProvider("clientAssertionType", "grantType");
         PdndSecretValue pdndSecretValue = new PdndSecretValue();
         pdndSecretValue.setClientId("clientId");
         RuntimeException error = new RuntimeException("PDND unavailable");
@@ -152,8 +155,7 @@ class TokenProviderTest {
 
     @Test
     void getTokenInfoCamereShouldPropagateClientError(){
-        TokenProvider tokenProvider = new TokenProvider(assertionGenerator, pdndClient, infoCamereTokenClient,
-                "test", "client_credentials");
+        TokenProvider tokenProvider = tokenProvider("test", "client_credentials");
         RuntimeException error = new RuntimeException("InfoCamere unavailable");
         when(infoCamereTokenClient.getToken("scope")).thenReturn(Mono.error(error));
 

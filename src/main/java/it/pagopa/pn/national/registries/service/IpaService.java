@@ -1,7 +1,7 @@
 package it.pagopa.pn.national.registries.service;
 
 import it.pagopa.pn.national.registries.client.ipa.IpaClient;
-import it.pagopa.pn.national.registries.config.ipa.IpaSecretConfig;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.converter.IpaConverter;
 import it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesException;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.ipa.v1.dto.ResultDto;
@@ -30,7 +30,7 @@ public class IpaService {
     private final IpaConverter ipaConverter;
     private final IpaClient ipaClient;
     private final PnNationalRegistriesSecretService pnNationalRegistriesSecretService;
-    private final IpaSecretConfig ipaSecretConfig;
+    private final NationalRegistriesConfig nationalRegistriesConfig;
     private final Predicate<Throwable> isResponseDataEmpty = throwable ->
             throwable instanceof PnNationalRegistriesException exception
                     && exception.getStatusCode() == HttpStatus.NOT_FOUND
@@ -38,7 +38,7 @@ public class IpaService {
                     || "Service WS05 responded with 0 items - IPA PEC not found".equalsIgnoreCase(Objects.requireNonNull(exception.getMessage())));
 
     public Mono<IPAPecDto> getIpaPec(IPARequestBodyDto request) {
-        String authId = pnNationalRegistriesSecretService.getIpaSecret(ipaSecretConfig.getIpaSecret()).getAuthId();
+        String authId = pnNationalRegistriesSecretService.getIpaSecret(nationalRegistriesConfig.getIpa().getSecret()).getAuthId();
         return callWS23(request.getFilter().getTaxId(), authId)
                 .flatMap(ws23ResponseDto -> {
                     if (ws23ResponseDto.getResult() != null &&

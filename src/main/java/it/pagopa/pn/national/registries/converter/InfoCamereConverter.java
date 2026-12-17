@@ -83,7 +83,7 @@ public class InfoCamereConverter{
         batchPolling.setRetry(0);
         batchPolling.setInProgressRetry(0);
         batchPolling.setCreatedAt(now);
-        batchPolling.setTtl(now.plusSeconds(nationalRegistriesConfig.getTtl()).toEpochSecond(ZoneOffset.UTC));
+        batchPolling.setTtl(now.plusSeconds(nationalRegistriesConfig.getBatchRequestTtl()).toEpochSecond(ZoneOffset.UTC));
         batchPolling.setBatchSize(iniPecBatchRequestSize);
         batchPolling.setFirstAttemptAfter(calculateFirstAttemptAfter(iniPecBatchRequestSize));
         return batchPolling;

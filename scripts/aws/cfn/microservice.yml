@@ -5,37 +5,37 @@ Transform:
   - UpdateDeploymentTransform
 
 Parameters:
-  NationalRegistriesPipeWindowSize:
+  PipeWindowSizeSeconds:
     Type: Number
     Default: 30
-    Description: window size of national registries pipe (sqs to sqs)
+    Description: 'Maximum time the response pipe waits to collect a batch of SQS messages, in seconds.'
 
-  NationalRegistriesPipeBatchSize:
+  PipeBatchSize:
     Type: Number
     Default: 2
-    Description: events batch size of national registries pipe (sqs to sqs)
+    Description: 'Maximum number of SQS messages read per batch by the pipe that forwards responses to the core event bus.'
 
   NationalRegistryGatewayOutputsQueueName:
     Type: String
-    Description: 'The name of the queue'
+    Description: 'Name of the SQS queue where the service publishes gateway output messages.'
 
   NationalRegistryGatewayOutputsQueueARN:
     Type: String
-    Description: 'Identify the resource that the policy applies to.'
+    Description: 'ARN of the gateway output queue'
 
-  NationalRegistriesGatewayResponsesQueueARN:
+  GatewayResponsesQueueArn:
     Type: String
-    Description: 'Identify the resource that the policy applies to.'
+    Description: 'ARN of the SQS response queue that feeds the EventBridge Pipe.'
 
-  NationalRegistriesGatewayResponsesQueueName:
+  GatewayResponsesQueueName:
     Type: String
-    Description: 'The name of the queue of gateway Response'
+    Description: 'Name of the SQS queue where the service publishes responses for the EventBridge Pipe.'
 
   ProjectName:
     Type: String
     Description: 'Usually pn can be pnXYZ where XYZ are the feature number, useful to create
       experimental environments without crash official development environment'
-  
+
   AlarmSNSTopicArn:
     Type: String
     Description: ARN of alarm topic
@@ -95,7 +95,7 @@ Parameters:
   NetworkLoadBalancerLink:
     Type: String
     Description: 'network load balancer link for API-GW'
-  
+
   Version:
     Type: String
     Description: 'keep track of used projects commitIds'
@@ -105,98 +105,94 @@ Parameters:
     Type: Number
     Description: 'Max number of retry attempts for clients with custom retry behaviour'
 
-  IPASecret:
+  IpaSecret:
     Type: String
-    Description: 'IPA SecretName'
+    Description: 'Name of the Secrets Manager secret containing the credentials used to access the IPA API.'
 
-  IPABaseURL:
+  IpaBaseUrl:
     Type: String
-    Description: 'IPA Base URL'
+    Description: 'Base URL of the IPA API for public administration directory lookups.'
 
   CodecMemorySize:
     Type: String
     Description: 'Memory size reserved to buffer (ex. of accepted values 4MB / 4000000)'
 
-  PDNDBaseURL:
+  PdndBaseUrl:
     Type: String
-    Description: 'PDND Base URL'
+    Description: 'Base URL of the PDND service used to obtain access tokens for registry APIs.'
 
-  ANPRBaseURL:
+  AnprBaseUrl:
     Type: String
-    Description: 'ANPR Base URL'
+    Description: 'Base URL of the ANPR API for residence address lookups.'
 
-  AdELegalBaseURL:
+  AdeLegalBaseUrl:
     Type: String
-    Description: 'Agenzia Entrate Legale Rappresentante Base URL'
+    Description: 'Base URL of the Agenzia delle Entrate legal representative lookup API.'
 
-  AdECheckCfBaseURL:
+  AdeCheckCfBaseUrl:
     Type: String
-    Description: 'Agenzia Entrate Check CF Base URL'
+    Description: 'Base URL of the Agenzia delle Entrate tax code verification API.'
 
-  INADBaseURL:
+  InadBaseUrl:
     Type: String
-    Description: 'INAD Base URL'
+    Description: 'Base URL of the INAD API for digital domicile lookups.'
 
-  InfoCamereBaseURL:
+  InfoCamereBaseUrl:
     Type: String
-    Description: 'InfoCamere Base URL'
+    Description: 'Base URL of the InfoCamere API used for INIPEC lookups.'
 
   InfoCamereClientId:
     Type: String
-    Description: 'InfoCamere Client ID'
+    Description: 'Client identifier used to authenticate requests to the InfoCamere API.'
 
-  # Parametro obbligatorio (Nome del parametro)
-  AdESSL:
+  AdeSslCertParameterName:
     Type: String
-    Description: 'AdE cert parameterName'
+    Description: 'Name of the SSM parameter for the Agenzia delle Entrate client authentication certificate.'
 
-  AdELegalTrustSecret:
+  AdeLegalTrustSecret:
     Type: String
-    Description: 'SSL trusted cert AdE SecretName'
+    Description: 'Name of the Secrets Manager secret containing the trusted TLS certificate for the legal representative API.'
 
-  AdELegalNameId:
+  AdeLegalNameId:
     Type: String
-    Description: 'AdE Legal NameID'
+    Description: 'NameID used when authenticating to the legal representative API.'
 
-  AdECheckCfTrustSecret:
+  AdeCheckCfTrustSecret:
     Type: String
-    Description: 'SSL trusted cert CheckCF SecretName'
+    Description: 'Name of the Secrets Manager secret containing the trusted TLS certificate for the tax code verification API.'
 
-  AdESSLSecret:
+  AdeSslSecret:
     Type: String
+    Description: 'Base Secrets Manager secret name; the renewal job appends -next to store the replacement private key.'
 
   AnprTrustSecret:
     Type: String
-    Description: 'SSL trusted cert ANPR SecretName'
+    Description: 'Name of the Secrets Manager secret containing the trusted TLS certificate for ANPR.'
 
-  # Parametro obbligatorio (ARN del secret)
-  PDNDANPRSecret:
+  AnprPdndSecret:
     Type: String
-    Description: 'PDND ANPR Client assertion claims'
+    Description: 'ARN of the Secrets Manager secret containing the PDND client assertion claims for ANPR.'
 
-  # Parametro obbligatorio (ARN del secret)
-  PDNDAdECheckCfSecret:
+  AdeCheckCfPdndSecret:
     Type: String
-    Description: 'PDND CheckCf Client assertion claims'
+    Description: 'ARN of the Secrets Manager secret containing the PDND client assertion claims for tax code verification.'
 
-  # Parametro obbligatorio (ARN del secret)
-  PDNDInadSecret:
+  InadPdndSecret:
     Type: String
-    Description: 'PDND INAD Client assertion claims'
+    Description: 'ARN of the Secrets Manager secret containing the PDND client assertion claims for INAD.'
 
-  # Parametro obbligatorio (Nome del parametro su parameterStore)
-  InfoCamereAuth:
+  InfoCamereCertPath:
     Type: String
-    Description: 'InfoCamere auth cert parameter name'
+    Description: 'Name of the SSM parameter that stores the InfoCamere client authentication certificate.'
 
   SecretAndSSMPrefix:
     Type: String
     Default: pn-national-registries
-    Description: 'Secret and Parameter name prefix'
+    Description: 'Name prefix used to scope access to Secrets Manager secrets and SSM parameters.'
 
-  PnBatchRequestEncryptKeyARN:
+  BatchRequestEncryptKeyArn:
     Type: String
-    Description: 'ARN Key DynamoDB batchRequest table'
+    Description: 'ARN of the KMS key used to encrypt and decrypt batch request data.'
 
   CounterTableArn:
     Type: String
@@ -218,179 +214,179 @@ Parameters:
     Type: String
     Description: 'ARN of DynamoDB table ShedLock'
 
-  PnNationalRegistriesRequestsTableArn:
+  RequestsTableArn:
     Type: String
     Description: 'ARN of DynamoDB table Requests'
 
-  PnNationalRegistriesRequestsTableName:
+  RequestsTableName:
     Type: String
     Description: 'Name of DynamoDB table Requests'
 
-  PnNationalRegistriesRequestsTableStreamArn:
+  RequestsTableStreamArn:
     Type: String
     Description: 'ARN of DynamoDB Stream for Requests table (StreamViewType NEW_AND_OLD_IMAGES)'
 
-  PnNationalRegistriesBatchesTableArn:
+  BatchesTableArn:
     Type: String
     Description: 'ARN of DynamoDB table NationalRegistriesBatches'
 
-  PnNationalRegistriesBatchesTableName:
+  BatchesTableName:
     Type: String
     Description: Name of DynamoDB table used for storing information related to NationalRegistriesBatches
 
-  PnNationalRegistriesBatchesTableStreamArn:
+  BatchesTableStreamArn:
     Type: String
     Description: 'ARN of DynamoDB Stream for Batches table (StreamViewType NEW_AND_OLD_IMAGES)'
 
-  PnCxIdValidationEnabled:
+  EnableCxIdValidation:
     Type: String
     AllowedValues:
       - true
       - false
     Description: 'Validazione del pn-national-registries cx id'
 
-  PnNationalRegistriesQueryLimit:
+  QueryLimit:
     Type: Number
     Description: 'Query limit for National Registries Tables'
     Default: 1000
 
-  PnNationalRegistriesTtl:
+  BatchRequestTtlSeconds:
     Type: Number
-    Description: 'batch TTL'
+    Description: 'TTL in seconds for persisted batch request data.'
     Default: 1209600
 
-  PnNationalRegistriesInipecBatchRequestDelay:
+  InipecRequestBatchJobDelayMillis:
     Type: Number
-    Description: 'IniPEC batch request delay'
+    Description: 'Delay between executions of the INIPEC batch submission job, in milliseconds.'
     Default: 5000
 
-  PnNationalRegistriesInipecBatchRequestLockAtMost:
+  InipecRequestBatchJobLockAtMostMillis:
     Type: Number
-    Description: 'IniPEC batch request lock at most'
+    Description: 'Maximum duration of the distributed lock for INIPEC batch submission, in milliseconds.'
     Default: 27000
 
-  PnNationalRegistriesInipecBatchRequestLockAtLeast:
+  InipecRequestBatchJobLockAtLeastMillis:
     Type: Number
-    Description: 'IniPEC batch request lock at least'
+    Description: 'Minimum duration of the distributed lock for INIPEC batch submission, in milliseconds.'
     Default: 22000
 
-  PnNationalRegistriesInipecBatchRequestRecoveryDelay:
+  InipecRequestRecoveryDelayMillis:
     Type: Number
-    Description: 'IniPEC batch request recovery delay'
+    Description: 'Delay between runs of the INIPEC batch request recovery job, in milliseconds.'
     Default: 30000
 
-  PnNationalRegistriesInipecBatchRequestRecoveryLockAtMost:
+  InipecRequestRecoveryLockAtMostMillis:
     Type: Number
-    Description: 'IniPEC batch request recovery lock at most'
+    Description: 'Maximum duration of the distributed lock for INIPEC request recovery, in milliseconds.'
     Default: 30000
 
-  PnNationalRegistriesInipecBatchRequestRecoveryLockAtLeast:
+  InipecRequestRecoveryLockAtLeastMillis:
     Type: Number
-    Description: 'IniPEC batch request recovery lock at least'
+    Description: 'Minimum duration of the distributed lock for INIPEC request recovery, in milliseconds.'
     Default: 1000
 
-  PnNationalRegistriesInipecBatchRequestRecoveryAfter:
+  InipecRequestRecoveryAfterSeconds:
     Type: Number
-    Description: 'IniPEC batch request recovery after'
+    Description: 'Age at which unfinished INIPEC batch requests become eligible for recovery, in seconds.'
     Default: 3600
 
-  PnNationalRegistriesInipecBatchRequestMaxRetry:
+  InipecRequestMaxRetry:
     Type: Number
-    Description: 'IniPEC batch request max retry'
+    Description: 'Maximum retries for a failed INIPEC batch submission.'
     Default: 3
 
-  PnNationalRegistriesInipecBatchPollingDelay:
+  InipecPollingDelayMillis:
     Type: Number
-    Description: 'IniPEC batch polling delay'
+    Description: 'Legacy property Delay between executions of the INIPEC batch result polling job, in milliseconds.'
     Default: 30000
 
-  PnNationalRegistriesInipecBatchPollingLockAtMost:
+  InipecPollingLockAtMostMillis:
     Type: Number
-    Description: 'IniPEC batch polling lock at most'
+    Description: 'Legacy property Maximum duration of the distributed lock for INIPEC batch polling, in milliseconds.'
     Default: 30000
 
-  PnNationalRegistriesInipecBatchPollingLockAtLeast:
+  InipecPollingLockAtLeastMillis:
     Type: Number
-    Description: 'IniPEC batch polling lock at least'
+    Description: 'Legacy property Minimum duration of the distributed lock for INIPEC batch polling, in milliseconds.'
     Default: 1000
 
-  PnNationalRegistriesInipecBatchPollingRecoveryDelay:
+  InipecPollingRecoveryDelayMillis:
     Type: Number
-    Description: 'IniPEC batch polling recovery delay'
+    Description: 'Delay between runs of the INIPEC polling recovery job, in milliseconds.'
     Default: 30000
 
-  PnNationalRegistriesInipecBatchPollingRecoveryLockAtMost:
+  InipecPollingRecoveryLockAtMostMillis:
     Type: Number
-    Description: 'IniPEC batch polling recovery lock at most'
+    Description: 'Maximum duration of the distributed lock for INIPEC polling recovery, in milliseconds.'
     Default: 30000
 
-  PnNationalRegistriesInipecBatchPollingRecoveryLockAtLeast:
+  InipecPollingRecoveryLockAtLeastMillis:
     Type: Number
-    Description: 'IniPEC batch polling recovery lock at least'
+    Description: 'Minimum duration of the distributed lock for INIPEC polling recovery, in milliseconds.'
     Default: 1000
 
-  PnNationalRegistriesInipecBatchPollingRecoveryAfter:
+  InipecPollingRecoveryAfterSeconds:
     Type: Number
-    Description: 'IniPEC batch polling recovery after'
+    Description: 'Age at which stalled INIPEC polling records become eligible for recovery, in seconds.'
     Default: 3600
 
-  PnNationalRegistriesInipecBatchPollingMaxRetry:
+  InipecPollingErrorMaxRetry:
     Type: Number
-    Description: 'IniPEC batch polling max retry'
+    Description: 'Maximum INIPEC polling retries after a polling error.'
     Default: 3
 
-  PnNationalRegistriesInipecBatchPollingInProgressMaxRetry:
+  InipecPollingInProgressMaxRetry:
     Type: Number
-    Description: 'IniPEC batch polling in progress max retry'
+    Description: 'Maximum INIPEC polling retries while the batch is still being processed.'
     Default: 24
 
-  PnNationalRegistriesInipecMaxBatchRequestSize:
+  InipecMaxBatchSize:
     Type: Number
-    Description: 'IniPEC batch request max size'
+    Description: 'Maximum number of requests that can be included in an INIPEC batch submission.'
     Default: 100
 
-  PnNationalRegistriesInipecBatchSqsRecoveryDelay:
+  InipecSqsRecoveryDelayMillis:
     Type: Number
-    Description: 'IniPEC batch SQS recovery delay'
+    Description: 'Delay between runs of the job that recovers INIPEC results not yet sent to SQS, in milliseconds.'
     Default: 30000
 
-  PnNationalRegistriesInipecBatchSqsRecoveryLockAtMost:
+  InipecSqsRecoveryLockAtMostMillis:
     Type: Number
-    Description: 'IniPEC batch SQS recovery lock at most'
+    Description: 'Maximum duration of the distributed lock for INIPEC SQS delivery recovery, in milliseconds.'
     Default: 30000
 
-  PnNationalRegistriesInipecBatchSqsRecoveryLockAtLeast:
+  InipecSqsRecoveryLockAtLeastMillis:
     Type: Number
-    Description: 'IniPEC batch SQS recovery lock at least'
+    Description: 'Minimum duration of the distributed lock for INIPEC SQS delivery recovery, in milliseconds.'
     Default: 1000
 
   EcsLogGroup:
     Type: String
     Description: ECS log group name
 
-  PnNationalRegistriesInipecPollingFirstAttemptDelaySecondsPerCf:
+  InipecPollingFirstAttemptDelaySecondsPerCf:
     Type: Number
-    Description: 'IniPEC polling per-CF delay in seconds for the first attempt'
+    Description: 'Additional first-poll delay in seconds per tax code in the INIPEC batch.'
     Default: 0.085
 
-  PnNationalRegistriesInipecPollingFirstAttemptFixedDelaySeconds:
+  InipecPollingFirstAttemptFixedDelaySeconds:
     Type: Number
-    Description: 'IniPEC polling fixed delay in seconds for the first attempt'
+    Description: 'Fixed delay before the first INIPEC polling attempt, in seconds, before adding the per-tax-code delay.'
     Default: 300
 
-  PnNationalRegistriesInipecPollingErrorRetryAfter:
+  InipecPollingErrorRetryAfterSeconds:
     Type: Number
-    Description: 'IniPEC polling retry-after delay in seconds'
+    Description: 'Delay before retrying INIPEC polling after an error, in seconds.'
     Default: 3600
 
-  PnNationalRegistriesInipecPollingInProgressRetryAfter:
+  InipecPollingInProgressRetryAfterSeconds:
     Type: Number
-    Description: 'IniPEC polling in-progress retry-after delay in seconds'
+    Description: 'Delay before polling an INIPEC batch that is still being processed, in seconds.'
     Default: 3600
 
-  PnNationalRegistriesInadRequestRetryAfter:
+  InadRequestRetryAfterSeconds:
     Type: Number
-    Description: 'Inad request retry-after delay in seconds'
+    Description: 'Delay before retrying a failed INAD batch submission, in seconds.'
     Default: 3600
 
   AnprAddressMaxLength:
@@ -398,84 +394,84 @@ Parameters:
     Description: 'ANPR address maximum length'
     Default: 999
 
-  PnNationalRegistriesInadMaxBatchRequestSize:
+  InadMaxBatchRequestSize:
     Type: Number
-    Description: 'INAD maximum batch request size'
+    Description: 'Maximum number of requests that can be included in an INAD batch submission.'
     Default: 1000
 
-  PnNationalRegistriesInadOldestRequestMaxWaitingSeconds:
+  InadRequestOldestMaxWaitingSeconds:
     Type: Number
-    Description: 'INAD oldest request maximum waiting time in seconds'
+    Description: 'Age in seconds at which the oldest queued request can trigger submission of a partially filled INAD batch.'
     Default: 300
 
-  PnNationalRegistriesInadBatchRequestDelay:
+  InadRequestBatchJobDelayMillis:
     Type: Number
-    Description: 'INAD batch request delay'
+    Description: 'Delay between executions of the INAD batch submission job, in milliseconds.'
     Default: 5000
 
-  PnNationalRegistriesInadBatchRequestLockAtMost:
+  InadRequestBatchJobLockAtMostMillis:
     Type: Number
-    Description: 'INAD batch request lock at most'
+    Description: 'Maximum duration of the distributed lock for INAD batch submission, in milliseconds.'
     Default: 27000
 
-  PnNationalRegistriesInadBatchRequestLockAtLeast:
+  InadRequestBatchJobLockAtLeastMillis:
     Type: Number
-    Description: 'INAD batch request lock at least'
+    Description: 'Minimum duration of the distributed lock for INAD batch submission, in milliseconds.'
     Default: 22000
 
-  PnNationalRegistriesInadBatchRequestMaxRetry:
+  InadRequestMaxRetry:
     Type: Number
-    Description: 'Inad batch request max retry'
+    Description: 'Maximum retries for a failed INAD batch submission.'
     Default: 3
 
-  PnNationalRegistriesPollingDelay:
+  PollingDelayMillis:
     Type: Number
-    Description: 'INAD batch polling delay'
+    Description: 'Configured interval for INAD batch result polling, in milliseconds.'
     Default: 30000
 
-  PnNationalRegistriesPollingLockAtMost:
+  PollingLockAtMostMillis:
     Type: Number
-    Description: 'INAD batch polling lock at most'
+    Description: 'Maximum duration of the distributed lock for INAD batch polling, in milliseconds.'
     Default: 30000
 
-  PnNationalRegistriesPollingLockAtLeast:
+  PollingLockAtLeastMillis:
     Type: Number
-    Description: 'INAD batch polling lock at least'
+    Description: 'Minimum duration of the distributed lock for INAD batch polling, in milliseconds.'
     Default: 1000
 
-  PnNationalRegistriesInadPollingFirstAttemptDelaySecondsPerCf:
+  InadPollingFirstAttemptDelaySecondsPerCf:
     Type: Number
-    Description: 'INAD polling per-CF delay in seconds for the first attempt'
+    Description: 'Additional first-poll delay in seconds per tax code in the INAD batch.'
     Default: 0.085
 
-  PnNationalRegistriesInadPollingFirstAttemptFixedDelaySeconds:
+  InadPollingFirstAttemptFixedDelaySeconds:
     Type: Number
-    Description: 'INAD polling fixed delay in seconds for the first attempt'
+    Description: 'Fixed delay before the first INAD polling attempt, in seconds, before adding the per-tax-code delay.'
     Default: 300
 
-  PnNationalRegistriesInadPollingErrorRetryAfter:
+  InadPollingErrorRetryAfterSeconds:
     Type: Number
-    Description: 'INAD polling retry-after delay in seconds'
+    Description: 'Delay before retrying INAD polling after an error, in seconds.'
     Default: 3600
 
-  PnNationalRegistriesInadPollingInProgressRetryAfter:
+  InadPollingInProgressRetryAfterSeconds:
     Type: Number
-    Description: 'INAD polling in-progress retry-after delay in seconds'
+    Description: 'Delay before polling an INAD batch that is still being processed, in seconds.'
     Default: 3600
 
-  PnNationalRegistriesInipecRequestRetryAfter:
+  InipecRequestRetryAfterSeconds:
     Type: Number
-    Description: 'INIPEC request retry-after delay in seconds'
+    Description: 'Delay before retrying a failed INIPEC batch submission, in seconds.'
     Default: 3600
 
-  PnNationalRegistriesInadBatchPollingInProgressMaxRetry:
+  InadPollingInProgressMaxRetry:
     Type: Number
-    Description: 'INAD batch polling in-progress maximum retry count'
+    Description: 'Maximum INAD polling retries while the batch is still being processed.'
     Default: 24
 
-  PnNationalRegistriesInadBatchPollingMaxRetry:
+  InadPollingErrorMaxRetry:
     Type: Number
-    Description: 'INAD batch polling maximum retry count'
+    Description: 'Maximum INAD polling retries after a polling error.'
     Default: 3
 
   # Heath Check parameters
@@ -532,7 +528,7 @@ Parameters:
 
   MountEfs:
     Type: String
-    Default: false
+    Default: "false"
     AllowedValues:
       - "true"
       - "false"
@@ -587,7 +583,7 @@ Parameters:
   MaxTasksNumber:
     Default: 6
     Type: Number
-    Description: maximum autoscaling number of tasks 
+    Description: maximum autoscaling number of tasks
 
   LogAlarmStrategy:
     Type: String
@@ -610,82 +606,82 @@ Parameters:
     Type: String
     Description: ade-api.client.<codice-ambiente>.notifichedigitali.it
 
-  PnNationalRegistriesCertificateDLQARN:
+  CertificateDLQArn:
     Type: String
 
-  PnNationalRegistriesCertificateDLQURL:  
+  CertificateDLQUrl:
     Type: String
 
   EnvironmentType:
     Type: String
     Description: environment name
 
-  NationalRegistryGatewayInputsQueueName:
+  GatewayInputsQueueName:
     Type: String
-    Description: 'Name for NationalRegistryGatewayInputs'
+    Description: 'Name of the SQS queue polled by the service for incoming registry requests.'
 
-  NationalRegistryGatewayInputsQueueARN:
+  GatewayInputsQueueArn:
     Type: String
-    Description: 'ARN for NationalRegistryGatewayInputs'
+    Description: 'ARN of the incoming registry requests queue'
 
-  NationalRegistryGatewayInputsDLQName:
+  GatewayInputsDLQName:
     Type: String
-    Description: 'Queue name for NationalRegistryGatewayInputsDLQ'
+    Description: 'Name of the SQS dead-letter queue for registry requests that could not be processed.'
 
-  NationalRegistryGatewayInputsDLQARN:
+  GatewayInputsDLQArn:
     Type: String
-    Description: 'DLQ ARN for NationalRegistryGatewayInputs'
+    Description: 'ARN of the incoming requests dead-letter queue, also targeted by EventBridge.'
 
-  NationalRegistriesPollingQueueName:
+  PollingQueueName:
     Type: String
-    Description: 'Name for NationalRegistriesPolling'
+    Description: 'Name of the SQS queue consumed by the service for batch polling messages.'
 
-  NationalRegistriesPollingQueueARN:
+  PollingQueueArn:
     Type: String
-    Description: 'ARN for NationalRegistriesPolling'
+    Description: 'ARN of the batch polling queue used as an EventBridge Scheduler target.'
 
-  AddressCompositionMode:
+  AnprAddressCompositionMode:
     Type: String
-    Description: "Mode for address and addressDetail, it can be OLD, FULL, OLD_MINIMAL, MINIMAL"
+    Description: 'Controls how ANPR populates the address and addressDetail fields (OLD, FULL, OLD_MINIMAL or MINIMAL).'
     Default: "OLD"
 
-  IniPecConnectionTimeoutMillis:
+  InfoCamereConnectionTimeoutMillis:
     Type: Number
-    Description: 'ConnectionTimeout in millis for InfoCamere PEC api'
+    Description: 'Connection timeout for the InfoCamere PEC API client, in milliseconds.'
     Default: 3000 # pn-commons default value
 
-  IniPecReadTimeoutMillis:
+  InfoCamereReadTimeoutMillis:
     Type: Number
-    Description: 'ReadTimeout in millis for InfoCamere PEC api'
+    Description: 'Read timeout for the InfoCamere PEC API client, in milliseconds.'
     Default: 8000 # pn-commons default value
-    
-  IniPecMaxRetryAttempts:
+
+  InfoCamereMaxRetryAttempts:
     Type: Number
-    Description: 'Max retry attempts for InfoCamere PEC api'
+    Description: 'Maximum retries for HTTP calls to the InfoCamere PEC API.'
     Default: 3 # pn-commons default value
-    
-  IniPecRetryOnTimeout:
+
+  InfoCamereRetryOnTimeout:
     Type: String
-    Description: 'Whether retry on timeout errors for InfoCamere PEC api'
+    Description: 'Whether the InfoCamere PEC API client retries timed-out calls.'
     Default: false
 
   EnablePfPecFallbackFlow:
     Type: String
-    Description: 'Enable INIPEC fallback when no PEC address is found in INAD. If disabled, only INAD is used.'
+    Description: 'Whether to query INIPEC when INAD returns no PEC address for a natural person.'
     AllowedValues:
       - true
       - false
 
   EnableInadMassiveApi:
     Type: String
-    Description: 'Enable INAD massive API. If disabled, only sync APIs are used.'
+    Description: 'Whether to use the INAD bulk API; when disabled, INAD lookups use only synchronous APIs.'
     AllowedValues:
       - true
       - false
 
   EnableOldInipecFlow:
     Type: String
-    Description: 'Enable INIPEC old workflow. If disabled, the new workflow is used.'
+    Description: 'Whether to use the legacy INIPEC workflow instead of the new workflow.'
     AllowedValues:
       - true
       - false
@@ -702,6 +698,18 @@ Parameters:
     Type: String
     Default: ''
     Description: Java tool options for the Fargate tasks
+
+  CounterTableName:
+    Type: String
+    Description: 'Name of the DynamoDB table that stores e-service counters.'
+
+  BatchRequestTableName:
+    Type: String
+    Description: 'Name of the DynamoDB table that stores batch requests.'
+
+  BatchPollingTableName:
+    Type: String
+    Description: 'Name of the DynamoDB table that stores batch polling information.'
 
 Resources:
 
@@ -732,93 +740,97 @@ Resources:
         WireTapLogActivation: !Ref WireTapLogActivation
         ContainerImageURI: !Sub '${ContainerImageUri}'
         ContainerEnvEntry1: !Sub 'AWS_REGIONCODE=${AWS::Region}'
-        ContainerEnvEntry2: !Sub 'PN_NATIONALREGISTRIES_PDNDBASEURL=${PDNDBaseURL}'
-        ContainerEnvEntry3: !Sub 'PN_NATIONAL_REGISTRY_ANPR_BASE_URL=${ANPRBaseURL}'
-        ContainerEnvEntry4: !Sub 'PN_NATIONAL_REGISTRY_ANPR_PDND_CLIENT_SECRET=${PDNDANPRSecret}'
-        ContainerEnvEntry5: !Sub 'PN_NATIONAL_REGISTRY_ADE_AUTH=${AdESSL}'
-        ContainerEnvEntry6: !Sub 'PN_NATIONAL_REGISTRY_ADE_LEGAL_BASE_URL=${AdELegalBaseURL}'
-        ContainerEnvEntry7: !Sub 'PN_NATIONAL_REGISTRY_ADE_LEGAL_NAME_ID=${AdELegalNameId}'
-        ContainerEnvEntry8: !Sub 'PN_NATIONAL_REGISTRY_ADE_CHECK_CF_BASE_URL=${AdECheckCfBaseURL}'
-        ContainerEnvEntry9: !Sub 'PN_NATIONAL_REGISTRY_ADE_CHECK_CF_PDND_CLIENT_SECRET=${PDNDAdECheckCfSecret}'
-        ContainerEnvEntry10: !Sub 'PN_NATIONALREGISTRIES_INADBASEURL=${INADBaseURL}'
-        ContainerEnvEntry11: !Sub 'PN_NATIONAL_REGISTRY_INAD_PDND_CLIENT_SECRET=${PDNDInadSecret}'
-        ContainerEnvEntry12: !Sub 'PN_NATIONAL_REGISTRY_INFOCAMERE_BASE_URL=${InfoCamereBaseURL}'
-        ContainerEnvEntry13: !Sub 'PN_NATIONAL_REGISTRY_INFOCAMERE_CLIENT_ID=${InfoCamereClientId}'
-        ContainerEnvEntry14: !Sub 'PN_NATIONAL_REGISTRY_INFOCAMERE_AUTH=${InfoCamereAuth}'
+        ContainerEnvEntry2: !Sub 'PN_NATIONALREGISTRIES_PDND_BASEURL=${PdndBaseUrl}'
+        ContainerEnvEntry3: !Sub 'PN_NATIONALREGISTRIES_ANPR_BASEURL=${AnprBaseUrl}'
+        ContainerEnvEntry4: !Sub 'PN_NATIONALREGISTRIES_ANPR_PDNDCLIENTSECRET=${AnprPdndSecret}'
+        ContainerEnvEntry5: !Sub 'PN_NATIONALREGISTRIES_ADE_AUTH=${AdeSslCertParameterName}'
+        ContainerEnvEntry6: !Sub 'PN_NATIONALREGISTRIES_ADE_LEGALBASEURL=${AdeLegalBaseUrl}'
+        ContainerEnvEntry7: !Sub 'PN_NATIONALREGISTRIES_ADE_LEGALNAMEID=${AdeLegalNameId}'
+        ContainerEnvEntry8: !Sub 'PN_NATIONALREGISTRIES_ADE_CHECKCFBASEURL=${AdeCheckCfBaseUrl}'
+        ContainerEnvEntry9: !Sub 'PN_NATIONALREGISTRIES_ADE_CHECKCFPDNDCLIENTSECRET=${AdeCheckCfPdndSecret}'
+        ContainerEnvEntry10: !Sub 'PN_NATIONALREGISTRIES_INAD_BASEURL=${InadBaseUrl}'
+        ContainerEnvEntry11: !Sub 'PN_NATIONALREGISTRIES_INAD_PDNDCLIENTSECRET=${InadPdndSecret}'
+        ContainerEnvEntry12: !Sub 'PN_NATIONALREGISTRIES_INFOCAMERE_BASEURL=${InfoCamereBaseUrl}'
+        ContainerEnvEntry13: !Sub 'PN_NATIONALREGISTRIES_INFOCAMERE_CLIENTID=${InfoCamereClientId}'
+        ContainerEnvEntry14: !Sub 'PN_NATIONALREGISTRIES_INFOCAMERE_CERTPATH=${InfoCamereCertPath}'
         ContainerEnvEntry15: !Sub 'PN_NATIONALREGISTRIES_TOPIC_OUTPUTQUEUENAME=${NationalRegistryGatewayOutputsQueueName}'
-        ContainerEnvEntry16: !Sub 'PN_NATIONALREGISTRIES_VALCXIDENABLED=${PnCxIdValidationEnabled}'
-        ContainerEnvEntry17: !Sub 'PN_NATIONAL_REGISTRY_IPA_BASE_URL=${IPABaseURL}'
-        ContainerEnvEntry18: !Sub 'PN_NATIONAL_REGISTRY_IPA_SECRET=${IPASecret}'
-        ContainerEnvEntry19: !Sub 'PN_NATIONALREGISTRIES_TTL=${PnNationalRegistriesTtl}'
-        ContainerEnvEntry20: !Sub 'PN_NATIONALREGISTRIES_INIPEC_BATCHREQUESTDELAY=${PnNationalRegistriesInipecBatchRequestDelay}'
-        ContainerEnvEntry21: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_BATCH_REQUEST_RECOVERY_DELAY=${PnNationalRegistriesInipecBatchRequestRecoveryDelay}'
-        ContainerEnvEntry22: !Sub 'PN_NATIONALREGISTRIES_INIPEC_BATCHREQUESTRECOVERYAFTER=${PnNationalRegistriesInipecBatchRequestRecoveryAfter}'
-        ContainerEnvEntry23: !Sub 'PN_NATIONALREGISTRIES_INIPEC_BATCHREQUESTMAXRETRY=${PnNationalRegistriesInipecBatchRequestMaxRetry}'
-        ContainerEnvEntry24: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_BATCH_POLLING_DELAY=${PnNationalRegistriesInipecBatchPollingDelay}'
-        ContainerEnvEntry25: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_BATCH_POLLING_RECOVERY_DELAY=${PnNationalRegistriesInipecBatchPollingRecoveryDelay}'
-        ContainerEnvEntry26: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_BATCH_POLLING_RECOVERY_AFTER=${PnNationalRegistriesInipecBatchPollingRecoveryAfter}'
-        ContainerEnvEntry27: !Sub 'PN_NATIONALREGISTRIES_INIPEC_BATCHPOLLINGMAXRETRY=${PnNationalRegistriesInipecBatchPollingMaxRetry}'
-        ContainerEnvEntry28: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_BATCH_SQS_RECOVERY_DELAY=${PnNationalRegistriesInipecBatchSqsRecoveryDelay}'
-        ContainerEnvEntry29: !Sub 'PN_NATIONAL_REGISTRY_ADE_CHECK_CF_TRUST_SECRET=${AdECheckCfTrustSecret}'
-        ContainerEnvEntry30: !Sub 'PN_NATIONAL_REGISTRY_ADE_LEGAL_TRUST_SECRET=${AdELegalTrustSecret}'
-        ContainerEnvEntry31: !Sub 'PN_NATIONAL_REGISTRY_ANPR_TRUST_SECRET=${AnprTrustSecret}'
-        ContainerEnvEntry32: !Sub 'PN_NATIONAL_REGISTRY_ENVIRONMENT_TYPE=${EnvironmentType}'
+        ContainerEnvEntry16: !Sub 'PN_NATIONALREGISTRIES_ENABLECXIDVALIDATION=${EnableCxIdValidation}'
+        ContainerEnvEntry17: !Sub 'PN_NATIONALREGISTRIES_IPA_BASEURL=${IpaBaseUrl}'
+        ContainerEnvEntry18: !Sub 'PN_NATIONALREGISTRIES_IPA_SECRET=${IpaSecret}'
+        ContainerEnvEntry19: !Sub 'PN_NATIONALREGISTRIES_BATCHREQUESTTTL=${BatchRequestTtlSeconds}'
+        ContainerEnvEntry20: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTBATCHJOBDELAY=${InipecRequestBatchJobDelayMillis}'
+        ContainerEnvEntry21: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTRECOVERYDELAY=${InipecRequestRecoveryDelayMillis}'
+        ContainerEnvEntry22: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTRECOVERYAFTER=${InipecRequestRecoveryAfterSeconds}'
+        ContainerEnvEntry23: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTMAXRETRY=${InipecRequestMaxRetry}'
+        ContainerEnvEntry24: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGDELAY=${InipecPollingDelayMillis}'
+        ContainerEnvEntry25: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGRECOVERYDELAY=${InipecPollingRecoveryDelayMillis}'
+        ContainerEnvEntry26: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGRECOVERYAFTER=${InipecPollingRecoveryAfterSeconds}'
+        ContainerEnvEntry27: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGERRORMAXRETRY=${InipecPollingErrorMaxRetry}'
+        ContainerEnvEntry28: !Sub 'PN_NATIONALREGISTRIES_INIPEC_SQSRECOVERYDELAY=${InipecSqsRecoveryDelayMillis}'
+        ContainerEnvEntry29: !Sub 'PN_NATIONALREGISTRIES_ADE_CHECKCFTRUSTSECRET=${AdeCheckCfTrustSecret}'
+        ContainerEnvEntry30: !Sub 'PN_NATIONALREGISTRIES_ADE_LEGALTRUSTSECRET=${AdeLegalTrustSecret}'
+        ContainerEnvEntry31: !Sub 'PN_NATIONALREGISTRIES_ANPR_TRUSTSECRET=${AnprTrustSecret}'
+        ContainerEnvEntry32: !Sub 'PN_NATIONALREGISTRIES_ENVIRONMENTTYPE=${EnvironmentType}'
         ContainerEnvEntry33: !Sub 'METRIC_FORMAT_TYPE=${MetricFormatType}'
-        ContainerEnvEntry34: !Sub 'PN_NATIONALREGISTRIES_TOPIC_INPUTQUEUENAME=${NationalRegistryGatewayInputsQueueName}'
-        ContainerEnvEntry35: !Sub 'PN_NATIONALREGISTRIES_TOPIC_INPUTDLQQUEUENAME=${NationalRegistryGatewayInputsDLQName}'
-        ContainerEnvEntry36: !Sub 'PN_NATIONAL_REGISTRY_HEALTH_CHECK_PATH=${HealthCheckPath}'
-        ContainerEnvEntry37: !Sub 'PN_NATIONALREGISTRIES_INIPEC_BATCHPOLLINGINPROGRESSMAXRETRY=${PnNationalRegistriesInipecBatchPollingInProgressMaxRetry}'
-        ContainerEnvEntry38: !Sub 'PN_NATIONALREGISTRIES_INIPEC_MAXBATCHREQUESTSIZE=${PnNationalRegistriesInipecMaxBatchRequestSize}'
-        ContainerEnvEntry39: !Sub 'PN_NATIONAL_REGISTRY_CUSTOM_RETRY_MAX_ATTEMPTS=${CustomRetryMaxAttempts}'
+        ContainerEnvEntry34: !Sub 'PN_NATIONALREGISTRIES_TOPIC_INPUTQUEUENAME=${GatewayInputsQueueName}'
+        ContainerEnvEntry35: !Sub 'PN_NATIONALREGISTRIES_TOPIC_INPUTDLQQUEUENAME=${GatewayInputsDLQName}'
+        ContainerEnvEntry36: !Sub 'PN_NATIONALREGISTRIES_HEALTHCHECKPATH=${HealthCheckPath}'
+        ContainerEnvEntry37: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGINPROGRESSMAXRETRY=${InipecPollingInProgressMaxRetry}'
+        ContainerEnvEntry38: !Sub 'PN_NATIONALREGISTRIES_INIPEC_MAXBATCHSIZE=${InipecMaxBatchSize}'
+        ContainerEnvEntry39: !Sub 'PN_NATIONALREGISTRIES_CUSTOMRETRYMAXATTEMPTS=${CustomRetryMaxAttempts}'
         ContainerEnvEntry40: !Sub 'PN_CRON_ANALYZER=${PnCronAnalyzer}'
         ContainerEnvEntry41: !Sub 'WIRE_TAP_LOG=${WireTapLogActivation}'
         ContainerEnvEntry42: !Sub 'SPRING_CODEC_MAXINMEMORYSIZE=${CodecMemorySize}'
         ContainerEnvEntry43: !Sub 'PN_NATIONALREGISTRIES_ENABLEPFPECFALLBACKFLOW=${EnablePfPecFallbackFlow}'
-        ContainerEnvEntry44: !Sub 'PN_NATIONALREGISTRIES_QUERYLIMIT=${PnNationalRegistriesQueryLimit}'
+        ContainerEnvEntry44: !Sub 'PN_NATIONALREGISTRIES_QUERYLIMIT=${QueryLimit}'
         ContainerEnvEntry45: !Sub 'PN_NATIONALREGISTRIES_DAO_SHEDLOCKTABLENAME=${ShedLockTableName}'
-        ContainerEnvEntry46: !Sub 'PN_NATIONALREGISTRIES_INIPEC_BATCHREQUESTLOCKATMOST=${PnNationalRegistriesInipecBatchRequestLockAtMost}'
-        ContainerEnvEntry47: !Sub 'PN_NATIONALREGISTRIES_INIPEC_BATCHREQUESTLOCKATLEAST=${PnNationalRegistriesInipecBatchRequestLockAtLeast}'
-        ContainerEnvEntry48: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_BATCH_POLLING_LOCK_AT_MOST=${PnNationalRegistriesInipecBatchPollingLockAtMost}'
-        ContainerEnvEntry49: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_BATCH_POLLING_LOCK_AT_LEAST=${PnNationalRegistriesInipecBatchPollingLockAtLeast}'
-        ContainerEnvEntry50: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_BATCH_REQUEST_RECOVERY_LOCK_AT_MOST=${PnNationalRegistriesInipecBatchRequestRecoveryLockAtMost}'
-        ContainerEnvEntry51: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_BATCH_REQUEST_RECOVERY_LOCK_AT_LEAST=${PnNationalRegistriesInipecBatchRequestRecoveryLockAtLeast}'
-        ContainerEnvEntry52: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_BATCH_POLLING_RECOVERY_LOCK_AT_MOST=${PnNationalRegistriesInipecBatchPollingRecoveryLockAtMost}'
-        ContainerEnvEntry53: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_BATCH_POLLING_RECOVERY_LOCK_AT_LEAST=${PnNationalRegistriesInipecBatchPollingRecoveryLockAtLeast}'
-        ContainerEnvEntry54: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_BATCH_SQS_RECOVERY_LOCK_AT_MOST=${PnNationalRegistriesInipecBatchSqsRecoveryLockAtMost}'
-        ContainerEnvEntry55: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_BATCH_SQS_RECOVERY_LOCK_AT_LEAST=${PnNationalRegistriesInipecBatchSqsRecoveryLockAtLeast}'
-        ContainerEnvEntry56: !Sub 'PN_NATIONALREGISTRIES_ADDRESSCOMPOSITIONMODE=${AddressCompositionMode}'
-        ContainerEnvEntry57: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_CONNECTION_TIMEOUT_MILLIS=${IniPecConnectionTimeoutMillis}'
-        ContainerEnvEntry58: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_READ_TIMEOUT_MILLIS=${IniPecReadTimeoutMillis}'
-        ContainerEnvEntry59: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_MAX_RETRY_ATTEMPTS=${IniPecMaxRetryAttempts}'
-        ContainerEnvEntry60: !Sub 'PN_NATIONAL_REGISTRY_INIPEC_RETRY_ON_TIMEOUT=${IniPecRetryOnTimeout}'
-        ContainerEnvEntry61: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGFIRSTATTEMPTDELAYSECONDSPERCF=${PnNationalRegistriesInipecPollingFirstAttemptDelaySecondsPerCf}'
-        ContainerEnvEntry62: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGFIRSTATTEMPTFIXEDDELAYSECONDS=${PnNationalRegistriesInipecPollingFirstAttemptFixedDelaySeconds}'
-        ContainerEnvEntry63: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGERRORRETRYAFTER=${PnNationalRegistriesInipecPollingErrorRetryAfter}'
-        ContainerEnvEntry64: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGINPROGRESSRETRYAFTER=${PnNationalRegistriesInipecPollingInProgressRetryAfter}'
-        ContainerEnvEntry65: !Sub 'PN_NATIONALREGISTRIES_INAD_MAXBATCHREQUESTSIZE=${PnNationalRegistriesInadMaxBatchRequestSize}'
-        ContainerEnvEntry66: !Sub 'PN_NATIONALREGISTRIES_INAD_OLDESTREQUESTMAXWAITINGSECONDS=${PnNationalRegistriesInadOldestRequestMaxWaitingSeconds}'
-        ContainerEnvEntry67: !Sub 'PN_NATIONALREGISTRIES_INAD_BATCHREQUESTDELAY=${PnNationalRegistriesInadBatchRequestDelay}'
-        ContainerEnvEntry68: !Sub 'PN_NATIONALREGISTRIES_INAD_BATCHREQUESTLOCKATMOST=${PnNationalRegistriesInadBatchRequestLockAtMost}'
-        ContainerEnvEntry69: !Sub 'PN_NATIONALREGISTRIES_INAD_BATCHREQUESTLOCKATLEAST=${PnNationalRegistriesInadBatchRequestLockAtLeast}'
-        ContainerEnvEntry70: !Sub 'PN_NATIONALREGISTRIES_POLLINGDELAY=${PnNationalRegistriesPollingDelay}'
-        ContainerEnvEntry71: !Sub 'PN_NATIONALREGISTRIES_POLLINGLOCKATMOST=${PnNationalRegistriesPollingLockAtMost}'
-        ContainerEnvEntry72: !Sub 'PN_NATIONALREGISTRIES_POLLINGLOCKATLEAST=${PnNationalRegistriesPollingLockAtLeast}'
-        ContainerEnvEntry73: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGFIRSTATTEMPTDELAYSECONDSPERCF=${PnNationalRegistriesInadPollingFirstAttemptDelaySecondsPerCf}'
-        ContainerEnvEntry74: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGFIRSTATTEMPTFIXEDDELAYSECONDS=${PnNationalRegistriesInadPollingFirstAttemptFixedDelaySeconds}'
-        ContainerEnvEntry75: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGERRORRETRYAFTER=${PnNationalRegistriesInadPollingErrorRetryAfter}'
-        ContainerEnvEntry76: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGINPROGRESSRETRYAFTER=${PnNationalRegistriesInadPollingInProgressRetryAfter}'
-        ContainerEnvEntry77: !Sub 'PN_NATIONALREGISTRIES_INAD_BATCHPOLLINGINPROGRESSMAXRETRY=${PnNationalRegistriesInadBatchPollingInProgressMaxRetry}'
-        ContainerEnvEntry78: !Sub 'PN_NATIONALREGISTRIES_INAD_BATCHPOLLINGMAXRETRY=${PnNationalRegistriesInadBatchPollingMaxRetry}'
-        ContainerEnvEntry79: !Sub 'PN_NATIONALREGISTRIES_TOPIC_POLLINGQUEUENAME=${NationalRegistriesPollingQueueName}'
-        ContainerEnvEntry80: !Sub 'PN_NATIONALREGISTRIES_DAO_REQUESTSTABLENAME=${PnNationalRegistriesRequestsTableName}'
-        ContainerEnvEntry81: !Sub 'PN_NATIONALREGISTRIES_DAO_BATCHESTABLENAME=${PnNationalRegistriesBatchesTableName}'
+        ContainerEnvEntry46: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTBATCHJOBLOCKATMOST=${InipecRequestBatchJobLockAtMostMillis}'
+        ContainerEnvEntry47: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTBATCHJOBLOCKATLEAST=${InipecRequestBatchJobLockAtLeastMillis}'
+        ContainerEnvEntry48: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGLOCKATMOST=${InipecPollingLockAtMostMillis}'
+        ContainerEnvEntry49: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGLOCKATLEAST=${InipecPollingLockAtLeastMillis}'
+        ContainerEnvEntry50: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTRECOVERYLOCKATMOST=${InipecRequestRecoveryLockAtMostMillis}'
+        ContainerEnvEntry51: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTRECOVERYLOCKATLEAST=${InipecRequestRecoveryLockAtLeastMillis}'
+        ContainerEnvEntry52: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGRECOVERYLOCKATMOST=${InipecPollingRecoveryLockAtMostMillis}'
+        ContainerEnvEntry53: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGRECOVERYLOCKATLEAST=${InipecPollingRecoveryLockAtLeastMillis}'
+        ContainerEnvEntry54: !Sub 'PN_NATIONALREGISTRIES_INIPEC_SQSRECOVERYLOCKATMOST=${InipecSqsRecoveryLockAtMostMillis}'
+        ContainerEnvEntry55: !Sub 'PN_NATIONALREGISTRIES_INIPEC_SQSRECOVERYLOCKATLEAST=${InipecSqsRecoveryLockAtLeastMillis}'
+        ContainerEnvEntry56: !Sub 'PN_NATIONALREGISTRIES_ANPR_ADDRESSCOMPOSITIONMODE=${AnprAddressCompositionMode}'
+        ContainerEnvEntry57: !Sub 'PN_NATIONALREGISTRIES_INFOCAMERE_CONNECTIONTIMEOUTMILLIS=${InfoCamereConnectionTimeoutMillis}'
+        ContainerEnvEntry58: !Sub 'PN_NATIONALREGISTRIES_INFOCAMERE_READTIMEOUTMILLIS=${InfoCamereReadTimeoutMillis}'
+        ContainerEnvEntry59: !Sub 'PN_NATIONALREGISTRIES_INFOCAMERE_MAXRETRYATTEMPTS=${InfoCamereMaxRetryAttempts}'
+        ContainerEnvEntry60: !Sub 'PN_NATIONALREGISTRIES_INFOCAMERE_RETRYONTIMEOUT=${InfoCamereRetryOnTimeout}'
+        ContainerEnvEntry61: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGFIRSTATTEMPTDELAYSECONDSPERCF=${InipecPollingFirstAttemptDelaySecondsPerCf}'
+        ContainerEnvEntry62: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGFIRSTATTEMPTFIXEDDELAYSECONDS=${InipecPollingFirstAttemptFixedDelaySeconds}'
+        ContainerEnvEntry63: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGERRORRETRYAFTER=${InipecPollingErrorRetryAfterSeconds}'
+        ContainerEnvEntry64: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGINPROGRESSRETRYAFTER=${InipecPollingInProgressRetryAfterSeconds}'
+        ContainerEnvEntry65: !Sub 'PN_NATIONALREGISTRIES_INAD_MAXBATCHSIZE=${InadMaxBatchRequestSize}'
+        ContainerEnvEntry66: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTOLDESTMAXWAITINGSECONDS=${InadRequestOldestMaxWaitingSeconds}'
+        ContainerEnvEntry67: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTBATCHJOBDELAY=${InadRequestBatchJobDelayMillis}'
+        ContainerEnvEntry68: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTBATCHJOBLOCKATMOST=${InadRequestBatchJobLockAtMostMillis}'
+        ContainerEnvEntry69: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTBATCHJOBLOCKATLEAST=${InadRequestBatchJobLockAtLeastMillis}'
+        ContainerEnvEntry70: !Sub 'PN_NATIONALREGISTRIES_POLLINGDELAY=${PollingDelayMillis}'
+        ContainerEnvEntry71: !Sub 'PN_NATIONALREGISTRIES_POLLINGLOCKATMOST=${PollingLockAtMostMillis}'
+        ContainerEnvEntry72: !Sub 'PN_NATIONALREGISTRIES_POLLINGLOCKATLEAST=${PollingLockAtLeastMillis}'
+        ContainerEnvEntry73: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGFIRSTATTEMPTDELAYSECONDSPERCF=${InadPollingFirstAttemptDelaySecondsPerCf}'
+        ContainerEnvEntry74: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGFIRSTATTEMPTFIXEDDELAYSECONDS=${InadPollingFirstAttemptFixedDelaySeconds}'
+        ContainerEnvEntry75: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGERRORRETRYAFTER=${InadPollingErrorRetryAfterSeconds}'
+        ContainerEnvEntry76: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGINPROGRESSRETRYAFTER=${InadPollingInProgressRetryAfterSeconds}'
+        ContainerEnvEntry77: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGINPROGRESSMAXRETRY=${InadPollingInProgressMaxRetry}'
+        ContainerEnvEntry78: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGERRORMAXRETRY=${InadPollingErrorMaxRetry}'
+        ContainerEnvEntry79: !Sub 'PN_NATIONALREGISTRIES_TOPIC_POLLINGQUEUENAME=${PollingQueueName}'
+        ContainerEnvEntry80: !Sub 'PN_NATIONALREGISTRIES_DAO_REQUESTSTABLENAME=${RequestsTableName}'
+        ContainerEnvEntry81: !Sub 'PN_NATIONALREGISTRIES_DAO_BATCHESTABLENAME=${BatchesTableName}'
         ContainerEnvEntry82: !Sub 'PN_NATIONALREGISTRIES_ENABLEINADMASSIVEAPI=${EnableInadMassiveApi}'
-        ContainerEnvEntry83: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTRETRYAFTER=${PnNationalRegistriesInipecRequestRetryAfter}'
+        ContainerEnvEntry83: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTRETRYAFTER=${InipecRequestRetryAfterSeconds}'
         ContainerEnvEntry84: !Sub 'PN_NATIONALREGISTRIES_ENABLEOLDINIPECFLOW=${EnableOldInipecFlow}'
-        ContainerEnvEntry85: !Sub 'PN_NATIONALREGISTRIES_TOPIC_GATEWAYRESPONSEQUEUENAME=${NationalRegistriesGatewayResponsesQueueName}'
-        ContainerEnvEntry86: !Sub 'PN_NATIONALREGISTRIES_INAD_BATCHREQUESTMAXRETRY=${PnNationalRegistriesInadBatchRequestMaxRetry}'
-        ContainerEnvEntry87: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTRETRYAFTER=${PnNationalRegistriesInadRequestRetryAfter}'
-        ContainerEnvEntry88: !Sub 'PN_NATIONALREGISTRIES_ANPR_ADDRESSMAXLENGTH=${AnprAddressMaxLength}'
+        ContainerEnvEntry85: !Sub 'PN_NATIONALREGISTRIES_TOPIC_GATEWAYRESPONSEQUEUENAME=${GatewayResponsesQueueName}'
+        ContainerEnvEntry86: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTMAXRETRY=${InadRequestMaxRetry}'
+        ContainerEnvEntry87: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTRETRYAFTER=${InadRequestRetryAfterSeconds}'
+        ContainerEnvEntry88: !Sub 'PN_NATIONALREGISTRIES_DAO_COUNTERTABLENAME=${CounterTableName}'
+        ContainerEnvEntry89: !Sub 'PN_NATIONALREGISTRIES_DAO_BATCHREQUESTTABLENAME=${BatchRequestTableName}'
+        ContainerEnvEntry90: !Sub 'PN_NATIONALREGISTRIES_DAO_BATCHPOLLINGTABLENAME=${BatchPollingTableName}'
+        ContainerEnvEntry91: !Sub 'PN_NATIONALREGISTRIES_ANPR_ADDRESSMAXLENGTH=${AnprAddressMaxLength}'
+
         # MicroServiceSecretAndSSMPrefix: !Sub '${SecretAndSSMPrefix}'
         MappedPaths: '/national-registries-private/*'
         ECSClusterName: !Ref ECSClusterName
@@ -855,7 +867,7 @@ Resources:
               - kms:Encrypt
               - kms:Decrypt
             Resource:
-              - !Ref PnBatchRequestEncryptKeyARN
+              - !Ref BatchRequestEncryptKeyArn
           - Effect: Allow
             Action:
               - dynamodb:GetItem
@@ -868,12 +880,12 @@ Resources:
               - !Ref BatchRequestTableArn
               - !Ref BatchPollingTableArn
               - !Ref ShedLockTableArn
-              - !Ref PnNationalRegistriesRequestsTableArn
-              - !Ref PnNationalRegistriesBatchesTableArn
+              - !Ref RequestsTableArn
+              - !Ref BatchesTableArn
               - !Sub '${BatchRequestTableArn}/index/*'
               - !Sub '${BatchPollingTableArn}/index/*'
-              - !Sub '${PnNationalRegistriesRequestsTableArn}/index/*'
-              - !Sub '${PnNationalRegistriesBatchesTableArn}/index/*'
+              - !Sub '${RequestsTableArn}/index/*'
+              - !Sub '${BatchesTableArn}/index/*'
 
           - Effect: Allow
             Action:
@@ -885,10 +897,10 @@ Resources:
               - sqs:ReceiveMessage
             Resource:
               - !Ref NationalRegistryGatewayOutputsQueueARN
-              - !Ref NationalRegistryGatewayInputsQueueARN
-              - !Ref NationalRegistryGatewayInputsDLQARN
-              - !Ref NationalRegistriesPollingQueueARN
-              - !Ref NationalRegistriesGatewayResponsesQueueARN
+              - !Ref GatewayInputsQueueArn
+              - !Ref GatewayInputsDLQArn
+              - !Ref PollingQueueArn
+              - !Ref GatewayResponsesQueueArn
           - Effect: Allow
             Action:
               - ssm:GetParameter
@@ -928,17 +940,17 @@ Resources:
                   - dynamodb:GetShardIterator
                   - dynamodb:ListStreams
                 Resource:
-                  - !Ref PnNationalRegistriesRequestsTableStreamArn
+                  - !Ref RequestsTableStreamArn
               - Sid: SendToNationalRegistryGatewayInputsDlq
                 Effect: Allow
                 Action:
                   - sqs:SendMessage
                 Resource:
-                  - !Ref NationalRegistryGatewayInputsDLQARN
+                  - !Ref GatewayInputsDLQArn
               - Effect: Allow
                 Action:
                   - kms:Decrypt
-                Resource: !Ref PnBatchRequestEncryptKeyARN
+                Resource: !Ref BatchRequestEncryptKeyArn
 
   NationalRegistriesToEventBusPipe:
     Type: AWS::Pipes::Pipe
@@ -946,11 +958,11 @@ Resources:
       Name: !Sub ${ProjectName}-national-registries-to-event-bus-pipe
       Description: 'Pipe from National Registries Queue to core event bus'
       RoleArn: !GetAtt NationalRegistriesToEventBusPipeRole.Arn
-      Source: !Ref NationalRegistriesGatewayResponsesQueueARN
+      Source: !Ref GatewayResponsesQueueArn
       SourceParameters:
         SqsQueueParameters:
-          BatchSize: !Ref NationalRegistriesPipeBatchSize
-          MaximumBatchingWindowInSeconds: !Ref NationalRegistriesPipeWindowSize
+          BatchSize: !Ref PipeBatchSize
+          MaximumBatchingWindowInSeconds: !Ref PipeWindowSizeSeconds
       Target: !Sub arn:aws:events:${AWS::Region}:${AWS::AccountId}:event-bus/${ProjectName}-CoreEventBus
       TargetParameters:
         EventBridgeEventBusParameters:
@@ -989,7 +1001,7 @@ Resources:
                   - 'sqs:ReceiveMessage'
                   - 'sqs:DeleteMessage'
                   - 'sqs:GetQueueAttributes'
-                Resource: !Ref NationalRegistriesGatewayResponsesQueueARN
+                Resource: !Ref GatewayResponsesQueueArn
         - PolicyName: !Sub ${ProjectName}-National-registries-target-policy
           PolicyDocument:
             Version: 2012-10-17
@@ -1005,7 +1017,7 @@ Resources:
     Properties:
       Name: pn-national-registries-request-error-pipe
       RoleArn: !GetAtt PnNationalRegistriesRequestErrorPipeRole.Arn
-      Source: !Ref PnNationalRegistriesRequestsTableStreamArn
+      Source: !Ref RequestsTableStreamArn
       SourceParameters:
         DynamoDBStreamParameters:
           StartingPosition: TRIM_HORIZON
@@ -1043,7 +1055,7 @@ Resources:
                     }
                   }
                 }
-      Target: !Ref NationalRegistryGatewayInputsDLQARN
+      Target: !Ref GatewayInputsDLQArn
       TargetParameters:
         InputTemplate: >-
           {
@@ -1086,20 +1098,20 @@ Resources:
                   - dynamodb:GetShardIterator
                   - dynamodb:ListStreams
                 Resource:
-                  - !Ref PnNationalRegistriesBatchesTableStreamArn
+                  - !Ref BatchesTableStreamArn
               - Sid: SendToNationalRegistryPollingQueue
                 Effect: Allow
                 Action:
                   - sqs:SendMessage
                 Resource:
-                  - !Ref NationalRegistriesPollingQueueARN
+                  - !Ref PollingQueueArn
 
   PnNationalRegistriesPollingPipe:
     Type: AWS::Pipes::Pipe
     Properties:
       Name: pn-national-registries-polling-pipe
       RoleArn: !GetAtt PnNationalRegistriesPollingPipeRole.Arn
-      Source: !Ref PnNationalRegistriesBatchesTableStreamArn
+      Source: !Ref BatchesTableStreamArn
       SourceParameters:
         DynamoDBStreamParameters:
           StartingPosition: TRIM_HORIZON
@@ -1126,7 +1138,7 @@ Resources:
                     }
                   }
                 }
-      Target: !Ref NationalRegistriesPollingQueueARN
+      Target: !Ref PollingQueueArn
       TargetParameters:
         SqsQueueParameters:
           MessageGroupId: $.dynamodb.NewImage.batchId.S
@@ -1145,7 +1157,7 @@ Resources:
     Properties:
       Name: pn-national-registries-completed-request-pipe
       RoleArn: !GetAtt PnNationalRegistriesCompletedRequestPipeRole.Arn
-      Source: !Ref PnNationalRegistriesRequestsTableStreamArn
+      Source: !Ref RequestsTableStreamArn
 
       SourceParameters:
         DynamoDBStreamParameters:
@@ -1200,7 +1212,7 @@ Resources:
                   }
                 }
 
-      Target: !Ref NationalRegistriesGatewayResponsesQueueARN
+      Target: !Ref GatewayResponsesQueueArn
       TargetParameters:
         InputTemplate: >
           <$.dynamodb.NewImage.resultPayload.S>
@@ -1235,17 +1247,16 @@ Resources:
                   - dynamodb:GetShardIterator
                   - dynamodb:ListStreams
                 Resource:
-                  - !Ref PnNationalRegistriesRequestsTableStreamArn
-
+                  - !Ref RequestsTableStreamArn
               - Effect: Allow
                 Action:
                   - sqs:SendMessage
                 Resource:
-                  - !Ref NationalRegistriesGatewayResponsesQueueARN
+                  - !Ref GatewayResponsesQueueArn
               - Effect: Allow
                 Action:
                   - kms:Decrypt
-                Resource: !Ref PnBatchRequestEncryptKeyARN
+                Resource: !Ref BatchRequestEncryptKeyArn
 
   NationalRegistryApiGateway:
     Type: AWS::CloudFormation::Stack
@@ -1331,7 +1342,7 @@ Resources:
               - sqs:ReceiveMessage
               - sqs:SendMessage
             Resource:
-              - !Ref PnNationalRegistriesCertificateDLQARN
+              - !Ref CertificateDLQArn
                   
   CertificateRenewalCodeBuildServiceRole:
     Type: AWS::IAM::Role
@@ -1406,7 +1417,7 @@ Resources:
             Value: !Sub ${InfoCamereSigningKeyAlias}-next
           - Name: PARAM_NAME
             Type: PLAINTEXT
-            Value: !Sub ${InfoCamereAuth}-next
+            Value: !Sub ${InfoCamereCertPath}-next
 
   InfocamereCertRenewalCodebuildAlarms:
     Type: AWS::CloudFormation::Stack
@@ -1463,10 +1474,10 @@ Resources:
             Value: !Ref AdeFQDN
           - Name: SECRET_ID
             Type: PLAINTEXT
-            Value: !Sub ${AdESSLSecret}-next
+            Value: !Sub ${AdeSslSecret}-next
           - Name: PARAM_NAME
             Type: PLAINTEXT
-            Value: !Sub ${AdESSL}-next
+            Value: !Sub ${AdeSslCertParameterName}-next
 
   AdeCertRenewalCodebuildAlarms:
     Type: AWS::CloudFormation::Stack
@@ -1510,7 +1521,7 @@ Resources:
                   - sqs:SendMessage
                 Effect: Allow
                 Resource:
-                  - !Ref PnNationalRegistriesCertificateDLQARN                  
+                  - !Ref CertificateDLQArn
                   
   InfocamereScheduledRule:
     Type: AWS::Events::Rule
@@ -1521,7 +1532,7 @@ Resources:
       RoleArn: !GetAtt "CertificateRenewalCodeBuildRole.Arn"
       Targets: 
         - Id: "CertRenewalAlarm"
-          Arn: !Ref PnNationalRegistriesCertificateDLQARN
+          Arn: !Ref CertificateDLQArn
         - Id: "CertRenewalRunner"
           RoleArn: !GetAtt "CertificateRenewalCodeBuildRole.Arn"
           Arn: 
@@ -1538,7 +1549,7 @@ Resources:
       RoleArn: !GetAtt "CertificateRenewalCodeBuildRole.Arn"
       Targets: 
         - Id: "CertRenewalAlarm"
-          Arn: !Ref PnNationalRegistriesCertificateDLQARN
+          Arn: !Ref CertificateDLQArn
         - Id: "CertRenewalRunner"
           RoleArn: !GetAtt "CertificateRenewalCodeBuildRole.Arn"
           Arn: 
@@ -1550,7 +1561,7 @@ Resources:
     Type: AWS::SQS::QueuePolicy
     Properties:
       Queues:
-        - !Ref "PnNationalRegistriesCertificateDLQURL"
+        - !Ref CertificateDLQUrl
       PolicyDocument:
         Statement:
           - Sid: "SendEventsToDLQ"
@@ -1561,4 +1572,4 @@ Resources:
             Action: 
               - "SQS:SendMessage"
             Resource:
-              - !Ref "PnNationalRegistriesCertificateDLQARN"
+              - !Ref CertificateDLQArn

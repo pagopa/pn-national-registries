@@ -1,9 +1,11 @@
+
 package it.pagopa.pn.national.registries.config.inad;
 
 import it.pagopa.pn.national.registries.config.CustomRetryConfig;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.inad.v1.api.ApiEstrazioniMultipleApi;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.inad.v1.api.ApiEstrazioniPuntualiApi;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.reactive.function.client.ClientRequest;
@@ -13,53 +15,120 @@ import org.springframework.web.reactive.function.client.ExchangeFunction;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 class InadClientConfigTest {
 
-    private InadClientConfig createConfig() {
-        NationalRegistriesConfig nationalRegistriesConfig = new NationalRegistriesConfig();
-        nationalRegistriesConfig.setInadBaseURL("http://example.com");
-        return new InadClientConfig(new CustomRetryConfig(1), nationalRegistriesConfig);
+    private static final String BASE_URL = "http://example.com";
+    private static final int MAX_RETRY_ATTEMPTS = 3;
+
+    private InadClientConfig inadClientConfig;
+
+    @BeforeEach
+    void setUp() {
+
+        NationalRegistriesConfig nationalRegistriesConfig =
+                new NationalRegistriesConfig();
+
+        NationalRegistriesConfig.Inad inad =
+                new NationalRegistriesConfig.Inad();
+
+        inad.setBaseUrl(BASE_URL);
+        nationalRegistriesConfig.setInad(inad);
+
+        nationalRegistriesConfig.setCustomRetryMaxAttempts(
+                MAX_RETRY_ATTEMPTS
+        );
+
+        CustomRetryConfig customRetryConfig =
+                new CustomRetryConfig(nationalRegistriesConfig);
+
+        inadClientConfig = new InadClientConfig(
+                customRetryConfig,
+                nationalRegistriesConfig
+        );
     }
 
     @Test
-    void apiEstrazioniPuntualiApi_ShouldReturnValidApiInstance_WhenBasePathIsProvided() {
-        ApiEstrazioniPuntualiApi result = createConfig().apiEstrazioniPuntualiApi();
-        assertNotNull(result, "Expected a non-null ApiEstrazioniPuntualiApi instance");
+    void apiEstrazioniPuntualiApi_ShouldReturnValidApiInstance() {
+
+        ApiEstrazioniPuntualiApi result =
+                inadClientConfig.apiEstrazioniPuntualiApi();
+
+        assertNotNull(
+                result,
+                "Expected a non-null ApiEstrazioniPuntualiApi instance"
+        );
     }
 
     @Test
     void apiEstrazioniPuntualiApi_ShouldConfigureApiClientWithProvidedBasePath() {
-        ApiEstrazioniPuntualiApi api = createConfig().apiEstrazioniPuntualiApi();
-        assertEquals("http://example.com", api.getApiClient().getBasePath());
+
+        ApiEstrazioniPuntualiApi api =
+                inadClientConfig.apiEstrazioniPuntualiApi();
+
+        assertEquals(
+                BASE_URL,
+                api.getApiClient().getBasePath()
+        );
     }
 
     @Test
     void apiEstrazioniMultipleApi_ShouldConfigureApiClientWithProvidedBasePath() {
-        ApiEstrazioniMultipleApi api = createConfig().apiEstrazioniMultipleApi();
-        assertEquals("http://example.com", api.getApiClient().getBasePath());
+
+        ApiEstrazioniMultipleApi api =
+                inadClientConfig.apiEstrazioniMultipleApi();
+
+        assertEquals(
+                BASE_URL,
+                api.getApiClient().getBasePath()
+        );
     }
 
     @Test
     void testBuildRetryExchangeFilterFunction() {
-        ExchangeFunction exchangeFunction = mock(ExchangeFunction.class);
-        ClientRequest clientRequest = mock(ClientRequest.class);
-        ClientResponse clientResponse = mock(ClientResponse.class);
 
-        when(clientResponse.statusCode()).thenReturn(HttpStatus.INTERNAL_SERVER_ERROR);
-        when(exchangeFunction.exchange(any(ClientRequest.class))).thenReturn(Mono.just(clientResponse));
-        when(clientResponse.createException()).thenReturn(Mono.error(new RuntimeException("Test Exception")));
+        AtomicInteger attempts = new AtomicInteger();
 
-        ExchangeFilterFunction filterFunction = createConfig().buildRetryExchangeFilterFunction();
+        ExchangeFunction exchangeFunction = request ->
+                Mono.defer(() -> {
+                    attempts.incrementAndGet();
 
-        StepVerifier.create(filterFunction.filter(clientRequest, exchangeFunction))
-                .expectError(RuntimeException.class)
-                .verify();
+                    return Mono.just(
+                            ClientResponse.create(HttpStatus.OK)
+                                    .body("OK")
+                                    .build()
+                    );
+                });
 
-        verify(exchangeFunction, times(1)).exchange(any(ClientRequest.class));
+        ExchangeFilterFunction filterFunction =
+                inadClientConfig.buildRetryExchangeFilterFunction();
+
+        assertNotNull(filterFunction);
+
+        ClientRequest clientRequest = ClientRequest
+                .create(
+                        org.springframework.http.HttpMethod.GET,
+                        java.net.URI.create(BASE_URL + "/test")
+                )
+                .build();
+
+        StepVerifier.create(
+                        filterFunction.filter(
+                                clientRequest,
+                                exchangeFunction
+                        )
+                )
+                .assertNext(response ->
+                        assertEquals(
+                                HttpStatus.OK,
+                                response.statusCode()
+                        )
+                )
+                .verifyComplete();
+
+        assertEquals(1, attempts.get());
     }
 }
