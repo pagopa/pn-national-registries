@@ -15,11 +15,11 @@ Parameters:
     Default: 2
     Description: 'Maximum number of SQS messages read per batch by the pipe that forwards responses to the core event bus.'
 
-  GatewayOutputsQueueName:
+  NationalRegistryGatewayOutputsQueueName:
     Type: String
     Description: 'Name of the SQS queue where the service publishes gateway output messages.'
 
-  GatewayOutputsQueueArn:
+  NationalRegistryGatewayOutputsQueueARN:
     Type: String
     Description: 'ARN of the gateway output queue'
 
@@ -753,7 +753,7 @@ Resources:
         ContainerEnvEntry12: !Sub 'PN_NATIONALREGISTRIES_INFOCAMERE_BASEURL=${InfoCamereBaseUrl}'
         ContainerEnvEntry13: !Sub 'PN_NATIONALREGISTRIES_INFOCAMERE_CLIENTID=${InfoCamereClientId}'
         ContainerEnvEntry14: !Sub 'PN_NATIONALREGISTRIES_INFOCAMERE_CERTPATH=${InfoCamereCertPath}'
-        ContainerEnvEntry15: !Sub 'PN_NATIONALREGISTRIES_TOPIC_OUTPUTQUEUENAME=${GatewayOutputsQueueName}'
+        ContainerEnvEntry15: !Sub 'PN_NATIONALREGISTRIES_TOPIC_OUTPUTQUEUENAME=${NationalRegistryGatewayOutputsQueueName}'
         ContainerEnvEntry16: !Sub 'PN_NATIONALREGISTRIES_ENABLECXIDVALIDATION=${EnableCxIdValidation}'
         ContainerEnvEntry17: !Sub 'PN_NATIONALREGISTRIES_IPA_BASEURL=${IpaBaseUrl}'
         ContainerEnvEntry18: !Sub 'PN_NATIONALREGISTRIES_IPA_SECRET=${IpaSecret}'
@@ -839,7 +839,7 @@ Resources:
         AlbSecurityGroup: !Ref AlbSecurityGroup
         EcsDefaultSecurityGroup: !Ref EcsDefaultSecurityGroup
         LoadBalancerListenerArn: !Ref ApplicationLoadBalancerListenerArn
-        LoadBalancerRulePriority: !Ref MicroserviceNumber
+        LoadbalancerRulePriority: !Ref MicroserviceNumber
         TaskRoleManagedPolicyArn: !Ref NationalRegistryMicroserviceTaskManagedPolicy
         EcsLogGroup: !Ref EcsLogGroup
         LogAlarmStrategyV1: !Ref LogAlarmStrategy
@@ -896,7 +896,7 @@ Resources:
               - sqs:GetQueueAttributes
               - sqs:ReceiveMessage
             Resource:
-              - !Ref GatewayOutputsQueueArn
+              - !Ref NationalRegistryGatewayOutputsQueueARN
               - !Ref GatewayInputsQueueArn
               - !Ref GatewayInputsDLQArn
               - !Ref PollingQueueArn
