@@ -2,7 +2,6 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: Some storage with input and output
 
 Parameters:
-  # Deployment and nested CloudFormation stacks
   ProjectName:
     Type: String
     Description: Nome dell'ambiente destinazione
@@ -467,8 +466,8 @@ Resources:
 
 #Necessario a causa di bug script deploy
 Outputs:
-  BatchRequestEncryptKeyARN:
-    Description: BatchRequestEncryptKeyARN
+  PnBatchRequestEncryptKeyARN:
+    Description: PnBatchRequestEncryptKeyARN
     Value: !Sub '${PnBatchRequestEncryptKey.Arn}'
   # AnprPDNDSessionTokenSigningKeyARN:
   #   Description: AnprPDNDSessionTokenSigningKeyARN
@@ -536,13 +535,13 @@ Outputs:
 
 
   # National Registries Certificate renewal alarm DLQ
-  CertificateDLQName:
+  PnNationalRegistriesCertificateDLQName:
     Value: !GetAtt PnNationalRegistriesCertificateDLQ.Outputs.QueueName
-  CertificateDLQUrl:
+  PnNationalRegistriesCertificateDLQURL:
     Value: !GetAtt PnNationalRegistriesCertificateDLQ.Outputs.QueueURL
-  CertificateDLQArn:
+  PnNationalRegistriesCertificateDLQARN:
     Value: !GetAtt PnNationalRegistriesCertificateDLQ.Outputs.QueueARN
-  CertificateDLQAlarmArn:
+  PnNationalRegistriesCertificateDLQAlarmARN:
     Value: !GetAtt PnNationalRegistriesCertificateDLQ.Outputs.SqsDLQAlarmArn
 
   # PnNationalRegistryGatewayInputs Queue

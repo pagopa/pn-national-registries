@@ -829,7 +829,9 @@ Resources:
         ContainerEnvEntry88: !Sub 'PN_NATIONALREGISTRIES_DAO_COUNTERTABLENAME=${CounterTableName}'
         ContainerEnvEntry89: !Sub 'PN_NATIONALREGISTRIES_DAO_BATCHREQUESTTABLENAME=${BatchRequestTableName}'
         ContainerEnvEntry90: !Sub 'PN_NATIONALREGISTRIES_DAO_BATCHPOLLINGTABLENAME=${BatchPollingTableName}'
-          # MicroServiceSecretAndSSMPrefix: !Sub '${SecretAndSSMPrefix}'
+        ContainerEnvEntry91: !Sub 'PN_NATIONALREGISTRIES_ANPR_ADDRESSMAXLENGTH=${AnprAddressMaxLength}'
+
+        # MicroServiceSecretAndSSMPrefix: !Sub '${SecretAndSSMPrefix}'
         MappedPaths: '/national-registries-private/*'
         ECSClusterName: !Ref ECSClusterName
         Subnets: !Ref VpcEgressSubnetsIds
@@ -1062,7 +1064,7 @@ Resources:
             "recipientType": "<$.dynamodb.NewImage.recipientType.S>",
             "domicileType": "<$.dynamodb.NewImage.domicileType.S>",
             "referenceRequestDate": "<$.dynamodb.NewImage.referenceRequestDate.S>",
-            "CxId": "<$.dynamodb.NewImage.clientId.S>"
+            "pnNationalRegistriesCxId": "<$.dynamodb.NewImage.clientId.S>"
           }
 
   PnNationalRegistriesPollingPipeRole:
@@ -1559,7 +1561,7 @@ Resources:
     Type: AWS::SQS::QueuePolicy
     Properties:
       Queues:
-        - !Ref PnNationalRegistriesCertificateDLQARN
+        - !Ref PnNationalRegistriesCertificateDLQURL
       PolicyDocument:
         Statement:
           - Sid: "SendEventsToDLQ"
