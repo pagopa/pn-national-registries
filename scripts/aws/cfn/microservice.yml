@@ -5,7 +5,7 @@ Transform:
   - UpdateDeploymentTransform
 
 Parameters:
-  PipeWindowSize:
+  PipeWindowSizeSeconds:
     Type: Number
     Default: 30
     Description: 'Maximum time the response pipe waits to collect a batch of SQS messages, in seconds.'
@@ -250,42 +250,42 @@ Parameters:
     Description: 'Query limit for National Registries Tables'
     Default: 1000
 
-  BatchRequestTtl:
+  BatchRequestTtlSeconds:
     Type: Number
     Description: 'TTL in seconds for persisted batch request data.'
     Default: 1209600
 
-  InipecRequestBatchJobDelay:
+  InipecRequestBatchJobDelayMillis:
     Type: Number
     Description: 'Delay between executions of the INIPEC batch submission job, in milliseconds.'
     Default: 5000
 
-  InipecRequestBatchJobLockAtMost:
+  InipecRequestBatchJobLockAtMostMillis:
     Type: Number
     Description: 'Maximum duration of the distributed lock for INIPEC batch submission, in milliseconds.'
     Default: 27000
 
-  InipecRequestBatchJobLockAtLeast:
+  InipecRequestBatchJobLockAtLeastMillis:
     Type: Number
     Description: 'Minimum duration of the distributed lock for INIPEC batch submission, in milliseconds.'
     Default: 22000
 
-  InipecRequestRecoveryDelay:
+  InipecRequestRecoveryDelayMillis:
     Type: Number
     Description: 'Delay between runs of the INIPEC batch request recovery job, in milliseconds.'
     Default: 30000
 
-  InipecRequestRecoveryLockAtMost:
+  InipecRequestRecoveryLockAtMostMillis:
     Type: Number
     Description: 'Maximum duration of the distributed lock for INIPEC request recovery, in milliseconds.'
     Default: 30000
 
-  InipecRequestRecoveryLockAtLeast:
+  InipecRequestRecoveryLockAtLeastMillis:
     Type: Number
     Description: 'Minimum duration of the distributed lock for INIPEC request recovery, in milliseconds.'
     Default: 1000
 
-  InipecRequestRecoveryAfter:
+  InipecRequestRecoveryAfterSeconds:
     Type: Number
     Description: 'Age at which unfinished INIPEC batch requests become eligible for recovery, in seconds.'
     Default: 3600
@@ -295,37 +295,37 @@ Parameters:
     Description: 'Maximum retries for a failed INIPEC batch submission.'
     Default: 3
 
-  InipecPollingDelay:
+  InipecPollingDelayMillis:
     Type: Number
     Description: 'Legacy property Delay between executions of the INIPEC batch result polling job, in milliseconds.'
     Default: 30000
 
-  InipecPollingLockAtMost:
+  InipecPollingLockAtMostMillis:
     Type: Number
     Description: 'Legacy property Maximum duration of the distributed lock for INIPEC batch polling, in milliseconds.'
     Default: 30000
 
-  InipecPollingLockAtLeast:
+  InipecPollingLockAtLeastMillis:
     Type: Number
     Description: 'Legacy property Minimum duration of the distributed lock for INIPEC batch polling, in milliseconds.'
     Default: 1000
 
-  InipecPollingRecoveryDelay:
+  InipecPollingRecoveryDelayMillis:
     Type: Number
     Description: 'Delay between runs of the INIPEC polling recovery job, in milliseconds.'
     Default: 30000
 
-  InipecPollingRecoveryLockAtMost:
+  InipecPollingRecoveryLockAtMostMillis:
     Type: Number
     Description: 'Maximum duration of the distributed lock for INIPEC polling recovery, in milliseconds.'
     Default: 30000
 
-  InipecPollingRecoveryLockAtLeast:
+  InipecPollingRecoveryLockAtLeastMillis:
     Type: Number
     Description: 'Minimum duration of the distributed lock for INIPEC polling recovery, in milliseconds.'
     Default: 1000
 
-  InipecPollingRecoveryAfter:
+  InipecPollingRecoveryAfterSeconds:
     Type: Number
     Description: 'Age at which stalled INIPEC polling records become eligible for recovery, in seconds.'
     Default: 3600
@@ -345,17 +345,17 @@ Parameters:
     Description: 'Maximum number of requests that can be included in an INIPEC batch submission.'
     Default: 100
 
-  InipecSqsRecoveryDelay:
+  InipecSqsRecoveryDelayMillis:
     Type: Number
     Description: 'Delay between runs of the job that recovers INIPEC results not yet sent to SQS, in milliseconds.'
     Default: 30000
 
-  InipecSqsRecoveryLockAtMost:
+  InipecSqsRecoveryLockAtMostMillis:
     Type: Number
     Description: 'Maximum duration of the distributed lock for INIPEC SQS delivery recovery, in milliseconds.'
     Default: 30000
 
-  InipecSqsRecoveryLockAtLeast:
+  InipecSqsRecoveryLockAtLeastMillis:
     Type: Number
     Description: 'Minimum duration of the distributed lock for INIPEC SQS delivery recovery, in milliseconds.'
     Default: 1000
@@ -374,17 +374,17 @@ Parameters:
     Description: 'Fixed delay before the first INIPEC polling attempt, in seconds, before adding the per-tax-code delay.'
     Default: 300
 
-  InipecPollingErrorRetryAfter:
+  InipecPollingErrorRetryAfterSeconds:
     Type: Number
     Description: 'Delay before retrying INIPEC polling after an error, in seconds.'
     Default: 3600
 
-  InipecPollingInProgressRetryAfter:
+  InipecPollingInProgressRetryAfterSeconds:
     Type: Number
     Description: 'Delay before polling an INIPEC batch that is still being processed, in seconds.'
     Default: 3600
 
-  InadRequestRetryAfter:
+  InadRequestRetryAfterSeconds:
     Type: Number
     Description: 'Delay before retrying a failed INAD batch submission, in seconds.'
     Default: 3600
@@ -404,17 +404,17 @@ Parameters:
     Description: 'Age in seconds at which the oldest queued request can trigger submission of a partially filled INAD batch.'
     Default: 300
 
-  InadRequestBatchJobDelay:
+  InadRequestBatchJobDelayMillis:
     Type: Number
     Description: 'Delay between executions of the INAD batch submission job, in milliseconds.'
     Default: 5000
 
-  InadRequestBatchJobLockAtMost:
+  InadRequestBatchJobLockAtMostMillis:
     Type: Number
     Description: 'Maximum duration of the distributed lock for INAD batch submission, in milliseconds.'
     Default: 27000
 
-  InadRequestBatchJobLockAtLeast:
+  InadRequestBatchJobLockAtLeastMillis:
     Type: Number
     Description: 'Minimum duration of the distributed lock for INAD batch submission, in milliseconds.'
     Default: 22000
@@ -424,17 +424,17 @@ Parameters:
     Description: 'Maximum retries for a failed INAD batch submission.'
     Default: 3
 
-  PollingDelay:
+  PollingDelayMillis:
     Type: Number
     Description: 'Configured interval for INAD batch result polling, in milliseconds.'
     Default: 30000
 
-  PollingLockAtMost:
+  PollingLockAtMostMillis:
     Type: Number
     Description: 'Maximum duration of the distributed lock for INAD batch polling, in milliseconds.'
     Default: 30000
 
-  PollingLockAtLeast:
+  PollingLockAtLeastMillis:
     Type: Number
     Description: 'Minimum duration of the distributed lock for INAD batch polling, in milliseconds.'
     Default: 1000
@@ -449,17 +449,17 @@ Parameters:
     Description: 'Fixed delay before the first INAD polling attempt, in seconds, before adding the per-tax-code delay.'
     Default: 300
 
-  InadPollingErrorRetryAfter:
+  InadPollingErrorRetryAfterSeconds:
     Type: Number
     Description: 'Delay before retrying INAD polling after an error, in seconds.'
     Default: 3600
 
-  InadPollingInProgressRetryAfter:
+  InadPollingInProgressRetryAfterSeconds:
     Type: Number
     Description: 'Delay before polling an INAD batch that is still being processed, in seconds.'
     Default: 3600
 
-  InipecRequestRetryAfter:
+  InipecRequestRetryAfterSeconds:
     Type: Number
     Description: 'Delay before retrying a failed INIPEC batch submission, in seconds.'
     Default: 3600
@@ -757,16 +757,16 @@ Resources:
         ContainerEnvEntry16: !Sub 'PN_NATIONALREGISTRIES_ENABLECXIDVALIDATION=${EnableCxIdValidation}'
         ContainerEnvEntry17: !Sub 'PN_NATIONALREGISTRIES_IPA_BASEURL=${IpaBaseUrl}'
         ContainerEnvEntry18: !Sub 'PN_NATIONALREGISTRIES_IPA_SECRET=${IpaSecret}'
-        ContainerEnvEntry19: !Sub 'PN_NATIONALREGISTRIES_BATCHREQUESTTTL=${BatchRequestTtl}'
-        ContainerEnvEntry20: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTBATCHJOBDELAY=${InipecRequestBatchJobDelay}'
-        ContainerEnvEntry21: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTRECOVERYDELAY=${InipecRequestRecoveryDelay}'
-        ContainerEnvEntry22: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTRECOVERYAFTER=${InipecRequestRecoveryAfter}'
+        ContainerEnvEntry19: !Sub 'PN_NATIONALREGISTRIES_BATCHREQUESTTTL=${BatchRequestTtlSeconds}'
+        ContainerEnvEntry20: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTBATCHJOBDELAY=${InipecRequestBatchJobDelayMillis}'
+        ContainerEnvEntry21: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTRECOVERYDELAY=${InipecRequestRecoveryDelayMillis}'
+        ContainerEnvEntry22: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTRECOVERYAFTER=${InipecRequestRecoveryAfterSeconds}'
         ContainerEnvEntry23: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTMAXRETRY=${InipecRequestMaxRetry}'
-        ContainerEnvEntry24: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGDELAY=${InipecPollingDelay}'
-        ContainerEnvEntry25: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGRECOVERYDELAY=${InipecPollingRecoveryDelay}'
-        ContainerEnvEntry26: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGRECOVERYAFTER=${InipecPollingRecoveryAfter}'
+        ContainerEnvEntry24: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGDELAY=${InipecPollingDelayMillis}'
+        ContainerEnvEntry25: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGRECOVERYDELAY=${InipecPollingRecoveryDelayMillis}'
+        ContainerEnvEntry26: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGRECOVERYAFTER=${InipecPollingRecoveryAfterSeconds}'
         ContainerEnvEntry27: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGERRORMAXRETRY=${InipecPollingErrorMaxRetry}'
-        ContainerEnvEntry28: !Sub 'PN_NATIONALREGISTRIES_INIPEC_SQSRECOVERYDELAY=${InipecSqsRecoveryDelay}'
+        ContainerEnvEntry28: !Sub 'PN_NATIONALREGISTRIES_INIPEC_SQSRECOVERYDELAY=${InipecSqsRecoveryDelayMillis}'
         ContainerEnvEntry29: !Sub 'PN_NATIONALREGISTRIES_ADE_CHECKCFTRUSTSECRET=${AdeCheckCfTrustSecret}'
         ContainerEnvEntry30: !Sub 'PN_NATIONALREGISTRIES_ADE_LEGALTRUSTSECRET=${AdeLegalTrustSecret}'
         ContainerEnvEntry31: !Sub 'PN_NATIONALREGISTRIES_ANPR_TRUSTSECRET=${AnprTrustSecret}'
@@ -784,16 +784,16 @@ Resources:
         ContainerEnvEntry43: !Sub 'PN_NATIONALREGISTRIES_ENABLEPFPECFALLBACKFLOW=${EnablePfPecFallbackFlow}'
         ContainerEnvEntry44: !Sub 'PN_NATIONALREGISTRIES_QUERYLIMIT=${QueryLimit}'
         ContainerEnvEntry45: !Sub 'PN_NATIONALREGISTRIES_DAO_SHEDLOCKTABLENAME=${ShedLockTableName}'
-        ContainerEnvEntry46: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTBATCHJOBLOCKATMOST=${InipecRequestBatchJobLockAtMost}'
-        ContainerEnvEntry47: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTBATCHJOBLOCKATLEAST=${InipecRequestBatchJobLockAtLeast}'
-        ContainerEnvEntry48: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGLOCKATMOST=${InipecPollingLockAtMost}'
-        ContainerEnvEntry49: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGLOCKATLEAST=${InipecPollingLockAtLeast}'
-        ContainerEnvEntry50: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTRECOVERYLOCKATMOST=${InipecRequestRecoveryLockAtMost}'
-        ContainerEnvEntry51: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTRECOVERYLOCKATLEAST=${InipecRequestRecoveryLockAtLeast}'
-        ContainerEnvEntry52: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGRECOVERYLOCKATMOST=${InipecPollingRecoveryLockAtMost}'
-        ContainerEnvEntry53: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGRECOVERYLOCKATLEAST=${InipecPollingRecoveryLockAtLeast}'
-        ContainerEnvEntry54: !Sub 'PN_NATIONALREGISTRIES_INIPEC_SQSRECOVERYLOCKATMOST=${InipecSqsRecoveryLockAtMost}'
-        ContainerEnvEntry55: !Sub 'PN_NATIONALREGISTRIES_INIPEC_SQSRECOVERYLOCKATLEAST=${InipecSqsRecoveryLockAtLeast}'
+        ContainerEnvEntry46: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTBATCHJOBLOCKATMOST=${InipecRequestBatchJobLockAtMostMillis}'
+        ContainerEnvEntry47: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTBATCHJOBLOCKATLEAST=${InipecRequestBatchJobLockAtLeastMillis}'
+        ContainerEnvEntry48: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGLOCKATMOST=${InipecPollingLockAtMostMillis}'
+        ContainerEnvEntry49: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGLOCKATLEAST=${InipecPollingLockAtLeastMillis}'
+        ContainerEnvEntry50: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTRECOVERYLOCKATMOST=${InipecRequestRecoveryLockAtMostMillis}'
+        ContainerEnvEntry51: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTRECOVERYLOCKATLEAST=${InipecRequestRecoveryLockAtLeastMillis}'
+        ContainerEnvEntry52: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGRECOVERYLOCKATMOST=${InipecPollingRecoveryLockAtMostMillis}'
+        ContainerEnvEntry53: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGRECOVERYLOCKATLEAST=${InipecPollingRecoveryLockAtLeastMillis}'
+        ContainerEnvEntry54: !Sub 'PN_NATIONALREGISTRIES_INIPEC_SQSRECOVERYLOCKATMOST=${InipecSqsRecoveryLockAtMostMillis}'
+        ContainerEnvEntry55: !Sub 'PN_NATIONALREGISTRIES_INIPEC_SQSRECOVERYLOCKATLEAST=${InipecSqsRecoveryLockAtLeastMillis}'
         ContainerEnvEntry56: !Sub 'PN_NATIONALREGISTRIES_ANPR_ADDRESSCOMPOSITIONMODE=${AnprAddressCompositionMode}'
         ContainerEnvEntry57: !Sub 'PN_NATIONALREGISTRIES_INFOCAMERE_CONNECTIONTIMEOUTMILLIS=${InfoCamereConnectionTimeoutMillis}'
         ContainerEnvEntry58: !Sub 'PN_NATIONALREGISTRIES_INFOCAMERE_READTIMEOUTMILLIS=${InfoCamereReadTimeoutMillis}'
@@ -801,31 +801,31 @@ Resources:
         ContainerEnvEntry60: !Sub 'PN_NATIONALREGISTRIES_INFOCAMERE_RETRYONTIMEOUT=${InfoCamereRetryOnTimeout}'
         ContainerEnvEntry61: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGFIRSTATTEMPTDELAYSECONDSPERCF=${InipecPollingFirstAttemptDelaySecondsPerCf}'
         ContainerEnvEntry62: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGFIRSTATTEMPTFIXEDDELAYSECONDS=${InipecPollingFirstAttemptFixedDelaySeconds}'
-        ContainerEnvEntry63: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGERRORRETRYAFTER=${InipecPollingErrorRetryAfter}'
-        ContainerEnvEntry64: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGINPROGRESSRETRYAFTER=${InipecPollingInProgressRetryAfter}'
+        ContainerEnvEntry63: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGERRORRETRYAFTER=${InipecPollingErrorRetryAfterSeconds}'
+        ContainerEnvEntry64: !Sub 'PN_NATIONALREGISTRIES_INIPEC_POLLINGINPROGRESSRETRYAFTER=${InipecPollingInProgressRetryAfterSeconds}'
         ContainerEnvEntry65: !Sub 'PN_NATIONALREGISTRIES_INAD_MAXBATCHSIZE=${InadMaxBatchRequestSize}'
         ContainerEnvEntry66: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTOLDESTMAXWAITINGSECONDS=${InadRequestOldestMaxWaitingSeconds}'
-        ContainerEnvEntry67: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTBATCHJOBDELAY=${InadRequestBatchJobDelay}'
-        ContainerEnvEntry68: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTBATCHJOBLOCKATMOST=${InadRequestBatchJobLockAtMost}'
-        ContainerEnvEntry69: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTBATCHJOBLOCKATLEAST=${InadRequestBatchJobLockAtLeast}'
-        ContainerEnvEntry70: !Sub 'PN_NATIONALREGISTRIES_POLLINGDELAY=${PollingDelay}'
-        ContainerEnvEntry71: !Sub 'PN_NATIONALREGISTRIES_POLLINGLOCKATMOST=${PollingLockAtMost}'
-        ContainerEnvEntry72: !Sub 'PN_NATIONALREGISTRIES_POLLINGLOCKATLEAST=${PollingLockAtLeast}'
+        ContainerEnvEntry67: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTBATCHJOBDELAY=${InadRequestBatchJobDelayMillis}'
+        ContainerEnvEntry68: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTBATCHJOBLOCKATMOST=${InadRequestBatchJobLockAtMostMillis}'
+        ContainerEnvEntry69: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTBATCHJOBLOCKATLEAST=${InadRequestBatchJobLockAtLeastMillis}'
+        ContainerEnvEntry70: !Sub 'PN_NATIONALREGISTRIES_POLLINGDELAY=${PollingDelayMillis}'
+        ContainerEnvEntry71: !Sub 'PN_NATIONALREGISTRIES_POLLINGLOCKATMOST=${PollingLockAtMostMillis}'
+        ContainerEnvEntry72: !Sub 'PN_NATIONALREGISTRIES_POLLINGLOCKATLEAST=${PollingLockAtLeastMillis}'
         ContainerEnvEntry73: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGFIRSTATTEMPTDELAYSECONDSPERCF=${InadPollingFirstAttemptDelaySecondsPerCf}'
         ContainerEnvEntry74: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGFIRSTATTEMPTFIXEDDELAYSECONDS=${InadPollingFirstAttemptFixedDelaySeconds}'
-        ContainerEnvEntry75: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGERRORRETRYAFTER=${InadPollingErrorRetryAfter}'
-        ContainerEnvEntry76: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGINPROGRESSRETRYAFTER=${InadPollingInProgressRetryAfter}'
+        ContainerEnvEntry75: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGERRORRETRYAFTER=${InadPollingErrorRetryAfterSeconds}'
+        ContainerEnvEntry76: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGINPROGRESSRETRYAFTER=${InadPollingInProgressRetryAfterSeconds}'
         ContainerEnvEntry77: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGINPROGRESSMAXRETRY=${InadPollingInProgressMaxRetry}'
         ContainerEnvEntry78: !Sub 'PN_NATIONALREGISTRIES_INAD_POLLINGERRORMAXRETRY=${InadPollingErrorMaxRetry}'
         ContainerEnvEntry79: !Sub 'PN_NATIONALREGISTRIES_TOPIC_POLLINGQUEUENAME=${PollingQueueName}'
         ContainerEnvEntry80: !Sub 'PN_NATIONALREGISTRIES_DAO_REQUESTSTABLENAME=${RequestsTableName}'
         ContainerEnvEntry81: !Sub 'PN_NATIONALREGISTRIES_DAO_BATCHESTABLENAME=${BatchesTableName}'
         ContainerEnvEntry82: !Sub 'PN_NATIONALREGISTRIES_ENABLEINADMASSIVEAPI=${EnableInadMassiveApi}'
-        ContainerEnvEntry83: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTRETRYAFTER=${InipecRequestRetryAfter}'
+        ContainerEnvEntry83: !Sub 'PN_NATIONALREGISTRIES_INIPEC_REQUESTRETRYAFTER=${InipecRequestRetryAfterSeconds}'
         ContainerEnvEntry84: !Sub 'PN_NATIONALREGISTRIES_ENABLEOLDINIPECFLOW=${EnableOldInipecFlow}'
         ContainerEnvEntry85: !Sub 'PN_NATIONALREGISTRIES_TOPIC_GATEWAYRESPONSEQUEUENAME=${GatewayResponsesQueueName}'
         ContainerEnvEntry86: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTMAXRETRY=${InadRequestMaxRetry}'
-        ContainerEnvEntry87: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTRETRYAFTER=${InadRequestRetryAfter}'
+        ContainerEnvEntry87: !Sub 'PN_NATIONALREGISTRIES_INAD_REQUESTRETRYAFTER=${InadRequestRetryAfterSeconds}'
         ContainerEnvEntry88: !Sub 'PN_NATIONALREGISTRIES_DAO_COUNTERTABLENAME=${CounterTableName}'
         ContainerEnvEntry89: !Sub 'PN_NATIONALREGISTRIES_DAO_BATCHREQUESTTABLENAME=${BatchRequestTableName}'
         ContainerEnvEntry90: !Sub 'PN_NATIONALREGISTRIES_DAO_BATCHPOLLINGTABLENAME=${BatchPollingTableName}'
@@ -962,7 +962,7 @@ Resources:
       SourceParameters:
         SqsQueueParameters:
           BatchSize: !Ref PipeBatchSize
-          MaximumBatchingWindowInSeconds: !Ref PipeWindowSize
+          MaximumBatchingWindowInSeconds: !Ref PipeWindowSizeSeconds
       Target: !Sub arn:aws:events:${AWS::Region}:${AWS::AccountId}:event-bus/${ProjectName}-CoreEventBus
       TargetParameters:
         EventBridgeEventBusParameters:
