@@ -4,7 +4,7 @@ import it.pagopa.pn.commons.utils.MDCUtils;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetAddressANPROKDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetAddressANPRRequestBodyDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetAddressANPRRequestBodyFilterDto;
-import it.pagopa.pn.national.registries.service.AnprService;
+import it.pagopa.pn.national.registries.service.AnprAddressRegistry;
 import it.pagopa.pn.national.registries.service.GatewayService;
 import it.pagopa.pn.national.registries.utils.ValidateTaxIdUtils;
 import org.junit.jupiter.api.AfterEach;
@@ -34,7 +34,7 @@ class AnprControllerTest {
     AnprController anprController;
 
     @Mock
-    AnprService anprService;
+    AnprAddressRegistry anprAddressRegistry;
 
 
     @BeforeEach
@@ -45,7 +45,7 @@ class AnprControllerTest {
 
         when(serverWebExchange.getResponse()).thenReturn(serverHttpResponse);
         when(serverHttpResponse.getHeaders()).thenReturn(httpHeaders);
-        anprController = new AnprController(anprService, mock(ValidateTaxIdUtils.class));
+        anprController = new AnprController(anprAddressRegistry, mock(ValidateTaxIdUtils.class));
     }
 
     @AfterEach
@@ -64,7 +64,7 @@ class AnprControllerTest {
         GetAddressANPROKDto getAddressANPROKDto = new GetAddressANPROKDto();
         getAddressANPROKDto.setResidentialAddresses(new ArrayList<>());
 
-        when(anprService.getAddressANPR(getAddressANPRRequestBodyDto))
+        when(anprAddressRegistry.getAddressANPR(getAddressANPRRequestBodyDto))
                 .thenReturn(Mono.fromSupplier(() -> {
                     assertEquals("correlation-id", MDC.get(MDCUtils.MDC_PN_CTX_REQUEST_ID));
                     return getAddressANPROKDto;
