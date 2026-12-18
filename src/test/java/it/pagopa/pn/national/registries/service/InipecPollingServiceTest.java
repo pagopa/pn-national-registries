@@ -82,6 +82,7 @@ class InipecPollingServiceTest {
 
         NationalRegistriesConfig config = new NationalRegistriesConfig();
         config.setInipec(inipec);
+        config.setBatchRequestTtl(10);
 
         service = new InipecPollingService(infoCamereService, requestsRepository, infoCamereConverter, config, gatewayUtils, pollingService);
     }
