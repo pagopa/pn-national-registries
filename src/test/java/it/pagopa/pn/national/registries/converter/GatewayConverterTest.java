@@ -4,15 +4,14 @@ import it.pagopa.pn.national.registries.constant.DigitalAddressRecipientType;
 import it.pagopa.pn.national.registries.constant.DomicileType;
 import it.pagopa.pn.national.registries.constant.RecipientType;
 import it.pagopa.pn.national.registries.constant.RequestStatusEnum;
-import it.pagopa.pn.national.registries.entity.BatchRequest;
 import it.pagopa.pn.national.registries.entity.NationalRegistriesRequest;
 import it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesException;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.*;
+import it.pagopa.pn.national.registries.middleware.queue.consumer.event.PnAddressGatewayEvent;
 import it.pagopa.pn.national.registries.model.CodeSqsDto;
 import it.pagopa.pn.national.registries.model.InternalCodeSqsDto;
 import it.pagopa.pn.national.registries.model.gateway.AddressQueryRequest;
 import it.pagopa.pn.national.registries.model.gateway.GatewayDownstreamService;
-import it.pagopa.pn.national.registries.model.inipec.DigitalAddress;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.http.HttpStatus;
@@ -848,14 +847,6 @@ class GatewayConverterTest {
     }
 
     @Test
-    void convertToGetDigitalAddressInadRequestSetsPracticalReferenceAndTaxId() {
-        var result = GatewayConverter.convertToGetDigitalAddressInadRequest(C_ID, CF);
-
-        assertEquals(CF, result.getFilter().getTaxId());
-        assertEquals(C_ID, result.getFilter().getPracticalReference());
-    }
-
-    @Test
     void toAddressRequestBodyDtoMapsPayloadFields() {
         Date referenceDate = new Date();
         it.pagopa.pn.national.registries.middleware.queue.consumer.event.PnAddressGatewayEvent.Payload payload =
@@ -906,5 +897,64 @@ class GatewayConverterTest {
         assertEquals("PG", result.getRecipientType());
         assertNull(result.getClientId());
         assertNotNull(result.getAttemptAfter());
+    }
+
+    @Test
+    void constructNationalRegistriesRequestShouldSupportNullPayloadRegistry() {
+        var payload = PnAddressGatewayEvent.Payload.builder()
+                .correlationId(C_ID)
+                .taxId(CF)
+                .recipientType(RecipientType.PF.name())
+                .domicileType(DomicileType.DIGITAL.name())
+                .referenceRequestDate(new Date())
+                .registry(null)
+                .build();
+
+        for (RequestStatusEnum status : List.of(
+                RequestStatusEnum.NOT_WORKED, RequestStatusEnum.WORKED)) {
+            NationalRegistriesRequest result =
+                    GatewayConverter.constructNationalRegistriesRequest(
+                            payload,
+                            GatewayDownstreamService.INAD,
+                            GatewayDownstreamService.INIPEC,
+                            status,
+                            3600);
+
+            assertEquals(GatewayDownstreamService.INAD, result.getRegistry());
+            assertEquals(GatewayDownstreamService.INIPEC, result.getNextRegistry());
+            assertEquals(status, result.getStatus());
+            assertEquals("INAD#" + status.name(), result.getRegistryStatus());
+        }
+    }
+
+    @Test
+    void constructNationalRegistriesRequestShouldSupportMissingReferenceRequestDate() {
+        var payload = PnAddressGatewayEvent.Payload.builder()
+                .correlationId(C_ID)
+                .taxId(CF)
+                .recipientType(RecipientType.PF.name())
+                .domicileType(DomicileType.DIGITAL.name())
+                .pnNationalRegistriesCxId("client-id")
+                .registry(null)
+                .referenceRequestDate(null)
+                .build();
+
+        for (RequestStatusEnum status : List.of(
+                RequestStatusEnum.NOT_WORKED, RequestStatusEnum.WORKED)) {
+            NationalRegistriesRequest result =
+                    GatewayConverter.constructNationalRegistriesRequest(
+                            payload,
+                            GatewayDownstreamService.INAD,
+                            GatewayDownstreamService.INIPEC,
+                            status,
+                            3600);
+
+            assertNull(result.getReferenceRequestDate());
+            assertEquals(C_ID, result.getCorrelationId());
+            assertEquals(GatewayDownstreamService.INAD, result.getRegistry());
+            assertEquals(GatewayDownstreamService.INIPEC, result.getNextRegistry());
+            assertEquals(status, result.getStatus());
+            assertEquals("INAD#" + status.name(), result.getRegistryStatus());
+        }
     }
 }

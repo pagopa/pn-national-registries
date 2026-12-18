@@ -1,5 +1,6 @@
 package it.pagopa.pn.national.registries.service;
 
+import it.pagopa.pn.national.registries.client.inad.InadClient;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesException;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.inad.v1.dto.ElementDigitalAddress;
@@ -7,7 +8,6 @@ import it.pagopa.pn.national.registries.generated.openapi.msclient.inad.v1.dto.R
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.*;
 import it.pagopa.pn.national.registries.model.AddressInternalResult;
 import it.pagopa.pn.national.registries.utils.GatewayUtils;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -40,7 +40,7 @@ class DigitalAddressServiceTest {
     private IpaService ipaService;
 
     @Mock
-    private InadService inadService;
+    private InadClient inadClient;
 
     @Mock
     private GatewayUtils gatewayUtils;
@@ -132,7 +132,7 @@ class DigitalAddressServiceTest {
         inadResponse.setCodiceFiscale(TAX_ID);
         inadResponse.setDigitalAddress(List.of(digitalAddress));
 
-        when(inadService.callEService(any(GetDigitalAddressINADRequestBodyDto.class)))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.just(inadResponse));
         when(nationalRegistriesConfig.isEnablePfPecFallbackFlow()).thenReturn(true);
 
@@ -149,10 +149,7 @@ class DigitalAddressServiceTest {
                 })
                 .verifyComplete();
 
-        ArgumentCaptor<GetDigitalAddressINADRequestBodyDto> requestCaptor = ArgumentCaptor.forClass(GetDigitalAddressINADRequestBodyDto.class);
-        verify(inadService).callEService(requestCaptor.capture());
-        assertEquals(TAX_ID, requestCaptor.getValue().getFilter().getTaxId());
-        assertEquals(CORRELATION_ID, requestCaptor.getValue().getFilter().getPracticalReference());
+        verify(inadClient).callEService(TAX_ID, CORRELATION_ID);
     }
 
     @Test
@@ -162,7 +159,7 @@ class DigitalAddressServiceTest {
         inadResponse.setCodiceFiscale(TAX_ID);
         inadResponse.setDigitalAddress(null);
 
-        when(inadService.callEService(any(GetDigitalAddressINADRequestBodyDto.class)))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.just(inadResponse));
         when(nationalRegistriesConfig.isEnablePfPecFallbackFlow()).thenReturn(true);
 
@@ -182,7 +179,7 @@ class DigitalAddressServiceTest {
         AddressRequestBodyDto request = buildRequest();
         RuntimeException exception = new RuntimeException("INAD error");
 
-        when(inadService.callEService(any(GetDigitalAddressINADRequestBodyDto.class)))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.error(exception));
 
         StepVerifier.create(digitalAddressService.retrieveDigitalAddressFromInadSync(request, CORRELATION_ID, PF))
@@ -206,7 +203,7 @@ class DigitalAddressServiceTest {
                 Object.class
         );
 
-        when(inadService.callEService(any(GetDigitalAddressINADRequestBodyDto.class)))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.error(exception));
 
         StepVerifier.create(digitalAddressService.retrieveDigitalAddressFromInadSync(request, CORRELATION_ID, PF))
@@ -235,7 +232,7 @@ class DigitalAddressServiceTest {
         inadResponse.setCodiceFiscale("12345678901");
         inadResponse.setDigitalAddress(List.of(digitalAddress));
 
-        when(inadService.callEService(any(GetDigitalAddressINADRequestBodyDto.class)))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.just(inadResponse));
         when(nationalRegistriesConfig.isEnablePfPecFallbackFlow()).thenReturn(true);
 
