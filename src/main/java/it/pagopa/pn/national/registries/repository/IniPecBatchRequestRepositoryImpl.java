@@ -40,7 +40,7 @@ public class IniPecBatchRequestRepositoryImpl implements IniPecBatchRequestRepos
 
     public IniPecBatchRequestRepositoryImpl(DynamoDbEnhancedAsyncClient dynamoDbEnhancedAsyncClient,
                                             NationalRegistriesConfig nationalRegistriesConfig) {
-        this.table = dynamoDbEnhancedAsyncClient.table("pn-batchRequests", TableSchema.fromClass(BatchRequest.class));
+        this.table = dynamoDbEnhancedAsyncClient.table(nationalRegistriesConfig.getDao().getBatchRequestTableName(), TableSchema.fromClass(BatchRequest.class));
         this.nationalRegistriesConfig = nationalRegistriesConfig;
     }
 
@@ -146,9 +146,9 @@ public class IniPecBatchRequestRepositoryImpl implements IniPecBatchRequestRepos
         expressionNames.put(LAST_RESERVED_ALIAS, COL_LAST_RESERVED);
 
         Map<String, AttributeValue> expressionValues = new HashMap<>();
-        expressionValues.put(":retry", AttributeValue.builder().n(Integer.toString(nationalRegistriesConfig.getInipec().getBatchRequestMaxRetry())).build());
+        expressionValues.put(":retry", AttributeValue.builder().n(Integer.toString(nationalRegistriesConfig.getInipec().getRequestMaxRetry())).build());
         expressionValues.put(LAST_RESERVED_PLACEHOLDER, AttributeValue.builder()
-                .s(LocalDateTime.now(ZoneOffset.UTC).minusSeconds(nationalRegistriesConfig.getInipec().getBatchRequestRecoveryAfter()).toString())
+                .s(LocalDateTime.now(ZoneOffset.UTC).minusSeconds(nationalRegistriesConfig.getInipec().getRequestRecoveryAfter()).toString())
                 .build());
 
         String expression = "#retry < :retry AND (:lastReserved > #lastReserved OR attribute_not_exists(#lastReserved))";
@@ -169,7 +169,7 @@ public class IniPecBatchRequestRepositoryImpl implements IniPecBatchRequestRepos
         Key key = Key.builder()
                 .partitionValue(BatchSendStatus.NOT_SENT.getValue())
                 .sortValue(AttributeValue.builder()
-                        .s(LocalDateTime.now(ZoneOffset.UTC).minusSeconds(nationalRegistriesConfig.getInipec().getBatchRequestRecoveryAfter()).toString())
+                        .s(LocalDateTime.now(ZoneOffset.UTC).minusSeconds(nationalRegistriesConfig.getInipec().getRequestRecoveryAfter()).toString())
                         .build())
                 .build();
 

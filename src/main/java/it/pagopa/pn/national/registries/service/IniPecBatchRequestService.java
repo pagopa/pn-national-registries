@@ -46,9 +46,9 @@ public class IniPecBatchRequestService {
     private final IniPecBatchSqsService iniPecBatchSqsService;
     private final NationalRegistriesConfig nationalRegistriesConfig;
 
-    @Scheduled(fixedDelayString = "${pn.national-registries.inipec.batch-request-delay}")
-    @SchedulerLock(name = "batchPecRequest", lockAtMostFor = "${pn.national-registries.inipec.batch-request-lock-at-most}",
-            lockAtLeastFor = "${pn.national-registries.inipec.batch-request-lock-at-least}")
+    @Scheduled(fixedDelayString = "${pn.national-registries.inipec.request-batch-job-delay}")
+    @SchedulerLock(name = "batchPecRequest", lockAtMostFor = "${pn.national-registries.inipec.request-batch-job-lock-at-most}",
+            lockAtLeastFor = "${pn.national-registries.inipec.request-batch-job-lock-at-least}")
     public void batchPecRequest() {
         log.trace("IniPEC - batchPecRequest start");
         collectBatchRequests()
@@ -66,9 +66,9 @@ public class IniPecBatchRequestService {
         log.trace("IniPEC - batchPecRequest end");
     }
 
-    @Scheduled(fixedDelayString = "${pn.national-registries.inipec.batch.request.recovery.delay}")
-    @SchedulerLock(name = "recoveryBatchRequest", lockAtMostFor = "${pn.national-registries.inipec.batch.request.recovery.lock-at-most}",
-            lockAtLeastFor = "${pn.national-registries.inipec.batch.request.recovery.lock-at-least}")
+    @Scheduled(fixedDelayString = "${pn.national-registries.inipec.request-recovery-delay}")
+    @SchedulerLock(name = "recoveryBatchRequest", lockAtMostFor = "${pn.national-registries.inipec.request-recovery-lock-at-most}",
+            lockAtLeastFor = "${pn.national-registries.inipec.request-recovery-lock-at-least}")
     public void recoveryBatchRequest() {
         log.trace("IniPEC - recoveryBatchRequest start");
         batchRequestRepository.getBatchRequestToRecovery()
@@ -101,7 +101,7 @@ public class IniPecBatchRequestService {
                         ? Mono.empty()
                         : getBatchRequest(page.lastEvaluatedKey()))
                 .concatMapIterable(Page::items)
-                .take(nationalRegistriesConfig.getInipec().getMaxBatchRequestSize())
+                .take(nationalRegistriesConfig.getInipec().getMaxBatchSize())
                 .collectList();
     }
 
@@ -164,7 +164,7 @@ public class IniPecBatchRequestService {
                 .doOnNext(r -> {
                     int nextRetry = (r.getRetry() != null) ? (r.getRetry() + 1) : 1;
                     r.setRetry(nextRetry);
-                    if (nextRetry >= nationalRegistriesConfig.getInipec().getBatchRequestMaxRetry() || (throwable instanceof PnNationalRegistriesException exception && exception.getStatusCode() == HttpStatus.BAD_REQUEST)) {
+                    if (nextRetry >= nationalRegistriesConfig.getInipec().getRequestMaxRetry() || (throwable instanceof PnNationalRegistriesException exception && exception.getStatusCode() == HttpStatus.BAD_REQUEST)) {
                         r.setStatus(BatchStatus.ERROR.getValue());
                         r.setSendStatus(BatchSendStatus.NOT_SENT.getValue());
                         r.setLastReserved(now);

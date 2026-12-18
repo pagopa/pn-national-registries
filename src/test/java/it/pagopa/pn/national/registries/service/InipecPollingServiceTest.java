@@ -74,14 +74,15 @@ class InipecPollingServiceTest {
     @BeforeEach
     void setUp() {
         NationalRegistriesConfig.Inipec inipec = new NationalRegistriesConfig.Inipec();
-        inipec.setBatchPollingMaxRetry(5);
-        inipec.setBatchPollingInProgressMaxRetry(24);
+        inipec.setPollingErrorMaxRetry(5);
+        inipec.setPollingInProgressMaxRetry(24);
         inipec.setBatchRequestPkSeparator(SEPARATOR);
-        inipec.setBatchRequestMaxRetry(MAX_RETRY);
+        inipec.setRequestMaxRetry(MAX_RETRY);
         inipec.setRequestRetryAfter(REQUEST_RETRY_AFTER);
 
         NationalRegistriesConfig config = new NationalRegistriesConfig();
         config.setInipec(inipec);
+        config.setBatchRequestTtl(10);
 
         service = new InipecPollingService(infoCamereService, requestsRepository, infoCamereConverter, config, gatewayUtils, pollingService);
     }

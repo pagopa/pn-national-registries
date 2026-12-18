@@ -2,7 +2,6 @@ package it.pagopa.pn.national.registries.utils;
 
 import it.pagopa.pn.commons.exceptions.PnInternalException;
 import it.pagopa.pn.national.registries.config.SsmParameterConsumerActivation;
-import it.pagopa.pn.national.registries.config.adelegal.AdeLegalSecretConfig;
 import it.pagopa.pn.national.registries.model.SSLData;
 import it.pagopa.pn.national.registries.service.PnNationalRegistriesSecretService;
 import org.junit.jupiter.api.Test;
@@ -26,9 +25,6 @@ import static org.mockito.Mockito.when;
 @ContextConfiguration(classes = {X509CertificateUtils.class, SsmParameterConsumerActivation.class})
 @ExtendWith(SpringExtension.class)
 class X509CertificateUtilsTest {
-    @MockitoBean
-    private AdeLegalSecretConfig adeLegalSecretConfig;
-
     @MockitoBean
     private PnNationalRegistriesSecretService pnNationalRegistriesSecretService;
 
@@ -84,4 +80,3 @@ class X509CertificateUtilsTest {
         assertThrows(PnInternalException.class, () -> x509CertificateUtils.getKeyAndCertificate("/data"));
     }
 }
-

@@ -93,7 +93,7 @@ public class InadPollingService {
 
     private Mono<Void> incrementAndCheckRetry(String batchId, Integer retryCount, Integer inProgressRetryCount, boolean isInProgressRetry, Throwable throwable) {
         var inadConfig = nationalRegistriesConfig.getInad();
-        return pollingService.incrementAndCheckRetry(batchId, retryCount, inProgressRetryCount, isInProgressRetry, inadConfig.getBatchPollingMaxRetry(), inadConfig.getBatchPollingInProgressMaxRetry(), GatewayDownstreamService.INAD, throwable);
+        return pollingService.incrementAndCheckRetry(batchId, retryCount, inProgressRetryCount, isInProgressRetry, inadConfig.getPollingErrorMaxRetry(), inadConfig.getPollingInProgressMaxRetry(), GatewayDownstreamService.INAD, throwable);
     }
 
     private Mono<Void> handleSuccessfulPolling(String batchId, Integer batchSize, ResponseListDigitalAddress response) {

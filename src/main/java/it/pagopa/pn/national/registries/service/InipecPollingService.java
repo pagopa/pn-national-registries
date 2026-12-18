@@ -50,7 +50,7 @@ public class InipecPollingService {
     private Mono<Void> incrementAndCheckRetry(String batchId, Integer retryCount, Integer inProgressRetryCount, Throwable throwable) {
         boolean isInProgressRetry = infoCamereConverter.isPollingResponseNotReady(throwable);
         var iniPecConfig = nationalRegistriesConfig.getInipec();
-        return pollingService.incrementAndCheckRetry(batchId, retryCount, inProgressRetryCount, isInProgressRetry, iniPecConfig.getBatchPollingMaxRetry(), iniPecConfig.getBatchPollingInProgressMaxRetry(), GatewayDownstreamService.INIPEC, throwable);
+        return pollingService.incrementAndCheckRetry(batchId, retryCount, inProgressRetryCount, isInProgressRetry, iniPecConfig.getPollingErrorMaxRetry(), iniPecConfig.getPollingInProgressMaxRetry(), GatewayDownstreamService.INIPEC, throwable);
     }
 
     private Mono<Void> handleSuccessfulPolling(String batchId, Integer batchSize, IniPecPollingResponse response) {
@@ -98,7 +98,7 @@ public class InipecPollingService {
     private Mono<Void> handleERState(NationalRegistriesRequest request) {
         logCfWithErrorMetric(request.getCorrelationId(), GatewayDownstreamService.INIPEC, retrieveRecipientType(request.getTaxId(), request.getRecipientType()));
         int retry = Optional.ofNullable(request.getRetryCount()).orElse(0) + 1;
-        int maxRetry = nationalRegistriesConfig.getInipec().getBatchRequestMaxRetry();
+        int maxRetry = nationalRegistriesConfig.getInipec().getRequestMaxRetry();
         if (retry >= maxRetry) {
             log.warn("IniPEC - correlationId {} - max retry reached ({}/{})", request.getCorrelationId(), retry, maxRetry);
             return nationalRegistriesRequestsRepository.updateStatusToError(request.getCorrelationId(), request.getCreatedAt().toString(), GatewayDownstreamService.INIPEC, retry).then();
