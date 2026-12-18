@@ -10,3 +10,4 @@ public interface AddressRegistry {
     DomicileType addressType();
     Mono<Void> submit(PnAddressGatewayEvent.Payload request, GatewayDownstreamService nextRegistry);
 }
+

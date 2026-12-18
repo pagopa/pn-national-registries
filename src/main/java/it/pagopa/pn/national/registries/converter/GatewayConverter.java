@@ -384,6 +384,17 @@ public class GatewayConverter {
         return request;
     }
 
+    public static GetDigitalAddressINADRequestBodyDto convertToGetDigitalAddressInadRequest(String correlationId, String taxId) {
+        GetDigitalAddressINADRequestBodyDto dto = new GetDigitalAddressINADRequestBodyDto();
+        GetDigitalAddressINADRequestBodyFilterDto filterDto = new GetDigitalAddressINADRequestBodyFilterDto();
+
+        filterDto.setTaxId(taxId);
+        filterDto.setPracticalReference(correlationId);
+
+        dto.setFilter(filterDto);
+        return dto;
+    }
+
     public static NationalRegistriesBatch constructBatchEntity(String batchId, List<NationalRegistriesRequest> requests, Instant now, GatewayDownstreamService registry, String pollingId) {
         NationalRegistriesBatch batch = new NationalRegistriesBatch();
         batch.setBatchId(batchId);
