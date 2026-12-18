@@ -364,8 +364,8 @@ Oltre al gateway esistono endpoint dedicati ai singoli registri.
 Il termine "endpoint diretto" non implica isolamento completo per INI-PEC:
 l'endpoint avvia la stessa elaborazione batch usata dai gateway PF e PG e il
 fallback a INAD avviene successivamente soltanto per un tipo inferito PG. Il
-feature flag influenza anche l'endpoint INAD diretto, poiché viene applicato 
-dal controller durante la conversione della risposta.
+feature flag influenza anche l'endpoint INAD diretto perché è letto da
+`InadService`, ma il controller INAD non concatena altri registri.
 
 ## Casi limite e incongruenze rilevanti
 
@@ -458,7 +458,7 @@ I test che rendono espliciti i rami principali sono soprattutto:
   vuota/404 e propagazione degli altri errori;
 - `DigitalAddressBatchPollingServiceTest`: fallback INI-PEC -> INAD, stati
   `ND`/`NF`/`ER` ed errori INAD per il percorso PG;
-- `InadConverterTest`: preferenza personale e fallback
+- `InadServiceTest` e `InadConverterTest`: preferenza personale e fallback
   professionale per PF in base al flag;
 - `InfoCamereConverterTest` e `DigitalAddressUtilsTest`: composizione
   dell'output INI-PEC e rimozione delle email non valide;
