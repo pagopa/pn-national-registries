@@ -1,11 +1,10 @@
 package it.pagopa.pn.national.registries.utils;
 
 import it.pagopa.pn.commons.utils.MDCUtils;
-import it.pagopa.pn.national.registries.config.adelegal.AdeLegalSecretConfig;
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.model.SSLData;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
@@ -21,7 +20,6 @@ import java.security.cert.X509Certificate;
 import java.util.Base64;
 import java.util.HashMap;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -35,14 +33,17 @@ class SAMLAssertionWriterTest {
     @Mock
     private X509CertificateUtils x509CertificateUtils;
 
-    @Mock
-    private AdeLegalSecretConfig adeLegalSecretConfig;
-
-    @InjectMocks
-    private SAMLAssertionWriter samlAssertionWriter;
-
     @Test
     void buildDefaultAssertion_shouldHandleRootTraceId() {
+        var config = new NationalRegistriesConfig();
+        var ade = new NationalRegistriesConfig.Ade();
+        ade.setAuth("/ade/signing-certificate");
+        ade.setLegalTrustSecret("ade/trust-secret");
+        ade.setLegalNameId("name-id");
+        config.setAde(ade);
+        config.setEnvironmentType("DEV");
+        config.setIssuer(".example.test");
+        var samlAssertionWriter = new SAMLAssertionWriter(openSAMLUtils, x509CertificateUtils, config);
         try (MockedStatic<MDCUtils> mocked = mockStatic(MDCUtils.class)) {
             mocked.when(MDCUtils::retrieveMDCContextMap).thenReturn(new HashMap<>());
             MDCUtils.retrieveMDCContextMap().put("rootTraceId", "12345");
@@ -50,7 +51,8 @@ class SAMLAssertionWriterTest {
             Assertion assertion = mock(Assertion.class);
             when(assertion.getNamespaceManager()).thenReturn(mock(NamespaceManager.class));
             Mockito.when(openSAMLUtils.buildSAMLObject(Assertion.DEFAULT_ELEMENT_NAME, null)).thenReturn(assertion);
-            Mockito.when(openSAMLUtils.buildSAMLObject(Issuer.DEFAULT_ELEMENT_NAME, null)).thenReturn(mock(Issuer.class));
+            Issuer issuer = mock(Issuer.class);
+            Mockito.when(openSAMLUtils.buildSAMLObject(Issuer.DEFAULT_ELEMENT_NAME, null)).thenReturn(issuer);
             Mockito.when(openSAMLUtils.buildSAMLObject(Signature.DEFAULT_ELEMENT_NAME, null)).thenReturn(mock(Signature.class));
             Mockito.when(openSAMLUtils.buildSAMLObject(KeyInfo.DEFAULT_ELEMENT_NAME, null)).thenReturn(mock(KeyInfo.class));
             Mockito.when(openSAMLUtils.buildSAMLObject(X509Data.DEFAULT_ELEMENT_NAME, null)).thenReturn(mock(X509Data.class));
@@ -78,13 +80,13 @@ class SAMLAssertionWriterTest {
             when(x509CertificateUtils.loadCertificate(any())).thenReturn(cert);
             SSLData sslData = new SSLData();
             sslData.setCert(Base64.getEncoder().encodeToString("test".getBytes(StandardCharsets.UTF_8)));
-            when(x509CertificateUtils.getKeyAndCertificate(any())).thenReturn(sslData);
+            when(x509CertificateUtils.getKeyAndCertificate(ade.getAuth())).thenReturn(sslData);
             when(x509CertificateUtils.getPrivateKey(any())).thenReturn(mock(PrivateKey.class));
 
             Assertion response = samlAssertionWriter.buildDefaultAssertion();
             assertNotNull(response);
-        }catch (Exception e){
-            assertFalse(true);
+            verify(issuer).setValue("DEV.example.test");
+            verify(x509CertificateUtils).getKeyAndCertificate(ade.getAuth());
         }
     }
 }

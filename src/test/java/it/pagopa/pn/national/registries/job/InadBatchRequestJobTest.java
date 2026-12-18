@@ -54,11 +54,11 @@ class InadBatchRequestJobTest {
     @BeforeEach
     void setUp() {
         NationalRegistriesConfig.Inad inad = new NationalRegistriesConfig.Inad();
-        inad.setMaxBatchRequestSize(MAX_BATCH_SIZE);
-        inad.setOldestRequestMaxWaitingSeconds(60);
+        inad.setMaxBatchSize(MAX_BATCH_SIZE);
+        inad.setRequestOldestMaxWaitingSeconds(60);
         inad.setPollingFirstAttemptDelaySecondsPerCf(1D);
         inad.setPollingFirstAttemptFixedDelaySeconds(10);
-        inad.setBatchRequestMaxRetry(MAX_RETRY);
+        inad.setRequestMaxRetry(MAX_RETRY);
         inad.setRequestRetryAfter(RETRY_AFTER);
         NationalRegistriesConfig config = new NationalRegistriesConfig();
         config.setInad(inad);

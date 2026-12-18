@@ -1,5 +1,6 @@
 package it.pagopa.pn.national.registries.config.ipa;
 
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.ipa.v1.api.IpaApi;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,12 +30,16 @@ class IpaClientConfigTest {
         when(webClientBuilder.filters(any())).thenReturn(webClientBuilder);
         when(webClientBuilder.filter(any())).thenReturn(webClientBuilder);
         when(webClientBuilder.clientConnector(any())).thenReturn(webClientBuilder);
-        ipaClientConfig = new IpaClientConfig(webClientBuilder);
+        var config = new NationalRegistriesConfig();
+        var ipa = new NationalRegistriesConfig.Ipa();
+        ipa.setBaseUrl("basePath");
+        config.setIpa(ipa);
+        ipaClientConfig = new IpaClientConfig(webClientBuilder, config);
     }
 
     @Test
     void ipaApi() {
-        IpaApi ipaApi = ipaClientConfig.ipaApi("basePath");
+        IpaApi ipaApi = ipaClientConfig.ipaApi();
 
         assertNotNull(ipaApi);
         assertEquals("basePath", ipaApi.getApiClient().getBasePath());

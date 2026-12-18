@@ -1,5 +1,6 @@
 package it.pagopa.pn.national.registries.client.infocamere;
 
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import it.pagopa.pn.commons.exceptions.PnInternalException;
@@ -55,6 +56,15 @@ class InfoCamereClientTest {
     ObjectMapper mapper;
 
     final String clientId = "tezt_clientId";
+    private final NationalRegistriesConfig clientConfig = infoCamereConfig();
+
+    private NationalRegistriesConfig infoCamereConfig() {
+        var config = new NationalRegistriesConfig();
+        var infocamere = new NationalRegistriesConfig.Infocamere();
+        infocamere.setClientId(clientId);
+        config.setInfocamere(infocamere);
+        return config;
+    }
 
     @BeforeEach
     public void setup() {
@@ -89,7 +99,7 @@ class InfoCamereClientTest {
 
     @Test
     void testGetLegalInstitutions() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
 
         TaxIdFilterDto checkTaxIdRequestBodyFilterDto = new TaxIdFilterDto();
         checkTaxIdRequestBodyFilterDto.setTaxId("taxId");
@@ -113,14 +123,7 @@ class InfoCamereClientTest {
 
     @Test
     void testCallEServiceRequestId() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(
-                clientId,
-                accessTokenExpiringMap,
-                mapper,
-                legalRepresentationApi,
-                legalRepresentativeApi,
-                pecApi,
-                sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
 
         IniPecBatchRequest.IniPecCf iniPecCf = new IniPecBatchRequest.IniPecCf();
         iniPecCf.setCf("taxId");
@@ -150,7 +153,7 @@ class InfoCamereClientTest {
 
     @Test
     void testCallEServiceRequestIdWebException() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
 
         AccessTokenCacheEntry accessTokenCacheEntry = new AccessTokenCacheEntry("scope");
         accessTokenCacheEntry.setClientCredentials("jws");
@@ -180,7 +183,7 @@ class InfoCamereClientTest {
 
     @Test
     void testCallEServiceRequestPec() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
 
         AccessTokenCacheEntry accessTokenCacheEntry = new AccessTokenCacheEntry("scope");
         accessTokenCacheEntry.setClientCredentials("jws");
@@ -196,7 +199,7 @@ class InfoCamereClientTest {
 
     @Test
     void testCallEServiceRequestPecWebException() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
 
         AccessTokenCacheEntry accessTokenCacheEntry = new AccessTokenCacheEntry("scope");
         accessTokenCacheEntry.setClientCredentials("jws");
@@ -214,7 +217,7 @@ class InfoCamereClientTest {
 
     @Test
     void testGetLegalAddress() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
 
         String request = "taxId";
         AddressRegistroImprese response = new AddressRegistroImprese();
@@ -235,7 +238,7 @@ class InfoCamereClientTest {
 
     @Test
     void testGetLegalAddressWebException() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
 
         String request = "taxId";
 
@@ -252,7 +255,7 @@ class InfoCamereClientTest {
     }
     @Test
     void shouldRetryWhenWebClientResponseExceptionAndStatusCodeIs401ThenReturnTrue() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
 
         WebClientResponseException webClientResponseException = new WebClientResponseException("message",
                 HttpStatus.UNAUTHORIZED.value(), "statusText", HttpHeaders.EMPTY, null, null);
@@ -261,14 +264,14 @@ class InfoCamereClientTest {
 
     @Test
     void shouldRetryWhenNotWebClientResponseExceptionThenReturnFalse() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
 
         assertFalse(infoCamereClient.shouldRetry(new Exception()));
     }
 
     @Test
     void testCheckTaxIdAndVatNumberInfoCamere() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
 
         InfoCamereLegalRequestBodyFilterDto filterDto = new InfoCamereLegalRequestBodyFilterDto();
         filterDto.setVatNumber("vatNumber");
@@ -292,7 +295,7 @@ class InfoCamereClientTest {
 
     @Test
     void testCheckTaxIdAndVatNumberInfoCamereWebClient() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
 
         InfoCamereLegalRequestBodyFilterDto filterDto = new InfoCamereLegalRequestBodyFilterDto();
         filterDto.setTaxId("taxId");
@@ -313,7 +316,7 @@ class InfoCamereClientTest {
 
     @Test
     void testCallEServiceRequestIdExceptionOnRetry() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
         WebClientResponseException ex = buildExceptionUnauthorized();
 
         when(accessTokenExpiringMap.getInfoCamereToken(any())).thenReturn(Mono.just(mock(AccessTokenCacheEntry.class)));
@@ -326,7 +329,7 @@ class InfoCamereClientTest {
 
     @Test
     void testCallEServiceRequestPecExceptionOnRetry() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
         WebClientResponseException ex = buildExceptionUnauthorized();
 
         when(accessTokenExpiringMap.getInfoCamereToken(any())).thenReturn(Mono.just(mock(AccessTokenCacheEntry.class)));
@@ -339,7 +342,7 @@ class InfoCamereClientTest {
 
     @Test
     void testGetLegalAddressExceptionOnRetry() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
         WebClientResponseException ex = buildExceptionUnauthorized();
 
         when(accessTokenExpiringMap.getInfoCamereToken(any())).thenReturn(Mono.just(mock(AccessTokenCacheEntry.class)));
@@ -352,7 +355,7 @@ class InfoCamereClientTest {
 
     @Test
     void testGetLegalInstitutionsExceptionOnRetry() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
         WebClientResponseException ex = buildExceptionUnauthorized();
         TaxIdFilterDto checkTaxIdRequestBodyFilterDto = new TaxIdFilterDto();
         checkTaxIdRequestBodyFilterDto.setTaxId("taxId");
@@ -367,7 +370,7 @@ class InfoCamereClientTest {
 
     @Test
     void testCheckTaxIdAndVatNumberInfoCamereExceptionOnRetry() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
         WebClientResponseException ex = buildExceptionUnauthorized();
         InfoCamereLegalRequestBodyFilterDto filterDto = new InfoCamereLegalRequestBodyFilterDto();
         filterDto.setVatNumber("vatNumber");
@@ -386,7 +389,7 @@ class InfoCamereClientTest {
      */
     @Test
     void getLegalInstitutionsTooManyRequests_shouldNotRetryAsAuthenticationFailure() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
         TaxIdFilterDto filter = new TaxIdFilterDto();
         filter.setTaxId("taxId");
         AccessTokenCacheEntry token = new AccessTokenCacheEntry("scope");
@@ -406,7 +409,7 @@ class InfoCamereClientTest {
 
     @Test
     void convertToJsonException() {
-        InfoCamereClient infoCamereClient = new InfoCamereClient(clientId, accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi);
+        InfoCamereClient infoCamereClient = new InfoCamereClient(accessTokenExpiringMap, mapper, legalRepresentationApi, legalRepresentativeApi, pecApi, sedeApi, clientConfig);
         IniPecBatchRequest.IniPecCf iniPecCf = new IniPecBatchRequest.IniPecCf();
         iniPecCf.setCf("taxId");
         IniPecBatchRequest request = new IniPecBatchRequest();

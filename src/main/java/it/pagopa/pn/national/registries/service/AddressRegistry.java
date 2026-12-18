@@ -8,6 +8,6 @@ import reactor.core.publisher.Mono;
 public interface AddressRegistry {
     GatewayDownstreamService registry();
     DomicileType addressType();
-
-    Mono<Void> submit(PnAddressGatewayEvent.Payload payload, GatewayDownstreamService nextRegistry);
+    Mono<Void> submit(PnAddressGatewayEvent.Payload request, GatewayDownstreamService nextRegistry);
 }
+
