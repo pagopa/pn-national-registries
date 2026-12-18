@@ -50,7 +50,8 @@ public class InipecAddressRegistry implements AddressRegistry {
                 payload,
                 registry(),
                 nextRegistry,
-                RequestStatusEnum.NOT_WORKED
+                RequestStatusEnum.NOT_WORKED,
+                config.getBatchRequestTtl()
         );
         return requestsRepository.putRequest(item).then();
     }
