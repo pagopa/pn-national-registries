@@ -282,7 +282,7 @@ class NationalRegistriesRequestsRepositoryTestIT extends BaseTest.WithLocalStack
                 "source-batch", GatewayDownstreamService.INAD, RequestStatusEnum.WORKING);
         fallbackTestKey(source);
         repository.putRequest(source).block();
-        var completion = repository.updateStatusToWorked(source.getCorrelationId(), source.getCreatedAt().toString(), null, null, source.getRegistry(), null, false);
+        var completion = repository.updateStatusToWorked(source.getCorrelationId(), source.getCreatedAt().toString(), null, null, source.getRegistry());
         NationalRegistriesRequest stored = readStoredRequest(source);
         Assertions.assertEquals(RequestStatusEnum.WORKING, stored.getStatus());
         completion.block();
@@ -498,7 +498,7 @@ class NationalRegistriesRequestsRepositoryTestIT extends BaseTest.WithLocalStack
     }
 
     @Test
-    void updateStatusToWorkedNotFinalRegistryTest() {
+    void updateStatusToWorkedPreservesNextRegistryWithoutResultPayload() {
 
         Instant createdAt = Instant.parse("2026-10-07T12:10:00Z");
         String batchId = UUID.randomUUID().toString();
@@ -511,6 +511,7 @@ class NationalRegistriesRequestsRepositoryTestIT extends BaseTest.WithLocalStack
                 RequestStatusEnum.WORKING
         );
 
+        request.setNextRegistry(GatewayDownstreamService.INAD);
         request.setTtl(null);
         repository.putRequest(request).block();
 
@@ -519,15 +520,14 @@ class NationalRegistriesRequestsRepositoryTestIT extends BaseTest.WithLocalStack
                 request.getCreatedAt().toString(),
                 null,
                 null,
-                GatewayDownstreamService.INIPEC,
-                GatewayDownstreamService.INAD,
-                false
+                GatewayDownstreamService.INIPEC
         ).block();
 
         NationalRegistriesRequest updated = getRequestByBatchId(batchId, RequestStatusEnum.WORKED);
         Assertions.assertEquals(RequestStatusEnum.WORKED, updated.getStatus());
         Assertions.assertEquals(GatewayDownstreamService.INIPEC, updated.getRegistry());
         Assertions.assertEquals(GatewayDownstreamService.INAD, updated.getNextRegistry());
+        Assertions.assertNull(updated.getResultPayload());
         Assertions.assertEquals(GatewayDownstreamService.INIPEC.name() + "#" + RequestStatusEnum.WORKED.name(), updated.getRegistryStatus());
         Assertions.assertNotNull(updated.getTtl());
         Assertions.assertNotNull(updated.getUpdatedAt());
@@ -559,14 +559,13 @@ class NationalRegistriesRequestsRepositoryTestIT extends BaseTest.WithLocalStack
                 request.getCreatedAt().toString(),
                 resultPayload,
                 originalPayload,
-                GatewayDownstreamService.INIPEC,
-                null,
-                true
+                GatewayDownstreamService.INIPEC
         ).block();
 
         NationalRegistriesRequest updated = getRequestByBatchId(batchId, RequestStatusEnum.WORKED);
         Assertions.assertEquals(RequestStatusEnum.WORKED, updated.getStatus());
         Assertions.assertEquals(resultPayload, updated.getResultPayload());
+        Assertions.assertEquals(originalPayload, updated.getOriginalResponse());
         Assertions.assertEquals(GatewayDownstreamService.INIPEC, updated.getRegistry());
         Assertions.assertEquals(GatewayDownstreamService.INIPEC.name() + "#" + RequestStatusEnum.WORKED.name(), updated.getRegistryStatus());
         Assertions.assertNotNull(updated.getTtl());
@@ -598,9 +597,7 @@ class NationalRegistriesRequestsRepositoryTestIT extends BaseTest.WithLocalStack
                 request.getCreatedAt().toString(),
                 resultPayload,
                 originalPayload,
-                GatewayDownstreamService.INAD,
-                null,
-                true
+                GatewayDownstreamService.INAD
         ).block();
 
         NationalRegistriesRequest updated = getRequestByBatchId(batchId, RequestStatusEnum.WORKED);
@@ -634,9 +631,7 @@ class NationalRegistriesRequestsRepositoryTestIT extends BaseTest.WithLocalStack
                         request.getCreatedAt().toString(),
                         "payload",
                         "payload",
-                        null,
-                        null,
-                        true
+                        request.getRegistry()
                 ).block()
         );
 
@@ -665,9 +660,7 @@ class NationalRegistriesRequestsRepositoryTestIT extends BaseTest.WithLocalStack
                         request.getCreatedAt().toString(),
                         "resultPayload",
                         "originalpayload",
-                        null,
-                        null,
-                        true
+                        request.getRegistry()
                 ).block()
         );
 
@@ -823,7 +816,7 @@ class NationalRegistriesRequestsRepositoryTestIT extends BaseTest.WithLocalStack
     }
 
     @Test
-    void updateStatusToWorkedWithoutResultPayloadShouldThrowException() {
+    void updateStatusToWorkedWithoutResultPayloadShouldStoreOriginalResponse() {
 
         Instant createdAt = Instant.parse("2026-10-07T12:40:00Z");
         String batchId = UUID.randomUUID().toString();
@@ -838,25 +831,23 @@ class NationalRegistriesRequestsRepositoryTestIT extends BaseTest.WithLocalStack
 
         repository.putRequest(request).block();
 
-        PnInternalException exception = Assertions.assertThrows(
-                PnInternalException.class,
-                () -> repository.updateStatusToWorked(
-                        request.getCorrelationId(),
-                        request.getCreatedAt().toString(),
-                        null,
-                        null,
-                        null,
-                        null,
-                        true
-                ).block()
-        );
+        String originalResponse = "{\"digitalAddress\":null}";
+        repository.updateStatusToWorked(
+                request.getCorrelationId(),
+                request.getCreatedAt().toString(),
+                null,
+                originalResponse,
+                request.getRegistry()
+        ).block();
 
-        Assertions.assertNotNull(exception.getProblem().getDetail());
-        Assertions.assertTrue(exception.getProblem().getDetail().contains("Result payload is required for final registry"));
+        NationalRegistriesRequest updated = getRequestByBatchId(batchId, RequestStatusEnum.WORKED);
+        Assertions.assertEquals(RequestStatusEnum.WORKED, updated.getStatus());
+        Assertions.assertNull(updated.getResultPayload());
+        Assertions.assertEquals(originalResponse, updated.getOriginalResponse());
     }
 
     @Test
-    void updateStatusToWorkedWithBlankResultPayloadShouldThrowException() {
+    void updateStatusToWorkedWithBlankPayloadsShouldLeaveThemUnset() {
 
         Instant createdAt = Instant.parse("2026-10-07T12:41:00Z");
         String batchId = UUID.randomUUID().toString();
@@ -871,21 +862,18 @@ class NationalRegistriesRequestsRepositoryTestIT extends BaseTest.WithLocalStack
 
         repository.putRequest(request).block();
 
-        PnInternalException exception = Assertions.assertThrows(
-                PnInternalException.class,
-                () -> repository.updateStatusToWorked(
-                        request.getCorrelationId(),
-                        request.getCreatedAt().toString(),
-                        " ",
-                        " ",
-                        null,
-                        null,
-                        true
-                ).block()
-        );
+        repository.updateStatusToWorked(
+                request.getCorrelationId(),
+                request.getCreatedAt().toString(),
+                " ",
+                " ",
+                request.getRegistry()
+        ).block();
 
-        Assertions.assertNotNull(exception.getProblem().getDetail());
-        Assertions.assertTrue(exception.getProblem().getDetail().contains("Result payload is required for final registry"));
+        NationalRegistriesRequest updated = getRequestByBatchId(batchId, RequestStatusEnum.WORKED);
+        Assertions.assertEquals(RequestStatusEnum.WORKED, updated.getStatus());
+        Assertions.assertNull(updated.getResultPayload());
+        Assertions.assertNull(updated.getOriginalResponse());
     }
 
     private NationalRegistriesRequest getRequestByBatchId(String batchId, RequestStatusEnum status ) {

@@ -1,16 +1,11 @@
 package it.pagopa.pn.national.registries.service;
 
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
-import it.pagopa.pn.national.registries.constant.RecipientType;
 import it.pagopa.pn.national.registries.constant.RequestStatusEnum;
-import it.pagopa.pn.national.registries.converter.GatewayConverter;
-import it.pagopa.pn.national.registries.converter.InadConverter;
 import it.pagopa.pn.national.registries.converter.InfoCamereConverter;
 import it.pagopa.pn.national.registries.entity.NationalRegistriesRequest;
-import it.pagopa.pn.national.registries.generated.openapi.msclient.inad.v1.dto.ResponseRequestDigitalAddress;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.dto.IniPecPollingResponse;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.dto.Pec;
-import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetDigitalAddressINADOKDto;
 import it.pagopa.pn.national.registries.middleware.queue.consumer.event.PnPollingEvent;
 import it.pagopa.pn.national.registries.model.CodeSqsDto;
 import it.pagopa.pn.national.registries.model.GatewayResponse;
@@ -23,7 +18,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-import reactor.util.function.Tuples;
 import software.amazon.awssdk.enhanced.dynamodb.model.Page;
 
 import java.time.Instant;
@@ -31,9 +25,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-import static it.pagopa.pn.national.registries.constant.RecipientType.PF;
-import static it.pagopa.pn.national.registries.converter.GatewayConverter.errorInadToSqsDto;
-import static it.pagopa.pn.national.registries.converter.GatewayConverter.inadToSqsDto;
 import static it.pagopa.pn.national.registries.utils.GatewayUtils.retrieveRecipientType;
 import static it.pagopa.pn.national.registries.utils.MetricUtils.*;
 
@@ -46,7 +37,6 @@ public class InipecPollingService {
     private final NationalRegistriesRequestsRepository nationalRegistriesRequestsRepository;
     private final InfoCamereConverter infoCamereConverter;
     private final NationalRegistriesConfig nationalRegistriesConfig;
-    private final InadService inadService;
     private final GatewayUtils gatewayUtils;
     private final PollingService pollingService;
 
@@ -80,84 +70,29 @@ public class InipecPollingService {
         return evaluateStatoImpresa(request, pec);
     }
 
-    private Mono<Void> callInadEservice(NationalRegistriesRequest request) {
-        RecipientType recipientType = retrieveRecipientType(request.getTaxId(), request.getRecipientType());
-        String correlationId = request.getCorrelationId().split(nationalRegistriesConfig.getInipec().getBatchRequestPkSeparator())[0];
-        if (nationalRegistriesConfig.isEnableInadMassiveApi()) {
-            return pollingService.createFallbackRequest(request, GatewayDownstreamService.INIPEC, GatewayDownstreamService.INAD);
-        }
-        return callInadSync(request, recipientType, correlationId);
-    }
-
-    private Mono<Void> callInadSync(NationalRegistriesRequest request, RecipientType recipientType, String correlationId) {
-        return inadService.callEService(GatewayConverter.convertToGetDigitalAddressInadRequest(request.getCorrelationId(), request.getTaxId()))
-                .map(originalResponse -> Tuples.of(originalResponse, InadConverter.mapToResponseOk(originalResponse, recipientType, request.getTaxId(), nationalRegistriesConfig.isEnablePfPecFallbackFlow(), correlationId)))
-                .doOnNext(unused -> logCfRequestedMetric(correlationId, GatewayDownstreamService.INAD, 1))
-                .onErrorResume(e -> handleInadError(request, correlationId, e).then(Mono.empty()))
-                .flatMap(tuple -> handleInadResponse(request, correlationId, tuple.getT2(), tuple.getT1()))
-                .doOnSuccess(unused -> log.info("Retrieved digital address from INAD for correlationId: {}", request.getCorrelationId()))
-                .then();
-    }
-
-
-    private Mono<Void> handleInadResponse(NationalRegistriesRequest request, String correlationId, GetDigitalAddressINADOKDto response, ResponseRequestDigitalAddress originalResponse) {
-        CodeSqsDto codeSqsDto = inadToSqsDto(correlationId, response);
-        logCfWithAddressMetricFromBatchRequest(codeSqsDto, request.getCorrelationId(), request.getTaxId(), request.getRecipientType(), GatewayDownstreamService.INAD);
-        GatewayResponse gatewayResponse = new GatewayResponse(codeSqsDto, request.getClientId());
-        String resultPayload = gatewayUtils.convertGatewayResponseToString(gatewayResponse);
-        String originalResponseString = gatewayUtils.convertToString(originalResponse);
-        NationalRegistriesRequest inadRequest = new NationalRegistriesRequest(request, RequestStatusEnum.WORKED, GatewayDownstreamService.INAD, resultPayload, originalResponseString, nationalRegistriesConfig.getBatchRequestTtl());
-        return nationalRegistriesRequestsRepository.completeWithFallback(request, inadRequest).then();
-    }
-
-    private Mono<Void> handleInadError(NationalRegistriesRequest request, String correlationId, Throwable throwable) {
-        gatewayUtils.logEServiceError(throwable, "can not retrieve digital address from INAD: {}");
-        CodeSqsDto codeSqsDto = errorInadToSqsDto(correlationId, throwable);
-        if (Objects.isNull(codeSqsDto)) {
-            return createInadErrorRequest(request);
-        }
-        logCfRequestedMetric(correlationId, GatewayDownstreamService.INAD, 1);
-        GatewayResponse gatewayResponse = new GatewayResponse(codeSqsDto, request.getClientId());
-        String resultPayload = gatewayUtils.convertGatewayResponseToString(gatewayResponse);
-        NationalRegistriesRequest inadRequest = new NationalRegistriesRequest(request, RequestStatusEnum.WORKED, GatewayDownstreamService.INAD, resultPayload, null, nationalRegistriesConfig.getBatchRequestTtl());
-        return nationalRegistriesRequestsRepository.completeWithFallback(request, inadRequest).then();
-    }
-
-    private Mono<Void> createInadErrorRequest(NationalRegistriesRequest request) {
-        NationalRegistriesRequest inadRequest = new NationalRegistriesRequest(request, RequestStatusEnum.ERROR, GatewayDownstreamService.INAD, null, null, nationalRegistriesConfig.getBatchRequestTtl());
-        return nationalRegistriesRequestsRepository.completeWithFallback(request, inadRequest).then();
-    }
-
     private Mono<Void> evaluateStatoImpresa(NationalRegistriesRequest request, Pec pec) {
         InipecEvaluationResult result = infoCamereService.evaluateInipecStatoImpresa(request.getCorrelationId(), request.getTaxId(), request.getRecipientType(), pec);
         String originalResponse = gatewayUtils.convertToString(pec);
         request.setOriginalResponse(originalResponse);
         return switch (result) {
-            case InipecEvaluationResult.Found found -> {
-                GatewayResponse gatewayResponse = new GatewayResponse(found.codeSqsDto(), request.getClientId());
-                String resultPayload = gatewayUtils.convertGatewayResponseToString(gatewayResponse);
-                yield pollingService.markRequestAsWorked(
-                        request,
-                        GatewayDownstreamService.INIPEC,
-                        null,
-                        resultPayload,
-                        originalResponse,
-                        true
-                );
-            }
+            case InipecEvaluationResult.Found found -> completeWithResult(request, found.codeSqsDto(), originalResponse);
             case InipecEvaluationResult.NotFound ignored -> handlePecNotFoundResponse(request);
             case InipecEvaluationResult.Retry ignored -> handleERState(request);
         };
     }
 
     private Mono<Void> handlePecNotFoundResponse(NationalRegistriesRequest request) {
-        if (PF.name().equalsIgnoreCase(request.getRecipientType())) {
-            CodeSqsDto codeSqsDto = infoCamereConverter.convertResponsePecToCodeSqsDto(request.getCorrelationId(), null);
-            GatewayResponse gatewayResponse = new GatewayResponse(codeSqsDto, request.getClientId());
-            String resultPayload = gatewayUtils.convertGatewayResponseToString(gatewayResponse);
-            return pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, null, resultPayload, request.getOriginalResponse(), true);
+        if (Objects.nonNull(request.getNextRegistry())) {
+            return pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, null, request.getOriginalResponse());
         }
-        return callInadEservice(request);
+        CodeSqsDto codeSqsDto = infoCamereConverter.convertResponsePecToCodeSqsDto(request.getCorrelationId(), null);
+        return completeWithResult(request, codeSqsDto, request.getOriginalResponse());
+    }
+
+    private Mono<Void> completeWithResult(NationalRegistriesRequest request, CodeSqsDto codeSqsDto, String originalResponse) {
+        GatewayResponse gatewayResponse = new GatewayResponse(codeSqsDto, request.getClientId());
+        String resultPayload = gatewayUtils.convertGatewayResponseToString(gatewayResponse);
+        return pollingService.markRequestAsWorked(request, GatewayDownstreamService.INIPEC, resultPayload, originalResponse);
     }
 
     private Mono<Void> handleERState(NationalRegistriesRequest request) {
