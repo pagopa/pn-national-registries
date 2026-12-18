@@ -1,13 +1,11 @@
 package it.pagopa.pn.national.registries.rest;
 
 import it.pagopa.pn.commons.utils.MDCUtils;
+import it.pagopa.pn.national.registries.client.inad.InadClient;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
-import it.pagopa.pn.national.registries.constant.RecipientType;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.inad.v1.dto.ResponseRequestDigitalAddress;
-import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetDigitalAddressINADOKDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetDigitalAddressINADRequestBodyDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetDigitalAddressINADRequestBodyFilterDto;
-import it.pagopa.pn.national.registries.service.InadService;
 import it.pagopa.pn.national.registries.utils.ValidateTaxIdUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,8 +25,8 @@ import java.util.ArrayList;
 import java.util.Date;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 
 @ExtendWith(MockitoExtension.class)
@@ -40,7 +38,7 @@ class InadControllerTest {
     InadController inadController;
 
     @Mock
-    InadService inadService;
+    InadClient inadClient;
 
     @BeforeEach
     void init() {
@@ -51,7 +49,7 @@ class InadControllerTest {
         when(serverWebExchange.getResponse()).thenReturn(serverHttpResponse);
         when(serverHttpResponse.getHeaders()).thenReturn(httpHeaders);
 
-        inadController = new InadController(inadService, mock(ValidateTaxIdUtils.class), mock(NationalRegistriesConfig.class));
+        inadController = new InadController(inadClient, mock(ValidateTaxIdUtils.class), mock(NationalRegistriesConfig.class));
     }
 
     @AfterEach
@@ -61,10 +59,15 @@ class InadControllerTest {
 
     @Test
     void getDigitalAddressINAD() {
+        String correlationId = "correlation-id";
+        String practicalReference = "practical-reference";
+        String taxId = "PPPPLT80A01H501V";
+
         GetDigitalAddressINADRequestBodyDto extractDigitalAddressINADRequestBodyDto = new GetDigitalAddressINADRequestBodyDto();
         GetDigitalAddressINADRequestBodyFilterDto dto = new GetDigitalAddressINADRequestBodyFilterDto();
-        dto.setTaxId("PPPPLT80A01H501V");
-        dto.setCorrelationId("correlation-id");
+        dto.setTaxId(taxId);
+        dto.setCorrelationId(correlationId);
+        dto.setPracticalReference(practicalReference);
         extractDigitalAddressINADRequestBodyDto.setFilter(dto);
 
         ResponseRequestDigitalAddress getDigitalAddressINADOKDto = new ResponseRequestDigitalAddress();
@@ -72,16 +75,16 @@ class InadControllerTest {
         getDigitalAddressINADOKDto.setSince(new Date());
         getDigitalAddressINADOKDto.setDigitalAddress(new ArrayList<>());
 
-        when(inadService.callEService(extractDigitalAddressINADRequestBodyDto))
+        when(inadClient.callEService(taxId, practicalReference))
                 .thenReturn(Mono.fromSupplier(() -> {
-                    assertEquals("correlation-id", MDC.get(MDCUtils.MDC_PN_CTX_REQUEST_ID));
+                    assertEquals(correlationId, MDC.get(MDCUtils.MDC_PN_CTX_REQUEST_ID));
                     return getDigitalAddressINADOKDto;
                 }));
 
         StepVerifier.create(inadController.digitalAddressINAD("PF", Mono.just(extractDigitalAddressINADRequestBodyDto), serverWebExchange))
                 .assertNext(response -> {
                     assertEquals(200, response.getStatusCode().value());
-                    assertEquals("correlation-id", httpHeaders.getFirst("X-Request-ID"));
+                    assertEquals(correlationId, httpHeaders.getFirst("X-Request-ID"));
                 })
                 .verifyComplete();
     }

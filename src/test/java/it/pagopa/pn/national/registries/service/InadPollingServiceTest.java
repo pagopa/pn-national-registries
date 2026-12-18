@@ -225,14 +225,11 @@ class InadPollingServiceTest {
                 BATCH_ID,
                 RequestStatusEnum.WORKING
         )).thenReturn(SdkPublisher.adapt(Flux.just(page)));
-        when(nationalRegistriesConfig.isEnablePfPecFallbackFlow())
-                .thenReturn(false);
-        when(gatewayUtils.convertGatewayResponseToString(any(GatewayResponse.class)))
-                .thenReturn("{\"result\":\"not-found\"}");
+
         when(pollingService.markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                "{\"result\":\"not-found\"}",
+                null,
                 null
         )).thenReturn(Mono.empty());
         when(pollingService.markBatchAsWorked(
@@ -246,12 +243,11 @@ class InadPollingServiceTest {
         verify(pollingService).markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                "{\"result\":\"not-found\"}",
+                null,
                 null
         );
 
-        verify(pollingService, never())
-                .createFallbackRequest(any(), any(), any());
+        verify(pollingService, never()).createFallbackRequest(any(), any(), any());
     }
 
     @Test
@@ -270,6 +266,7 @@ class InadPollingServiceTest {
 
         NationalRegistriesRequest request = buildRequest();
         request.setRecipientType(RecipientType.PF.name());
+        request.setNextRegistry(GatewayDownstreamService.INIPEC);
 
         Page<NationalRegistriesRequest> page = Page.create(List.of(request));
 
@@ -279,33 +276,30 @@ class InadPollingServiceTest {
                 BATCH_ID,
                 RequestStatusEnum.WORKING
         )).thenReturn(SdkPublisher.adapt(Flux.just(page)));
-        when(nationalRegistriesConfig.isEnablePfPecFallbackFlow())
-                .thenReturn(true);
-        when(pollingService.createFallbackRequest(
-                request,
-                GatewayDownstreamService.INAD,
-                GatewayDownstreamService.INIPEC
-        )).thenReturn(Mono.empty());
+
         when(pollingService.markBatchAsWorked(
                 BATCH_ID,
                 GatewayDownstreamService.INAD
         )).thenReturn(Mono.empty());
 
+        when(pollingService.markRequestAsWorked(
+                request,
+                GatewayDownstreamService.INAD,
+                null,
+                null
+        )).thenReturn(Mono.empty());
+
         StepVerifier.create(inadPollingService.handleMessage(payload))
                 .verifyComplete();
 
-        verify(pollingService).createFallbackRequest(
-                request,
-                GatewayDownstreamService.INAD,
-                GatewayDownstreamService.INIPEC
-        );
-
-        verify(pollingService, never()).markRequestAsWorked(
+        verify(pollingService, times(1)).markRequestAsWorked(
                 eq(request),
                 eq(GatewayDownstreamService.INAD),
                 any(),
                 any()
         );
+        verify(pollingService, never()).createFallbackRequest(any(), any(), any());
+        verify(gatewayUtils, never()).convertGatewayResponseToString(any(GatewayResponse.class));
     }
 
     @Test
@@ -644,37 +638,31 @@ class InadPollingServiceTest {
     @Test
     void handleMessage_shouldCreateInipecFallback_whenPfHasNoAddressInResponseAndFallbackEnabled() {
         NationalRegistriesRequest request = buildRequest();
+        request.setRecipientType(RecipientType.PF.name());
+        request.setNextRegistry(GatewayDownstreamService.INIPEC);
+
+        when(pollingService.markRequestAsWorked(
+                request,
+                GatewayDownstreamService.INAD,
+                null,
+                null
+        )).thenReturn(Mono.empty());
+
 
         prepareAvailableResult(
                 request,
                 buildInadResponse(TAX_ID)
         );
 
-        when(nationalRegistriesConfig.isEnablePfPecFallbackFlow())
-                .thenReturn(true);
-
-        when(pollingService.createFallbackRequest(
-                request,
-                GatewayDownstreamService.INAD,
-                GatewayDownstreamService.INIPEC
-        )).thenReturn(Mono.empty());
-
         StepVerifier.create(inadPollingService.handleMessage(buildPayload()))
                 .verifyComplete();
-
-        verify(pollingService).createFallbackRequest(
-                request,
-                GatewayDownstreamService.INAD,
-                GatewayDownstreamService.INIPEC
-        );
-
-        verify(pollingService, never())
-                .markRequestAsWorked(any(), any(), any(), any());
 
         verify(pollingService).markBatchAsWorked(
                 BATCH_ID,
                 GatewayDownstreamService.INAD
         );
+        verify(pollingService, never()).createFallbackRequest(any(), any(), any());
+        verify(gatewayUtils, never()).convertGatewayResponseToString(any(GatewayResponse.class));
     }
 
     @Test
@@ -753,6 +741,8 @@ class InadPollingServiceTest {
     @Test
     void handleMessage_shouldCreateInipecFallback_whenPersonalEmailIsInvalidAndFallbackEnabled() {
         NationalRegistriesRequest request = buildRequest();
+        request.setRecipientType(RecipientType.PF.name());
+        request.setNextRegistry(GatewayDownstreamService.INIPEC);
 
         prepareAvailableResult(
                 request,
@@ -761,27 +751,28 @@ class InadPollingServiceTest {
                         address("not-an-email", null)
                 )
         );
-
-        when(nationalRegistriesConfig.isEnablePfPecFallbackFlow())
-                .thenReturn(true);
-
-        when(pollingService.createFallbackRequest(
+        when(gatewayUtils.convertToString(any())).thenReturn("original-response");
+        when(pollingService.markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                GatewayDownstreamService.INIPEC
+                null,
+                "original-response"
         )).thenReturn(Mono.empty());
+
 
         StepVerifier.create(inadPollingService.handleMessage(buildPayload()))
                 .verifyComplete();
 
-        verify(pollingService).createFallbackRequest(
+        verify(pollingService).markRequestAsWorked(
                 request,
                 GatewayDownstreamService.INAD,
-                GatewayDownstreamService.INIPEC
+                null,
+                "original-response"
         );
 
-        verify(pollingService, never())
-                .markRequestAsWorked(any(), any(), any(), any());
+        verify(pollingService, never()).createFallbackRequest(any(), any(), any());
+        verify(gatewayUtils, never()).convertGatewayResponseToString(any(GatewayResponse.class));
+
     }
 
     @Test
@@ -898,21 +889,39 @@ class InadPollingServiceTest {
     @Test
     void handleMessage_shouldNotCloseBatch_whenRequestProcessingFails() {
         NationalRegistriesRequest request = buildRequest();
+        request.setRecipientType(RecipientType.PF.name());
+        request.setNextRegistry(GatewayDownstreamService.INIPEC);
+
         ResponseStatusListDigitalAddress statusResponse = mock(ResponseStatusListDigitalAddress.class);
         when(statusResponse.getState()).thenReturn(StatusProcessingRequest.DISPONIBILE);
         ResponseListDigitalAddress resultResponse = mock(ResponseListDigitalAddress.class);
+
         when(inadClient.checkMassiveRequestStatus(POLLING_ID)).thenReturn(Mono.just(statusResponse));
         when(inadClient.getMassiveRequestResult(POLLING_ID)).thenReturn(Mono.just(resultResponse));
         when(inadConverter.mapResponseByTaxId(resultResponse)).thenReturn(Map.of());
-        when(nationalRegistriesRequestsRepository.getRequestsBatchId(BATCH_ID, RequestStatusEnum.WORKING)).thenReturn(SdkPublisher.adapt(Flux.just(Page.create(List.of(request)))));
-        when(nationalRegistriesConfig.isEnablePfPecFallbackFlow()).thenReturn(true);
-        when(pollingService.createFallbackRequest(request, GatewayDownstreamService.INAD, GatewayDownstreamService.INIPEC)).thenReturn(Mono.error(new IllegalStateException("request update failed")));
+        when(nationalRegistriesRequestsRepository.getRequestsBatchId(BATCH_ID, RequestStatusEnum.WORKING))
+                .thenReturn(SdkPublisher.adapt(Flux.just(Page.create(List.of(request)))));
 
+        IllegalStateException requestError = new IllegalStateException("request update failed");
+        when(pollingService.markRequestAsWorked(
+                request,
+                GatewayDownstreamService.INAD,
+                null,
+                null
+        )).thenReturn(Mono.error(requestError));
 
-        StepVerifier.create(inadPollingService.handleMessage(buildPayload())).expectError(IllegalStateException.class).verify();
+        StepVerifier.create(inadPollingService.handleMessage(buildPayload()))
+                .expectErrorMatches(error -> error == requestError)
+                .verify();
 
+        verify(pollingService).markRequestAsWorked(
+                request,
+                GatewayDownstreamService.INAD,
+                null,
+                null
+        );
         verify(pollingService, never()).markBatchAsWorked(anyString(), any());
-        verify(pollingService).createFallbackRequest(request, GatewayDownstreamService.INAD, GatewayDownstreamService.INIPEC);
+        verify(pollingService, never()).createFallbackRequest(any(), any(), any());
     }
 
     /**
@@ -922,21 +931,41 @@ class InadPollingServiceTest {
     @Test
     void handleMessage_shouldPropagateBatchCloseFailure_afterRequestsAreCompleted() {
         NationalRegistriesRequest request = buildRequest();
+        request.setRecipientType(RecipientType.PF.name());
+        request.setNextRegistry(GatewayDownstreamService.INIPEC);
+
         ResponseStatusListDigitalAddress statusResponse = mock(ResponseStatusListDigitalAddress.class);
         when(statusResponse.getState()).thenReturn(StatusProcessingRequest.DISPONIBILE);
         ResponseListDigitalAddress resultResponse = mock(ResponseListDigitalAddress.class);
+
         when(inadClient.checkMassiveRequestStatus(POLLING_ID)).thenReturn(Mono.just(statusResponse));
         when(inadClient.getMassiveRequestResult(POLLING_ID)).thenReturn(Mono.just(resultResponse));
         when(inadConverter.mapResponseByTaxId(resultResponse)).thenReturn(Map.of());
-        when(nationalRegistriesRequestsRepository.getRequestsBatchId(BATCH_ID, RequestStatusEnum.WORKING)).thenReturn(SdkPublisher.adapt(Flux.just(Page.create(List.of(request)))));
-        when(nationalRegistriesConfig.isEnablePfPecFallbackFlow()).thenReturn(true);
-        when(pollingService.createFallbackRequest(request, GatewayDownstreamService.INAD, GatewayDownstreamService.INIPEC)).thenReturn(Mono.empty());
+        when(nationalRegistriesRequestsRepository.getRequestsBatchId(BATCH_ID, RequestStatusEnum.WORKING))
+                .thenReturn(SdkPublisher.adapt(Flux.just(Page.create(List.of(request)))));
+        when(pollingService.markRequestAsWorked(
+                request,
+                GatewayDownstreamService.INAD,
+                null,
+                null
+        )).thenReturn(Mono.empty());
+
         IllegalStateException batchError = new IllegalStateException("batch update failed");
-        when(pollingService.markBatchAsWorked(BATCH_ID, GatewayDownstreamService.INAD)).thenReturn(Mono.error(batchError));
+        when(pollingService.markBatchAsWorked(BATCH_ID, GatewayDownstreamService.INAD))
+                .thenReturn(Mono.error(batchError));
 
-        StepVerifier.create(inadPollingService.handleMessage(buildPayload())).expectErrorMatches(error -> error == batchError).verify();
+        StepVerifier.create(inadPollingService.handleMessage(buildPayload()))
+                .expectErrorMatches(error -> error == batchError)
+                .verify();
 
-        verify(pollingService).createFallbackRequest(request, GatewayDownstreamService.INAD, GatewayDownstreamService.INIPEC);
+        verify(pollingService).markRequestAsWorked(
+                request,
+                GatewayDownstreamService.INAD,
+                null,
+                null
+        );
+        verify(pollingService).markBatchAsWorked(BATCH_ID, GatewayDownstreamService.INAD);
+        verify(pollingService, never()).createFallbackRequest(any(), any(), any());
     }
 
     @Test
@@ -947,49 +976,27 @@ class InadPollingServiceTest {
         NationalRegistriesRequest missing = buildRequest();
         missing.setCorrelationId("corr-missing");
         missing.setTaxId("VRDLGI80A01H501X");
+        missing.setRecipientType(RecipientType.PF.name());
+        missing.setNextRegistry(GatewayDownstreamService.INIPEC);
 
-        ResponseStatusListDigitalAddress statusResponse =
-                mock(ResponseStatusListDigitalAddress.class);
-        when(statusResponse.getState())
-                .thenReturn(StatusProcessingRequest.DISPONIBILE);
+        ResponseStatusListDigitalAddress statusResponse = mock(ResponseStatusListDigitalAddress.class);
+        when(statusResponse.getState()).thenReturn(StatusProcessingRequest.DISPONIBILE);
 
-        ResponseListDigitalAddress resultResponse =
-                mock(ResponseListDigitalAddress.class);
+        ResponseListDigitalAddress resultResponse = mock(ResponseListDigitalAddress.class);
+        when(inadClient.checkMassiveRequestStatus(POLLING_ID)).thenReturn(Mono.just(statusResponse));
+        when(inadClient.getMassiveRequestResult(POLLING_ID)).thenReturn(Mono.just(resultResponse));
 
-        when(inadClient.checkMassiveRequestStatus(POLLING_ID))
-                .thenReturn(Mono.just(statusResponse));
-        when(inadClient.getMassiveRequestResult(POLLING_ID))
-                .thenReturn(Mono.just(resultResponse));
-
-        when(inadConverter.mapResponseByTaxId(resultResponse))
-                .thenReturn(Map.of(
-                        TAX_ID,
-                        buildInadResponse(
-                                TAX_ID,
-                                address("personal@pec.it", null)
-                        )
-                ));
-
-        when(nationalRegistriesRequestsRepository.getRequestsBatchId(
-                BATCH_ID,
-                RequestStatusEnum.WORKING
-        )).thenReturn(SdkPublisher.adapt(
-                Flux.just(Page.create(List.of(found, missing)))
+        when(inadConverter.mapResponseByTaxId(resultResponse)).thenReturn(Map.of(
+                TAX_ID,
+                buildInadResponse(TAX_ID, address("personal@pec.it", null))
         ));
 
-        when(nationalRegistriesConfig.isEnablePfPecFallbackFlow())
-                .thenReturn(true);
+        when(nationalRegistriesRequestsRepository.getRequestsBatchId(BATCH_ID, RequestStatusEnum.WORKING))
+                .thenReturn(SdkPublisher.adapt(Flux.just(Page.create(List.of(found, missing)))));
 
-        when(pollingService.createFallbackRequest(
-                missing,
-                GatewayDownstreamService.INAD,
-                GatewayDownstreamService.INIPEC
-        )).thenReturn(Mono.empty());
-
-        when(gatewayUtils.convertGatewayResponseToString(any(GatewayResponse.class)))
-                .thenReturn("payload");
-        when(gatewayUtils.convertToString(any()))
-                .thenReturn("payload");
+        when(nationalRegistriesConfig.isEnablePfPecFallbackFlow()).thenReturn(true);
+        when(gatewayUtils.convertGatewayResponseToString(any(GatewayResponse.class))).thenReturn("payload");
+        when(gatewayUtils.convertToString(any())).thenReturn("payload");
 
         when(pollingService.markRequestAsWorked(
                 found,
@@ -998,10 +1005,15 @@ class InadPollingServiceTest {
                 "payload"
         )).thenReturn(Mono.empty());
 
-        when(pollingService.markBatchAsWorked(
-                BATCH_ID,
-                GatewayDownstreamService.INAD
+        when(pollingService.markRequestAsWorked(
+                missing,
+                GatewayDownstreamService.INAD,
+                null,
+                null
         )).thenReturn(Mono.empty());
+
+        when(pollingService.markBatchAsWorked(BATCH_ID, GatewayDownstreamService.INAD))
+                .thenReturn(Mono.empty());
 
         StepVerifier.create(inadPollingService.handleMessage(buildPayload()))
                 .verifyComplete();
@@ -1012,19 +1024,13 @@ class InadPollingServiceTest {
                 "payload",
                 "payload"
         );
-
-        verify(pollingService).createFallbackRequest(
+        verify(pollingService).markRequestAsWorked(
                 missing,
                 GatewayDownstreamService.INAD,
-                GatewayDownstreamService.INIPEC
+                null,
+                null
         );
-
-        verify(pollingService, never()).markRequestAsWorked(
-                eq(missing),
-                any(),
-                any(),
-                any()
-        );
+        verify(pollingService, never()).createFallbackRequest(any(), any(), any());
     }
 
     private void prepareAvailableResult(

@@ -1,5 +1,6 @@
 package it.pagopa.pn.national.registries.service;
 
+import it.pagopa.pn.national.registries.client.inad.InadClient;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesException;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.inad.v1.dto.ElementDigitalAddress;
@@ -7,7 +8,6 @@ import it.pagopa.pn.national.registries.generated.openapi.msclient.inad.v1.dto.R
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.*;
 import it.pagopa.pn.national.registries.model.AddressInternalResult;
 import it.pagopa.pn.national.registries.utils.GatewayUtils;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -37,7 +37,10 @@ class DigitalAddressServiceTest {
     private static final String TAX_ID = "RSSMRA80A01H501U";
 
     @Mock
-    private InadService inadService;
+    private IpaService ipaService;
+
+    @Mock
+    private InadClient inadClient;
 
     @Mock
     private GatewayUtils gatewayUtils;
@@ -49,6 +52,77 @@ class DigitalAddressServiceTest {
     private NationalRegistriesConfig nationalRegistriesConfig;
 
     @Test
+    void retrieveDigitalAddressFromIpa_shouldReturnFoundWhenIpaResponseIsValid() {
+        AddressRequestBodyDto request = buildRequest();
+        IPAPecDto ipaResponse = new IPAPecDto();
+        ipaResponse.setDomicilioDigitale("ipa@pec.it");
+        ipaResponse.setDenominazione("Comune");
+        ipaResponse.setCodEnte("123");
+        ipaResponse.setTipo("PA");
+
+        when(ipaService.getIpaPec(any(IPARequestBodyDto.class))).thenReturn(Mono.just(ipaResponse));
+
+        StepVerifier.create(digitalAddressService.retrieveDigitalAddressFromIpa(request, CORRELATION_ID))
+                .assertNext(result -> {
+                    AddressInternalResult.Found found = assertInstanceOf(AddressInternalResult.Found.class, result);
+                    assertEquals(CORRELATION_ID, found.codeSqsDto().getCorrelationId());
+                    assertEquals("IPA", found.codeSqsDto().getRegistry());
+                    assertNotNull(found.codeSqsDto().getDigitalAddress());
+                    assertEquals(1, found.codeSqsDto().getDigitalAddress().size());
+                    assertEquals("ipa@pec.it", found.codeSqsDto().getDigitalAddress().getFirst().getAddress());
+                })
+                .verifyComplete();
+
+        ArgumentCaptor<IPARequestBodyDto> requestCaptor = ArgumentCaptor.forClass(IPARequestBodyDto.class);
+        verify(ipaService).getIpaPec(requestCaptor.capture());
+        assertEquals(TAX_ID, requestCaptor.getValue().getFilter().getTaxId());
+    }
+
+    @Test
+    void retrieveDigitalAddressFromIpa_shouldReturnNotFoundWhenIpaResponseIsEmpty() {
+        AddressRequestBodyDto request = buildRequest();
+
+        when(ipaService.getIpaPec(any(IPARequestBodyDto.class))).thenReturn(Mono.just(new IPAPecDto()));
+
+        StepVerifier.create(digitalAddressService.retrieveDigitalAddressFromIpa(request, CORRELATION_ID))
+                .assertNext(result -> {
+                    AddressInternalResult.NotFound notFound = assertInstanceOf(AddressInternalResult.NotFound.class, result);
+                    assertNull(notFound.codeSqsDto());
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void retrieveDigitalAddressFromIpa_shouldReturnNotFoundWhenIpaEmailIsInvalid() {
+        AddressRequestBodyDto request = buildRequest();
+        IPAPecDto ipaResponse = new IPAPecDto();
+        ipaResponse.setDomicilioDigitale("not-an-email");
+        ipaResponse.setDenominazione("Comune");
+        ipaResponse.setCodEnte("123");
+        ipaResponse.setTipo("PA");
+
+        when(ipaService.getIpaPec(any(IPARequestBodyDto.class))).thenReturn(Mono.just(ipaResponse));
+
+        StepVerifier.create(digitalAddressService.retrieveDigitalAddressFromIpa(request, CORRELATION_ID))
+                .assertNext(result -> assertInstanceOf(AddressInternalResult.NotFound.class, result))
+                .verifyComplete();
+    }
+
+    @Test
+    void retrieveDigitalAddressFromIpa_shouldPropagateIpaError() {
+        AddressRequestBodyDto request = buildRequest();
+        RuntimeException exception = new RuntimeException("IPA error");
+
+        when(ipaService.getIpaPec(any(IPARequestBodyDto.class))).thenReturn(Mono.error(exception));
+
+        StepVerifier.create(digitalAddressService.retrieveDigitalAddressFromIpa(request, CORRELATION_ID))
+                .expectErrorMatches(error -> error == exception)
+                .verify();
+
+        verify(gatewayUtils).logEServiceError(exception, "can not retrieve digital address from IPA: {}");
+    }
+
+    @Test
     void retrieveDigitalAddressFromInadSync_shouldReturnFoundWhenDigitalAddressIsValid() {
         AddressRequestBodyDto request = buildRequest();
         ElementDigitalAddress digitalAddress = new ElementDigitalAddress();
@@ -58,7 +132,7 @@ class DigitalAddressServiceTest {
         inadResponse.setCodiceFiscale(TAX_ID);
         inadResponse.setDigitalAddress(List.of(digitalAddress));
 
-        when(inadService.callEService(any(GetDigitalAddressINADRequestBodyDto.class)))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.just(inadResponse));
         when(nationalRegistriesConfig.isEnablePfPecFallbackFlow()).thenReturn(true);
 
@@ -75,10 +149,7 @@ class DigitalAddressServiceTest {
                 })
                 .verifyComplete();
 
-        ArgumentCaptor<GetDigitalAddressINADRequestBodyDto> requestCaptor = ArgumentCaptor.forClass(GetDigitalAddressINADRequestBodyDto.class);
-        verify(inadService).callEService(requestCaptor.capture());
-        assertEquals(TAX_ID, requestCaptor.getValue().getFilter().getTaxId());
-        assertEquals(CORRELATION_ID, requestCaptor.getValue().getFilter().getPracticalReference());
+        verify(inadClient).callEService(TAX_ID, CORRELATION_ID);
     }
 
     @Test
@@ -88,7 +159,7 @@ class DigitalAddressServiceTest {
         inadResponse.setCodiceFiscale(TAX_ID);
         inadResponse.setDigitalAddress(null);
 
-        when(inadService.callEService(any(GetDigitalAddressINADRequestBodyDto.class)))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.just(inadResponse));
         when(nationalRegistriesConfig.isEnablePfPecFallbackFlow()).thenReturn(true);
 
@@ -108,7 +179,7 @@ class DigitalAddressServiceTest {
         AddressRequestBodyDto request = buildRequest();
         RuntimeException exception = new RuntimeException("INAD error");
 
-        when(inadService.callEService(any(GetDigitalAddressINADRequestBodyDto.class)))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.error(exception));
 
         StepVerifier.create(digitalAddressService.retrieveDigitalAddressFromInadSync(request, CORRELATION_ID, PF))
@@ -116,6 +187,7 @@ class DigitalAddressServiceTest {
                 .verify();
 
         verify(gatewayUtils).logEServiceError(exception, "can not retrieve digital address from INAD: {}");
+        verifyNoInteractions(ipaService);
     }
 
     @Test
@@ -131,7 +203,7 @@ class DigitalAddressServiceTest {
                 Object.class
         );
 
-        when(inadService.callEService(any(GetDigitalAddressINADRequestBodyDto.class)))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.error(exception));
 
         StepVerifier.create(digitalAddressService.retrieveDigitalAddressFromInadSync(request, CORRELATION_ID, PF))
@@ -160,7 +232,7 @@ class DigitalAddressServiceTest {
         inadResponse.setCodiceFiscale("12345678901");
         inadResponse.setDigitalAddress(List.of(digitalAddress));
 
-        when(inadService.callEService(any(GetDigitalAddressINADRequestBodyDto.class)))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.just(inadResponse));
         when(nationalRegistriesConfig.isEnablePfPecFallbackFlow()).thenReturn(true);
 

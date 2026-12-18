@@ -329,7 +329,7 @@ public class GatewayConverter {
                 .build();
     }
 
-
+    //TODO rimuovere nel task di pulizia della feature Orchestratore
     public static NationalRegistriesRequest constructNationalRegistriesRequest(AddressRequestBodyDto addressRequestBodyDto, RecipientType recipientType, String pnNationalRegistriesCxId, GatewayDownstreamService registry) {
         NationalRegistriesRequest nationalRegistriesRequest = new NationalRegistriesRequest();
 
