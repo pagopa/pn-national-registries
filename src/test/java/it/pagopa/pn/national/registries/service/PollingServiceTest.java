@@ -773,9 +773,7 @@ class PollingServiceTest {
                 CREATED_AT.toString(),
                 null,
                 null,
-                GatewayDownstreamService.INAD,
-                GatewayDownstreamService.INIPEC,
-                false
+                GatewayDownstreamService.INAD
         )).thenReturn(Mono.empty());
 
         StepVerifier.create(
@@ -786,7 +784,7 @@ class PollingServiceTest {
                         )
                 )
                 .then(() -> {
-                    verify(nationalRegistriesRequestsRepository, never()).updateStatusToWorked(anyString(), anyString(), any(), any(), any(), any(), anyBoolean());
+                    verify(nationalRegistriesRequestsRepository, never()).updateStatusToWorked(anyString(), anyString(), any(), any(), any());
                     persisted.tryEmitEmpty();
                 })
                 .verifyComplete();
@@ -819,9 +817,7 @@ class PollingServiceTest {
                         CREATED_AT.toString(),
                         null,
                         null,
-                        GatewayDownstreamService.INAD,
-                        GatewayDownstreamService.INIPEC,
-                        false
+                        GatewayDownstreamService.INAD
                 );
 
         verify(nationalRegistriesRequestsRepository, never())
@@ -951,7 +947,7 @@ class PollingServiceTest {
     }
 
     @Test
-    void markRequestAsWorked_shouldUpdateRequestWithPayloadAndPublishFlag() {
+    void markRequestAsWorked_shouldUpdateRequestWithPayload() {
         NationalRegistriesRequest request = buildRequest();
 
         String payload = "{\"result\":\"ok\"}";
@@ -961,19 +957,15 @@ class PollingServiceTest {
                 CREATED_AT.toString(),
                 payload,
                 payload,
-                GatewayDownstreamService.INIPEC,
-                null,
-                true
+                GatewayDownstreamService.INIPEC
         )).thenReturn(Mono.empty());
 
         StepVerifier.create(
                         pollingService.markRequestAsWorked(
                                 request,
                                 GatewayDownstreamService.INIPEC,
-                                null,
                                 payload,
-                                payload,
-                                true
+                                payload
                         )
                 )
                 .verifyComplete();
@@ -984,14 +976,12 @@ class PollingServiceTest {
                         CREATED_AT.toString(),
                         payload,
                         payload,
-                        GatewayDownstreamService.INIPEC,
-                        null,
-                        true
+                        GatewayDownstreamService.INIPEC
                 );
     }
 
     @Test
-    void markRequestAsWorked_shouldPassNullPayloadAndNoPublish() {
+    void markRequestAsWorked_shouldPassNullPayload() {
         NationalRegistriesRequest request = buildRequest();
 
         when(nationalRegistriesRequestsRepository.updateStatusToWorked(
@@ -999,19 +989,15 @@ class PollingServiceTest {
                 CREATED_AT.toString(),
                 null,
                 null,
-                GatewayDownstreamService.INIPEC,
-                GatewayDownstreamService.INAD,
-                false
+                GatewayDownstreamService.INIPEC
         )).thenReturn(Mono.empty());
 
         StepVerifier.create(
                         pollingService.markRequestAsWorked(
                                 request,
                                 GatewayDownstreamService.INIPEC,
-                                GatewayDownstreamService.INAD,
                                 null,
-                                null,
-                                false
+                                null
                         )
                 )
                 .verifyComplete();
@@ -1022,9 +1008,7 @@ class PollingServiceTest {
                         CREATED_AT.toString(),
                         null,
                         null,
-                        GatewayDownstreamService.INIPEC,
-                        GatewayDownstreamService.INAD,
-                        false
+                        GatewayDownstreamService.INIPEC
                 );
     }
 
@@ -1040,19 +1024,15 @@ class PollingServiceTest {
                 CREATED_AT.toString(),
                 null,
                 null,
-                GatewayDownstreamService.INIPEC,
-                GatewayDownstreamService.INAD,
-                false
+                GatewayDownstreamService.INIPEC
         )).thenReturn(Mono.error(failure));
 
         StepVerifier.create(
                         pollingService.markRequestAsWorked(
                                 request,
                                 GatewayDownstreamService.INIPEC,
-                                GatewayDownstreamService.INAD,
                                 null,
-                                null,
-                                false
+                                null
                         )
                 )
                 .expectErrorMatches(error -> error == failure)
