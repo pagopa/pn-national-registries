@@ -29,7 +29,6 @@ import software.amazon.awssdk.enhanced.dynamodb.model.Page;
 import java.util.Map;
 import java.util.Objects;
 
-import static it.pagopa.pn.national.registries.constant.RecipientType.PF;
 import static it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesExceptionCodes.ERROR_CODE_NATIONAL_REGISTRIES_INAD_RESPONSE_EMPTY;
 import static it.pagopa.pn.national.registries.utils.GatewayUtils.retrieveRecipientType;
 import static it.pagopa.pn.national.registries.utils.MetricUtils.logBatchCfRequestedMetric;
@@ -134,7 +133,7 @@ public class InadPollingService {
                         );
                         GatewayResponse gatewayResponse = new GatewayResponse(codeSqsDto, request.getClientId());
                         String resultPayload = gatewayUtils.convertGatewayResponseToString(gatewayResponse);
-                        return pollingService.markRequestAsWorked(request, GatewayDownstreamService.INAD, null,  resultPayload, originalResponse,true);
+                        return pollingService.markRequestAsWorked(request, GatewayDownstreamService.INAD,  resultPayload, originalResponse);
                     }
                     return handlePecNotFoundResponse(request, codeSqsDto);
                 })
@@ -149,11 +148,11 @@ public class InadPollingService {
     }
 
     private Mono<Void> handlePecNotFoundResponse(NationalRegistriesRequest request, CodeSqsDto codeSqsDto) {
-        if (nationalRegistriesConfig.isEnablePfPecFallbackFlow() && PF.name().equalsIgnoreCase(request.getRecipientType())) {
-            return pollingService.createFallbackRequest(request, GatewayDownstreamService.INAD, GatewayDownstreamService.INIPEC);
+        GatewayDownstreamService nextRegistry = request.getNextRegistry();
+        if (Objects.nonNull(nextRegistry)) {
+            return pollingService.markRequestAsWorked(request, GatewayDownstreamService.INAD,null, request.getOriginalResponse());
         }
-        GatewayResponse gatewayResponse = new GatewayResponse(codeSqsDto, request.getClientId());
-        String resultPayload = gatewayUtils.convertGatewayResponseToString(gatewayResponse);
-        return pollingService.markRequestAsWorked(request, GatewayDownstreamService.INAD, null, resultPayload, request.getOriginalResponse() ,true);
+        String resultPayload = gatewayUtils.convertGatewayResponseToString(new GatewayResponse(codeSqsDto, request.getClientId()));
+        return pollingService.markRequestAsWorked(request, GatewayDownstreamService.INAD, resultPayload, request.getOriginalResponse());
     }
 }

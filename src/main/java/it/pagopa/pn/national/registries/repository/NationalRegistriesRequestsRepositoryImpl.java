@@ -176,33 +176,19 @@ public class NationalRegistriesRequestsRepositoryImpl implements NationalRegistr
     /**
      * Aggiorna lo stato della richiesta a WORKED
      * La transizione è consentita solo da WORKING.
-     * Il resultPayload è obbligatorio.
+     * I payload vengono aggiornati solo se valorizzati; il nextRegistry resta invariato.
      * WORKED è uno stato finale, quindi viene aggiornato anche il TTL.
      */
     @Override
-    public Mono<NationalRegistriesRequest> updateStatusToWorked(String pk, String sk, String resultPayload, String originalResponse, GatewayDownstreamService sourceRegistry, GatewayDownstreamService targetRegistry, boolean isFinalRegistry) {
+    public Mono<NationalRegistriesRequest> updateStatusToWorked(String pk, String sk, String resultPayload, String originalResponse, GatewayDownstreamService sourceRegistry) {
         Map<String, String> names = new HashMap<>();
         Map<String, AttributeValue> values = new HashMap<>();
         List<String> updates = new ArrayList<>();
 
-        if (isFinalRegistry && !StringUtils.hasText(resultPayload)) {
-            log.error("Result payload is required for final registry");
-            throw new PnInternalException("Result payload is required for final registry", 400, ERROR_CODE_NATIONAL_REGISTRIES_REQUEST_RESULTPAYLOAD);
-        }
-
-        if (!isFinalRegistry && resultPayload != null) {
-            log.error("Result payload must be null for non-final registry");
-            throw new PnInternalException("Result payload must be null for non-final registry", 400, ERROR_CODE_NATIONAL_REGISTRIES_REQUEST_RESULTPAYLOAD);
-        }
-
-        if (isFinalRegistry) {
+        if (StringUtils.hasText(resultPayload)) {
             names.put("#resultPayload", NationalRegistriesRequest.COL_RESULT_PAYLOAD);
             values.put(":resultPayload", AttributeValue.builder().s(resultPayload).build());
             updates.add("#resultPayload = :resultPayload");
-        }else if(Objects.nonNull(targetRegistry)){
-            names.put("#targetRegistry", NationalRegistriesRequest.COL_NEXTREGISTRY);
-            values.put(":targetRegistry", AttributeValue.builder().s(targetRegistry.name()).build());
-            updates.add("#targetRegistry = :targetRegistry");
         }
 
         if(StringUtils.hasText(originalResponse)){
