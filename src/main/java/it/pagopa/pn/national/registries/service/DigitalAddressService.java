@@ -1,5 +1,6 @@
 package it.pagopa.pn.national.registries.service;
 
+import it.pagopa.pn.national.registries.client.inad.InadClient;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.constant.DigitalAddressRecipientType;
 import it.pagopa.pn.national.registries.constant.RecipientType;
@@ -17,7 +18,6 @@ import org.springframework.util.CollectionUtils;
 import reactor.core.publisher.Mono;
 
 import static it.pagopa.pn.national.registries.constant.RecipientType.PG;
-import static it.pagopa.pn.national.registries.converter.GatewayConverter.convertToGetDigitalAddressInadRequest;
 import static it.pagopa.pn.national.registries.utils.DigitalAddressUtils.isValidEmail;
 import static it.pagopa.pn.national.registries.utils.MetricUtils.logCfRequestedMetric;
 import static it.pagopa.pn.national.registries.utils.MetricUtils.logCfWithAddressMetric;
@@ -28,7 +28,7 @@ import static it.pagopa.pn.national.registries.utils.MetricUtils.logCfWithAddres
 public class DigitalAddressService{
 
     private final IpaService ipaService;
-    private final InadService inadService;
+    private final InadClient inadClient;
     private final GatewayUtils gatewayUtils;
     private final NationalRegistriesConfig nationalRegistriesConfig;
 
@@ -52,7 +52,7 @@ public class DigitalAddressService{
     }
 
     public Mono<AddressInternalResult> retrieveDigitalAddressFromInadSync(AddressRequestBodyDto addressRequestBodyDto, String correlationId, RecipientType recipientType) {
-        return inadService.callEService(convertToGetDigitalAddressInadRequest(addressRequestBodyDto.getFilter().getCorrelationId(), addressRequestBodyDto.getFilter().getTaxId()))
+        return inadClient.callEService(addressRequestBodyDto.getFilter().getTaxId(), addressRequestBodyDto.getFilter().getCorrelationId())
                 .map(responseRequestDigitalAddressDto -> InadConverter.mapToResponseOk(responseRequestDigitalAddressDto, recipientType, addressRequestBodyDto.getFilter().getTaxId(), nationalRegistriesConfig.isEnablePfPecFallbackFlow(), correlationId))
                 .doOnNext(response -> logCfRequestedMetric(correlationId, GatewayDownstreamService.INAD, 1))
                 .map(response -> GatewayConverter.inadToSqsDto(correlationId, response))

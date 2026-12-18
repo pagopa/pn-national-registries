@@ -1,6 +1,7 @@
 package it.pagopa.pn.national.registries.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import it.pagopa.pn.national.registries.client.inad.InadClient;
 import it.pagopa.pn.national.registries.client.infocamere.InfoCamereClient;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.constant.BatchSendStatus;
@@ -15,8 +16,6 @@ import it.pagopa.pn.national.registries.generated.openapi.msclient.inad.v1.dto.E
 import it.pagopa.pn.national.registries.generated.openapi.msclient.inad.v1.dto.ResponseRequestDigitalAddress;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.dto.IniPecPollingResponse;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.dto.Pec;
-import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.DigitalAddressDto;
-import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetDigitalAddressINADOKDto;
 import it.pagopa.pn.national.registries.model.CodeSqsDto;
 import it.pagopa.pn.national.registries.model.gateway.GatewayDownstreamService;
 import it.pagopa.pn.national.registries.model.inipec.InipecEvaluationResult;
@@ -35,7 +34,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import reactor.core.publisher.Mono;
@@ -74,7 +72,7 @@ class DigitalAddressBatchPollingServiceTest {
     private IniPecBatchSqsService iniPecBatchSqsService;
 
     @MockitoBean
-    private InadService inadService;
+    private InadClient inadClient;
 
     @MockitoBean
     private IpaService ipaService;
@@ -294,7 +292,7 @@ class DigitalAddressBatchPollingServiceTest {
         ElementDigitalAddress digitalAddressDto = new ElementDigitalAddress();
         digitalAddressDto.setDigitalAddress("inad@pec.it");
         inadResp.setDigitalAddress(List.of(digitalAddressDto));
-        when(inadService.callEService(any())).thenReturn(Mono.just(inadResp));
+        when(inadClient.callEService(any(), any())).thenReturn(Mono.just(inadResp));
 
         when(iniPecBatchSqsService.batchSendToSqs(anyList()))
                 .thenReturn(Mono.empty().then());
@@ -651,7 +649,7 @@ class DigitalAddressBatchPollingServiceTest {
         Pec pec = new Pec();
         pec.setPecImpresa("2026-08-10T00:00:00Z");
         pec.setStatoImpresa(null);
-        when(inadService.callEService(any())).thenReturn(Mono.empty());
+        when(inadClient.callEService(any(), any())).thenReturn(Mono.empty());
         BatchStatus status = BatchStatus.valueOf(batchRequest.getStatus());
         CodeSqsDto codeSqsDto = new CodeSqsDto();
         DigitalAddress address = new DigitalAddress();
@@ -728,7 +726,7 @@ class DigitalAddressBatchPollingServiceTest {
 
         when(infoCamereService.evaluateInipecStatoImpresa(any(), any(), any(), same(pec)))
                 .thenReturn(new InipecEvaluationResult.NotFound());
-        when(inadService.callEService(any()))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.just(inadResp));
 
         BatchRequest result = digitalAddressBatchPollingService.evaluateStatoImpresa(batchRequest, pec, status, LocalDateTime.now()).block();
@@ -747,7 +745,7 @@ class DigitalAddressBatchPollingServiceTest {
 
         when(infoCamereService.evaluateInipecStatoImpresa(any(), any(), any(), same(pec)))
                 .thenReturn(new InipecEvaluationResult.NotFound());
-        when(inadService.callEService(any())).thenReturn(Mono.just(validInadResponse()));
+        when(inadClient.callEService(any(), any())).thenReturn(Mono.just(validInadResponse()));
 
         BatchRequest result = digitalAddressBatchPollingService
                 .evaluateStatoImpresa(batchRequest, pec, BatchStatus.WORKED, LocalDateTime.now())
@@ -756,7 +754,7 @@ class DigitalAddressBatchPollingServiceTest {
         assertSame(batchRequest, result);
         assertEquals(BatchStatus.WORKED.getValue(), result.getStatus());
         assertEquals(GatewayDownstreamService.INAD.name(), result.getEservice());
-        verify(inadService, times(1)).callEService(any());
+        verify(inadClient, times(1)).callEService(any(), any());
         verify(infoCamereConverter, never()).updateBatchRequestFields(any(), any(), any(), any());
         verifyNoInteractions(ipaService);
     }
@@ -770,7 +768,7 @@ class DigitalAddressBatchPollingServiceTest {
         codeSqsDto.setDigitalAddress(null);
         when(infoCamereService.evaluateInipecStatoImpresa(any(), any(), any(), same(pec)))
                 .thenReturn(new InipecEvaluationResult.NotFound());
-        when(inadService.callEService(any())).thenReturn(Mono.just(validInadResponse()));
+        when(inadClient.callEService(any(), any())).thenReturn(Mono.just(validInadResponse()));
 
         BatchRequest result = digitalAddressBatchPollingService
                 .evaluateStatoImpresa(batchRequest, pec, BatchStatus.WORKED, LocalDateTime.now())
@@ -778,7 +776,7 @@ class DigitalAddressBatchPollingServiceTest {
 
         assertSame(batchRequest, result);
         assertEquals(GatewayDownstreamService.INAD.name(), result.getEservice());
-        verify(inadService, times(1)).callEService(any());
+        verify(inadClient, times(1)).callEService(any(), any());
         verify(infoCamereConverter, never()).updateBatchRequestFields(any(), any(), any(), any());
     }
 
@@ -789,7 +787,7 @@ class DigitalAddressBatchPollingServiceTest {
 
         when(infoCamereService.evaluateInipecStatoImpresa(any(), any(), any(), same(pec)))
                 .thenReturn(new InipecEvaluationResult.NotFound());
-        when(inadService.callEService(any())).thenReturn(Mono.just(validInadResponse()));
+        when(inadClient.callEService(any(), any())).thenReturn(Mono.just(validInadResponse()));
 
         BatchRequest result = digitalAddressBatchPollingService
                 .evaluateStatoImpresa(batchRequest, pec, BatchStatus.WORKED, LocalDateTime.now())
@@ -798,7 +796,7 @@ class DigitalAddressBatchPollingServiceTest {
         assertSame(batchRequest, result);
         assertEquals(BatchStatus.WORKED.getValue(), result.getStatus());
         assertEquals(GatewayDownstreamService.INAD.name(), result.getEservice());
-        verify(inadService, times(1)).callEService(any());
+        verify(inadClient, times(1)).callEService(any(), any());
         verify(infoCamereConverter, never()).updateBatchRequestFields(any(), any(), any(), any());
         verifyNoInteractions(ipaService);
     }
@@ -810,7 +808,7 @@ class DigitalAddressBatchPollingServiceTest {
 
         when(infoCamereService.evaluateInipecStatoImpresa(any(), any(), any(), same(pec)))
                 .thenReturn(new InipecEvaluationResult.NotFound());
-        when(inadService.callEService(any()))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.error(new PnNationalRegistriesException("CF non trovato", 404, "Not Found",
                         null, null, Charset.defaultCharset(), null)));
 
@@ -820,7 +818,7 @@ class DigitalAddressBatchPollingServiceTest {
 
         assertSame(batchRequest, result);
         assertEquals(BatchStatus.WORKED.getValue(), result.getStatus());
-        verify(inadService, times(1)).callEService(any());
+        verify(inadClient, times(1)).callEService(any(), any());
     }
 
     @Test
@@ -830,7 +828,7 @@ class DigitalAddressBatchPollingServiceTest {
 
         when(infoCamereService.evaluateInipecStatoImpresa(any(), any(), any(), same(pec)))
                 .thenReturn(new InipecEvaluationResult.NotFound());
-        when(inadService.callEService(any()))
+        when(inadClient.callEService(any(), any()))
                 .thenReturn(Mono.error(new PnNationalRegistriesException("Internal Server Error", 500, "Internal Server Error",
                         null, null, Charset.defaultCharset(), null)));
 
@@ -840,7 +838,7 @@ class DigitalAddressBatchPollingServiceTest {
 
         assertSame(batchRequest, result);
         assertEquals(BatchStatus.ERROR.getValue(), result.getStatus());
-        verify(inadService, times(1)).callEService(any());
+        verify(inadClient, times(1)).callEService(any(), any());
     }
 
     @Test
@@ -864,7 +862,7 @@ class DigitalAddressBatchPollingServiceTest {
                 .updateBatchRequestFields(same(batchRequest), eq(BatchStatus.WORKED), any(LocalDateTime.class), captor.capture());
         assertEquals(List.of("azienda1@pec.it", "azienda2@pec.it"),
                 captor.getValue().getDigitalAddress().stream().map(DigitalAddress::getAddress).toList());
-        verifyNoInteractions(inadService, ipaService, iniPecBatchRequestService);
+        verifyNoInteractions(inadClient, ipaService, iniPecBatchRequestService);
     }
 
     @Test
@@ -887,7 +885,7 @@ class DigitalAddressBatchPollingServiceTest {
                 .updateBatchRequestFields(same(batchRequest), eq(BatchStatus.WORKED), any(LocalDateTime.class), captor.capture());
         assertEquals(List.of("valid@pec.it"),
                 captor.getValue().getDigitalAddress().stream().map(DigitalAddress::getAddress).toList());
-        verifyNoInteractions(inadService, ipaService);
+        verifyNoInteractions(inadClient, ipaService);
     }
 
     @Test
@@ -919,11 +917,11 @@ class DigitalAddressBatchPollingServiceTest {
         when(iniPecBatchSqsService.batchSendToSqs(anyList())).thenReturn(Mono.empty());
         when(infoCamereService.evaluateInipecStatoImpresa(any(), any(), any(), same(pec)))
                 .thenReturn(new InipecEvaluationResult.NotFound());
-        when(inadService.callEService(any())).thenReturn(Mono.just(validInadResponse()));
+        when(inadClient.callEService(any(), any())).thenReturn(Mono.just(validInadResponse()));
 
         assertDoesNotThrow(() -> digitalAddressBatchPollingService.batchPecPolling());
 
-        verify(inadService, times(1)).callEService(any());
+        verify(inadClient, times(1)).callEService(any(), any());
         verify(infoCamereConverter, never()).updateBatchRequestFields(any(), any(), any(), any());
         verify(iniPecBatchSqsService, times(1)).batchSendToSqs(List.of(batchRequest));
         assertEquals(BatchStatus.WORKED.getValue(), batchRequest.getStatus());
@@ -984,7 +982,7 @@ class DigitalAddressBatchPollingServiceTest {
         assertEquals(GatewayDownstreamService.INIPEC.name(), batchRequest.getEservice());
 
         verify(nationalRegistriesRequestsRepository).putRequest(any(NationalRegistriesRequest.class));
-        verifyNoInteractions(inadService);
+        verifyNoInteractions(inadClient);
     }
 
     @Test
@@ -1043,7 +1041,7 @@ class DigitalAddressBatchPollingServiceTest {
         verify(nationalRegistriesRequestsRepository)
                 .putRequest(any(NationalRegistriesRequest.class));
 
-        verifyNoInteractions(inadService);
+        verifyNoInteractions(inadClient);
 
         verify(iniPecBatchSqsService, never())
                 .batchSendToSqs(anyList());
@@ -1071,7 +1069,7 @@ class DigitalAddressBatchPollingServiceTest {
         assertSame(batchRequest, result);
         verify(infoCamereConverter).convertResponsePecToCodeSqsDto(batchRequest.getCorrelationId(), null);
         verify(infoCamereConverter).updateBatchRequestFields(eq(batchRequest), eq(BatchStatus.WORKED), any(LocalDateTime.class), same(emptyInipecResult));
-        verifyNoInteractions(inadService);
+        verifyNoInteractions(inadClient);
     }
 
     @Test
@@ -1088,7 +1086,7 @@ class DigitalAddressBatchPollingServiceTest {
         inadResponse.setDigitalAddress(List.of(digitalAddressDto));
 
         when(nationalRegistriesConfig.isEnableInadMassiveApi()).thenReturn(false);
-        when(inadService.callEService(any())).thenReturn(Mono.just(inadResponse));
+        when(inadClient.callEService(any(), any())).thenReturn(Mono.just(inadResponse));
         when(gatewayUtils.convertCodeSqsDtoToString(any(CodeSqsDto.class))).thenReturn("serialized-message");
 
         BatchRequest result = digitalAddressBatchPollingService
@@ -1099,7 +1097,7 @@ class DigitalAddressBatchPollingServiceTest {
         assertEquals(BatchStatus.WORKED.getValue(), batchRequest.getStatus());
         assertEquals("serialized-message", batchRequest.getMessage());
         assertEquals("INAD", batchRequest.getEservice());
-        verify(inadService).callEService(any());
+        verify(inadClient).callEService(any(), any());
     }
 
     @Test
@@ -1116,7 +1114,7 @@ class DigitalAddressBatchPollingServiceTest {
         inadResponse.setDigitalAddress(List.of(digitalAddressDto));
 
         when(nationalRegistriesConfig.isEnableInadMassiveApi()).thenReturn(false);
-        when(inadService.callEService(any())).thenReturn(Mono.just(inadResponse));
+        when(inadClient.callEService(any(), any())).thenReturn(Mono.just(inadResponse));
         when(gatewayUtils.convertCodeSqsDtoToString(any(CodeSqsDto.class))).thenReturn("serialized-message");
 
         BatchRequest result = digitalAddressBatchPollingService
@@ -1124,7 +1122,7 @@ class DigitalAddressBatchPollingServiceTest {
                 .block();
 
         assertSame(batchRequest, result);
-        verify(inadService).callEService(any());
+        verify(inadClient).callEService(any(), any());
         verify(infoCamereConverter, never()).updateBatchRequestFields(any(), any(), any(), any());
     }
 
@@ -1154,13 +1152,13 @@ class DigitalAddressBatchPollingServiceTest {
         when(infoCamereService.evaluateInipecStatoImpresa(any(), any(), any(), same(pec)))
                 .thenReturn(new InipecEvaluationResult.NotFound());
         when(nationalRegistriesConfig.isEnableInadMassiveApi()).thenReturn(false);
-        when(inadService.callEService(any())).thenReturn(Mono.just(inadResponse));
+        when(inadClient.callEService(any(), any())).thenReturn(Mono.just(inadResponse));
         when(gatewayUtils.convertCodeSqsDtoToString(any(CodeSqsDto.class))).thenReturn("serialized-message");
 
         BatchRequest result = digitalAddressBatchPollingService.evaluateStatoImpresa(batchRequest, pec, BatchStatus.WORKING, LocalDateTime.now()).block();
 
         assertSame(batchRequest, result);
-        verify(inadService).callEService(any());
+        verify(inadClient).callEService(any(), any());
         verify(infoCamereConverter, never()).updateBatchRequestFields(any(), any(), any(), any());
     }
 
@@ -1189,6 +1187,6 @@ class DigitalAddressBatchPollingServiceTest {
 
         assertSame(batchRequest, result);
         verify(infoCamereConverter).updateBatchRequestFields(eq(batchRequest), eq(BatchStatus.WORKING), any(LocalDateTime.class), same(emptyInipecResult));
-        verifyNoInteractions(inadService);
+        verifyNoInteractions(inadClient);
     }
 }

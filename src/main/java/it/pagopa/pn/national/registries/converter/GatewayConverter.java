@@ -17,13 +17,13 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
+import static it.pagopa.pn.national.registries.constant.RequestStatusEnum.ERROR;
+import static it.pagopa.pn.national.registries.constant.RequestStatusEnum.WORKED;
 import static it.pagopa.pn.national.registries.utils.GatewayUtils.formatInstant;
 
 @Slf4j
@@ -329,7 +329,7 @@ public class GatewayConverter {
                 .build();
     }
 
-
+    //TODO rimuovere nel task di pulizia della feature Orchestratore
     public static NationalRegistriesRequest constructNationalRegistriesRequest(AddressRequestBodyDto addressRequestBodyDto, RecipientType recipientType, String pnNationalRegistriesCxId, GatewayDownstreamService registry) {
         NationalRegistriesRequest nationalRegistriesRequest = new NationalRegistriesRequest();
 
@@ -353,6 +353,35 @@ public class GatewayConverter {
         nationalRegistriesRequest.setRegistryStatus(String.join("#", registry.name(), RequestStatusEnum.NOT_WORKED.name()));
 
         return nationalRegistriesRequest;
+    }
+
+    public static NationalRegistriesRequest constructNationalRegistriesRequest(PnAddressGatewayEvent.Payload payload,
+                                                                               GatewayDownstreamService currentRegistry,
+                                                                               GatewayDownstreamService nextRegistry,
+                                                                               RequestStatusEnum status,
+                                                                               Integer ttlSeconds) {
+        NationalRegistriesRequest request = new NationalRegistriesRequest();
+
+        Instant now = Instant.now();
+        request.setCreatedAt(now);
+        request.setAttemptAfter(formatInstant(now));
+        request.setCorrelationId(payload.getCorrelationId());
+        if (payload.getReferenceRequestDate() != null) {
+            request.setReferenceRequestDate(payload.getReferenceRequestDate().toInstant().toString());
+        }
+        request.setDomicileType(payload.getDomicileType());
+        request.setTaxId(payload.getTaxId());
+        request.setRecipientType(payload.getRecipientType());
+        request.setClientId(payload.getPnNationalRegistriesCxId());
+        request.setRegistry(currentRegistry);
+        request.setNextRegistry(nextRegistry);
+        request.setStatus(status);
+        request.setRegistryStatus(String.join("#", currentRegistry.name(), status.name()));
+        if(WORKED.equals(status) || ERROR.equals(status)){
+            request.setTtl(Instant.now().plusSeconds(ttlSeconds).getEpochSecond());
+        }
+
+        return request;
     }
 
     public static GetDigitalAddressINADRequestBodyDto convertToGetDigitalAddressInadRequest(String correlationId, String taxId) {

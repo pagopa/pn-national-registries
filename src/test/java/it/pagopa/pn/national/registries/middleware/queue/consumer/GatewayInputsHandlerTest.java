@@ -1,8 +1,7 @@
 package it.pagopa.pn.national.registries.middleware.queue.consumer;
 
-import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.AddressOKDto;
 import it.pagopa.pn.national.registries.middleware.queue.consumer.event.PnAddressGatewayEvent;
-import it.pagopa.pn.national.registries.service.GatewayService;
+import it.pagopa.pn.national.registries.service.AddressSearchOrchestrator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,29 +20,29 @@ import static org.mockito.Mockito.when;
 class GatewayInputsHandlerTest {
 
     @Mock
-    private GatewayService gatewayService;
+    private AddressSearchOrchestrator addressSearchOrchestrator;
 
     private GatewayInputsHandler handler;
 
     @BeforeEach
     void setUp() {
-        handler = new GatewayInputsHandler(gatewayService);
+        handler = new GatewayInputsHandler(addressSearchOrchestrator);
     }
 
     @Test
     void messageIsDelegatedToGatewayService() {
         PnAddressGatewayEvent.Payload payload = payload();
-        when(gatewayService.handleMessage(payload)).thenReturn(Mono.just(new AddressOKDto()));
+        when(addressSearchOrchestrator.handleMessage(payload)).thenReturn(Mono.empty());
 
         assertDoesNotThrow(() -> handler.pnNationalRegistriesGatewayRequestConsumer(message(payload)));
 
-        verify(gatewayService).handleMessage(payload);
+        verify(addressSearchOrchestrator).handleMessage(payload);
     }
 
     @Test
     void emptyResultIsAccepted() {
         PnAddressGatewayEvent.Payload payload = payload();
-        when(gatewayService.handleMessage(payload)).thenReturn(Mono.empty());
+        when(addressSearchOrchestrator.handleMessage(payload)).thenReturn(Mono.empty());
 
         assertDoesNotThrow(() -> handler.pnNationalRegistriesGatewayRequestConsumer(message(payload)));
     }
@@ -51,7 +50,7 @@ class GatewayInputsHandlerTest {
     @Test
     void serviceErrorIsPropagated() {
         PnAddressGatewayEvent.Payload payload = payload();
-        when(gatewayService.handleMessage(payload)).thenReturn(Mono.error(new IllegalStateException("gateway failed")));
+        when(addressSearchOrchestrator.handleMessage(payload)).thenReturn(Mono.error(new IllegalStateException("gateway failed")));
         Message<PnAddressGatewayEvent.Payload> message = message(payload);
 
         assertThrows(IllegalStateException.class, () -> handler.pnNationalRegistriesGatewayRequestConsumer(message));
