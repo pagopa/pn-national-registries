@@ -37,9 +37,6 @@ class DigitalAddressServiceTest {
     private static final String TAX_ID = "RSSMRA80A01H501U";
 
     @Mock
-    private IpaService ipaService;
-
-    @Mock
     private InadService inadService;
 
     @Mock
@@ -50,77 +47,6 @@ class DigitalAddressServiceTest {
 
     @Mock
     private NationalRegistriesConfig nationalRegistriesConfig;
-
-    @Test
-    void retrieveDigitalAddressFromIpa_shouldReturnFoundWhenIpaResponseIsValid() {
-        AddressRequestBodyDto request = buildRequest();
-        IPAPecDto ipaResponse = new IPAPecDto();
-        ipaResponse.setDomicilioDigitale("ipa@pec.it");
-        ipaResponse.setDenominazione("Comune");
-        ipaResponse.setCodEnte("123");
-        ipaResponse.setTipo("PA");
-
-        when(ipaService.getIpaPec(any(IPARequestBodyDto.class))).thenReturn(Mono.just(ipaResponse));
-
-        StepVerifier.create(digitalAddressService.retrieveDigitalAddressFromIpa(request, CORRELATION_ID))
-                .assertNext(result -> {
-                    AddressInternalResult.Found found = assertInstanceOf(AddressInternalResult.Found.class, result);
-                    assertEquals(CORRELATION_ID, found.codeSqsDto().getCorrelationId());
-                    assertEquals("IPA", found.codeSqsDto().getRegistry());
-                    assertNotNull(found.codeSqsDto().getDigitalAddress());
-                    assertEquals(1, found.codeSqsDto().getDigitalAddress().size());
-                    assertEquals("ipa@pec.it", found.codeSqsDto().getDigitalAddress().getFirst().getAddress());
-                })
-                .verifyComplete();
-
-        ArgumentCaptor<IPARequestBodyDto> requestCaptor = ArgumentCaptor.forClass(IPARequestBodyDto.class);
-        verify(ipaService).getIpaPec(requestCaptor.capture());
-        assertEquals(TAX_ID, requestCaptor.getValue().getFilter().getTaxId());
-    }
-
-    @Test
-    void retrieveDigitalAddressFromIpa_shouldReturnNotFoundWhenIpaResponseIsEmpty() {
-        AddressRequestBodyDto request = buildRequest();
-
-        when(ipaService.getIpaPec(any(IPARequestBodyDto.class))).thenReturn(Mono.just(new IPAPecDto()));
-
-        StepVerifier.create(digitalAddressService.retrieveDigitalAddressFromIpa(request, CORRELATION_ID))
-                .assertNext(result -> {
-                    AddressInternalResult.NotFound notFound = assertInstanceOf(AddressInternalResult.NotFound.class, result);
-                    assertNull(notFound.codeSqsDto());
-                })
-                .verifyComplete();
-    }
-
-    @Test
-    void retrieveDigitalAddressFromIpa_shouldReturnNotFoundWhenIpaEmailIsInvalid() {
-        AddressRequestBodyDto request = buildRequest();
-        IPAPecDto ipaResponse = new IPAPecDto();
-        ipaResponse.setDomicilioDigitale("not-an-email");
-        ipaResponse.setDenominazione("Comune");
-        ipaResponse.setCodEnte("123");
-        ipaResponse.setTipo("PA");
-
-        when(ipaService.getIpaPec(any(IPARequestBodyDto.class))).thenReturn(Mono.just(ipaResponse));
-
-        StepVerifier.create(digitalAddressService.retrieveDigitalAddressFromIpa(request, CORRELATION_ID))
-                .assertNext(result -> assertInstanceOf(AddressInternalResult.NotFound.class, result))
-                .verifyComplete();
-    }
-
-    @Test
-    void retrieveDigitalAddressFromIpa_shouldPropagateIpaError() {
-        AddressRequestBodyDto request = buildRequest();
-        RuntimeException exception = new RuntimeException("IPA error");
-
-        when(ipaService.getIpaPec(any(IPARequestBodyDto.class))).thenReturn(Mono.error(exception));
-
-        StepVerifier.create(digitalAddressService.retrieveDigitalAddressFromIpa(request, CORRELATION_ID))
-                .expectErrorMatches(error -> error == exception)
-                .verify();
-
-        verify(gatewayUtils).logEServiceError(exception, "can not retrieve digital address from IPA: {}");
-    }
 
     @Test
     void retrieveDigitalAddressFromInadSync_shouldReturnFoundWhenDigitalAddressIsValid() {
@@ -190,7 +116,6 @@ class DigitalAddressServiceTest {
                 .verify();
 
         verify(gatewayUtils).logEServiceError(exception, "can not retrieve digital address from INAD: {}");
-        verifyNoInteractions(ipaService);
     }
 
     @Test

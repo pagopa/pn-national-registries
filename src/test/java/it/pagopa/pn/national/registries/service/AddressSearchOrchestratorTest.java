@@ -1,4 +1,6 @@
 package it.pagopa.pn.national.registries.service;
+
+import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.constant.DomicileType;
 import it.pagopa.pn.national.registries.constant.RecipientType;
 import it.pagopa.pn.national.registries.middleware.queue.consumer.event.PnAddressGatewayEvent;
@@ -10,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 import java.util.Optional;
@@ -29,12 +32,14 @@ class AddressSearchOrchestratorTest {
     private ValidateTaxIdUtils validateTaxIdUtils;
     @Mock
     private GatewayUtils gatewayUtils;
+    @Mock
+    private IpaAddressRegistry ipaAddressRegistry;
 
     private AddressSearchOrchestrator orchestrator;
 
     @BeforeEach
     void setUp() {
-        orchestrator = new AddressSearchOrchestrator(addressWorkflowDefinition, validateTaxIdUtils, gatewayUtils);
+        orchestrator = new AddressSearchOrchestrator(addressWorkflowDefinition, validateTaxIdUtils, gatewayUtils, ipaAddressRegistry);
         lenient().when(gatewayUtils.enrichFluxContext(any(), any()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
     }
@@ -63,6 +68,18 @@ class AddressSearchOrchestratorTest {
         verify(validateTaxIdUtils).validateTaxId(TAX_ID, PROCESS_NAME_AGENZIA_ENTRATE_CHECK_TAX_ID, false);
         verify(addressWorkflowDefinition).first(DomicileType.PHYSICAL, RecipientType.PF);
         verify(addressWorkflowDefinition).next(DomicileType.PHYSICAL, RecipientType.PF, GatewayDownstreamService.ANPR);
+    }
+
+    @Test
+    void handleDigitalPgUsesIpaWithInipecAsNextRegistry() {
+        var workflow = new AddressWorkflowDefinition(new NationalRegistriesConfig());
+        var handler = new AddressSearchOrchestrator(workflow, validateTaxIdUtils, gatewayUtils, ipaAddressRegistry);
+        var payload = payload(DomicileType.DIGITAL, RecipientType.PG, null);
+        when(ipaAddressRegistry.submit(payload, GatewayDownstreamService.INIPEC)).thenReturn(Mono.empty());
+
+        StepVerifier.create(handler.handleMessage(payload)).verifyComplete();
+
+        verify(ipaAddressRegistry).submit(payload, GatewayDownstreamService.INIPEC);
     }
 
     @Test
