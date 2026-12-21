@@ -4,7 +4,7 @@ import it.pagopa.pn.commons.utils.MDCUtils;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.IPAPecDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.IPARequestBodyDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.TaxIdFilterDto;
-import it.pagopa.pn.national.registries.service.IpaAddressRegistry;
+import it.pagopa.pn.national.registries.service.IpaService;
 import it.pagopa.pn.national.registries.utils.ValidateTaxIdUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +32,7 @@ class IpaControllerTest {
     private IpaController ipaController;
 
     @Mock
-    private IpaAddressRegistry ipaAddressRegistry;
+    private IpaService ipaService;
 
     @BeforeEach
     void init() {
@@ -42,7 +42,7 @@ class IpaControllerTest {
 
         when(serverWebExchange.getResponse()).thenReturn(serverHttpResponse);
         when(serverHttpResponse.getHeaders()).thenReturn(httpHeaders);
-        ipaController = new IpaController(ipaAddressRegistry, mock(ValidateTaxIdUtils.class));
+        ipaController = new IpaController(ipaService, mock(ValidateTaxIdUtils.class));
     }
 
     @AfterEach
@@ -53,6 +53,7 @@ class IpaControllerTest {
     @Test
     void testIpaPec4() {
         IPAPecDto ipaPecDto = new IPAPecDto();
+        when(ipaService.getIpaPec(any())).thenReturn(Mono.just(ipaPecDto));
 
         TaxIdFilterDto checkTaxIdRequestBodyFilterDto = new TaxIdFilterDto();
         checkTaxIdRequestBodyFilterDto.taxId("42");
@@ -60,7 +61,8 @@ class IpaControllerTest {
 
         IPARequestBodyDto ipaRequestBodyDto = new IPARequestBodyDto();
         ipaRequestBodyDto.filter(checkTaxIdRequestBodyFilterDto);
-        when(ipaAddressRegistry.getIpaPec("42"))
+        ipaController.ipaPec(Mono.just(ipaRequestBodyDto), serverWebExchange);
+        when(ipaService.getIpaPec(ipaRequestBodyDto))
                 .thenReturn(Mono.fromSupplier(() -> {
                     assertEquals("correlation-id", MDC.get(MDCUtils.MDC_PN_CTX_REQUEST_ID));
                     return ipaPecDto;
@@ -77,3 +79,4 @@ class IpaControllerTest {
 
 
 }
+

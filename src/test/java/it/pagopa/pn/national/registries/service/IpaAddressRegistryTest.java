@@ -78,6 +78,7 @@ class IpaAddressRegistryTest {
         var secret = new IpaSecret();
         secret.setAuthId(AUTH_ID);
         when(config.getIpa()).thenReturn(ipaConfig);
+        when(config.getBatchRequestTtl()).thenReturn(TTL_SECONDS);
         when(secretService.getIpaSecret(ipaConfig.getSecret())).thenReturn(secret);
         registry = new IpaAddressRegistry(ipaClient, new IpaConverter(), secretService,
                 new GatewayUtils(objectMapper), repository, config);
@@ -114,35 +115,49 @@ class IpaAddressRegistryTest {
     }
 
     @Test
-    void persistsWorkedWithoutResultWhenWs23ReportsZeroItems() {
+    void persistsWorkedWithNoDigitalAddressWhenWs23ReportsZeroItems() throws Exception {
         stubWs23(new WS23ResponseDto().result(new ResultDto().numItems(0)));
 
-        assertNull(submitAndCapture(RequestStatusEnum.WORKED, INIPEC).getResultPayload());
+        var entity = submitAndCapture(RequestStatusEnum.WORKED, INIPEC);
+
+        assertTrue(objectMapper.readTree(entity.getResultPayload()).at("/payload/digitalAddress").isNull());
     }
 
     @Test
-    void persistsWorkedWithoutResultWhenWs05ReportsZeroItems() {
+    void persistsWorkedWithNoDigitalAddressWhenWs05ReportsZeroItems() throws Exception {
         stubWs23(ws23Response(2, "ws23@pec.it"));
         when(ipaClient.callEServiceWS05("cod-amm", AUTH_ID))
                 .thenReturn(Mono.just(new WS05ResponseDto().result(new ResultDto().numItems(0))));
 
-        assertNull(submitAndCapture(RequestStatusEnum.WORKED, INIPEC).getResultPayload());
+        var entity = submitAndCapture(RequestStatusEnum.WORKED, INIPEC);
+
+        assertTrue(objectMapper.readTree(entity.getResultPayload()).at("/payload/digitalAddress").isNull());
     }
 
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = "not-an-email")
-    void persistsWorkedWithoutResultWhenAddressIsMissingOrInvalid(String address) {
+    void persistsWorkedWithAddressAsReturnedByIpa(String address) throws Exception {
         stubWs23(ws23Response(1, address));
 
-        assertNull(submitAndCapture(RequestStatusEnum.WORKED, INIPEC).getResultPayload());
+        var entity = submitAndCapture(RequestStatusEnum.WORKED, INIPEC);
+        var addresses = objectMapper.readTree(entity.getResultPayload()).at("/payload/digitalAddress");
+
+        if (address == null) {
+            assertTrue(addresses.isNull());
+        } else {
+            assertEquals(1, addresses.size());
+            assertEquals(address, addresses.at("/0/address").textValue());
+        }
     }
 
     @Test
-    void persistsWorkedWithoutResultWhenPublisherIsEmpty() {
+    void completesWithoutPersistingWhenPublisherIsEmpty() {
         when(ipaClient.callEServiceWS23(payload.getTaxId(), AUTH_ID)).thenReturn(Mono.empty());
 
-        assertNull(submitAndCapture(RequestStatusEnum.WORKED, INIPEC).getResultPayload());
+        StepVerifier.create(registry.submit(payload, INIPEC)).verifyComplete();
+
+        verifyNoInteractions(repository);
     }
 
     @Test
@@ -175,7 +190,7 @@ class IpaAddressRegistryTest {
         var failure = new IllegalStateException("IPA unavailable");
         when(ipaClient.callEServiceWS23(payload.getTaxId(), AUTH_ID)).thenThrow(failure);
 
-        StepVerifier.create(registry.submit(payload, INIPEC)).expectErrorSatisfies(error -> assertSame(failure, error)).verify();
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> registry.submit(payload, INIPEC)));
 
         verifyNoInteractions(repository);
     }
@@ -184,7 +199,6 @@ class IpaAddressRegistryTest {
     void propagatesPersistenceErrorWithoutTryingToWriteAnErrorRecord() {
         var failure = httpError(HttpStatus.BAD_REQUEST);
         stubWs23(new WS23ResponseDto().result(new ResultDto().numItems(0)));
-        when(config.getBatchRequestTtl()).thenReturn(TTL_SECONDS);
         when(repository.putRequest(any())).thenReturn(Mono.error(failure));
 
         StepVerifier.create(registry.submit(payload, INIPEC)).expectErrorSatisfies(error -> assertSame(failure, error)).verify();
@@ -194,7 +208,6 @@ class IpaAddressRegistryTest {
     }
 
     private NationalRegistriesRequest submitAndCapture(RequestStatusEnum status, GatewayDownstreamService nextRegistry) {
-        when(config.getBatchRequestTtl()).thenReturn(TTL_SECONDS);
         when(repository.putRequest(any())).thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
 
         StepVerifier.create(registry.submit(payload, nextRegistry)).verifyComplete();

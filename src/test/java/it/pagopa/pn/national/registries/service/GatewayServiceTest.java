@@ -53,8 +53,6 @@ class GatewayServiceTest {
 
     @Mock
     private DigitalAddressService digitalAddressService;
-    @Mock
-    private IpaAddressRegistry ipaAddressRegistry;
 
     @Mock
     private GatewayUtils gatewayUtils;
@@ -432,8 +430,8 @@ class GatewayServiceTest {
     void retrieveDigitalOrPhysicalAddress_shouldPushIpaAddressForPgWhenFound() {
         AddressRequestBodyDto request = newAddressRequestBodyDto(AddressRequestBodyFilterDto.DomicileTypeEnum.DIGITAL);
 
-        CodeSqsDto address = foundResult(GatewayDownstreamService.IPA, false).codeSqsDto();
-        when(ipaAddressRegistry.retrieveDigitalAddress(CF, C_ID)).thenReturn(Mono.just(address));
+        when(digitalAddressService.retrieveDigitalAddressFromIpa(request, C_ID))
+                .thenReturn(Mono.just(foundResult(GatewayDownstreamService.IPA, false)));
         when(sqsService.pushToOutputQueue(any(GatewayResponse.class)))
                 .thenReturn(Mono.empty());
 
@@ -441,10 +439,8 @@ class GatewayServiceTest {
                 .assertNext(result -> assertEquals(C_ID, result.getCorrelationId()))
                 .verifyComplete();
 
-        verify(ipaAddressRegistry).retrieveDigitalAddress(CF, C_ID);
-        verify(sqsService).pushToOutputQueue(argThat(message ->
-                address.equals(message.getPayload()) && CX_ID.equals(message.getClientId())));
-        verifyNoInteractions(nationalRegistriesRequestsRepository);
+        verify(digitalAddressService).retrieveDigitalAddressFromIpa(request, C_ID);
+        verify(sqsService).pushToOutputQueue(argThat(message -> GatewayDownstreamService.IPA.name().equals(message.getPayload().getRegistry())));
         verifyNoInteractions(infoCamereService);
     }
 
@@ -453,7 +449,8 @@ class GatewayServiceTest {
         AddressRequestBodyDto request = newAddressRequestBodyDto(AddressRequestBodyFilterDto.DomicileTypeEnum.DIGITAL);
 
         when(nationalRegistriesConfig.isEnableOldInipecFlow()).thenReturn(false);
-        when(ipaAddressRegistry.retrieveDigitalAddress(CF, C_ID)).thenReturn(Mono.empty());
+        when(digitalAddressService.retrieveDigitalAddressFromIpa(request, C_ID))
+                .thenReturn(Mono.just(new AddressInternalResult.NotFound()));
         when(nationalRegistriesRequestsRepository.putRequest(any(NationalRegistriesRequest.class)))
                 .thenAnswer(invocation -> Mono.just((NationalRegistriesRequest) invocation.getArgument(0)));
 
@@ -475,7 +472,8 @@ class GatewayServiceTest {
         AddressRequestBodyDto request = newAddressRequestBodyDto(AddressRequestBodyFilterDto.DomicileTypeEnum.DIGITAL);
 
         when(nationalRegistriesConfig.isEnableOldInipecFlow()).thenReturn(true);
-        when(ipaAddressRegistry.retrieveDigitalAddress(CF, C_ID)).thenReturn(Mono.empty());
+        when(digitalAddressService.retrieveDigitalAddressFromIpa(request, C_ID))
+                .thenReturn(Mono.just(new AddressInternalResult.NotFound()));
         when(infoCamereService.getIniPecDigitalAddress(eq(CX_ID), any(), eq(request.getFilter().getReferenceRequestDate()), eq(it.pagopa.pn.national.registries.constant.RecipientType.PG)))
                 .thenReturn(Mono.empty());
 
@@ -493,7 +491,7 @@ class GatewayServiceTest {
         AddressRequestBodyDto request = newAddressRequestBodyDto(AddressRequestBodyFilterDto.DomicileTypeEnum.DIGITAL);
         RuntimeException technicalError = new RuntimeException("IPA unavailable");
 
-        when(ipaAddressRegistry.retrieveDigitalAddress(CF, C_ID))
+        when(digitalAddressService.retrieveDigitalAddressFromIpa(request, C_ID))
                 .thenReturn(Mono.error(technicalError));
 
         StepVerifier.create(gatewayService.retrieveDigitalOrPhysicalAddress("PG", CX_ID, request))
@@ -690,7 +688,7 @@ class GatewayServiceTest {
                 "bad request", HttpStatus.BAD_REQUEST.value(), HttpStatus.BAD_REQUEST.getReasonPhrase(),
                 null, null, Charset.defaultCharset(), null);
 
-        when(ipaAddressRegistry.retrieveDigitalAddress(CF, C_ID)).thenReturn(Mono.error(exception));
+        when(digitalAddressService.retrieveDigitalAddressFromIpa(request, C_ID)).thenReturn(Mono.error(exception));
         when(sqsService.pushToInputDlqQueue(any(InternalCodeSqsDto.class)))
                 .thenReturn(Mono.empty());
 

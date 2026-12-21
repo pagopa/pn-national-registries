@@ -22,7 +22,6 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 import java.nio.charset.Charset;
-import java.util.function.Function;
 
 import static it.pagopa.pn.national.registries.constant.ProcessStatus.PROCESS_CHECKING_CX_ID_FLAG;
 import static it.pagopa.pn.national.registries.constant.ProcessStatus.PROCESS_NAME_AGENZIA_ENTRATE_CHECK_TAX_ID;
@@ -39,7 +38,6 @@ public class GatewayService {
     private final NationalRegistriesConfig nationalRegistriesConfig;
     private final PhysicalAddressService physicalAddressService;
     private final DigitalAddressService digitalAddressService;
-    private final IpaAddressRegistry ipaAddressRegistry;
     private final GatewayUtils gatewayUtils;
     private final NationalRegistriesRequestsRepository nationalRegistriesRequestsRepository;
     private final InfoCamereService infoCamereService;
@@ -132,10 +130,13 @@ public class GatewayService {
 
 
     private Mono<Void> getDigitalAddressForPG(String pnNationalRegistriesCxId, AddressRequestBodyDto addressRequestBodyDto, String correlationId) {
-        return ipaAddressRegistry.retrieveDigitalAddress(addressRequestBodyDto.getFilter().getTaxId(), correlationId)
-                .map(address -> sqsService.pushToOutputQueue(new GatewayResponse(address, pnNationalRegistriesCxId)))
-                .switchIfEmpty(Mono.fromSupplier(() -> inizializeInipecRequest(pnNationalRegistriesCxId, addressRequestBodyDto, PG)))
-                .flatMap(Function.identity());
+        return digitalAddressService.retrieveDigitalAddressFromIpa(addressRequestBodyDto, correlationId)
+                .flatMap(result -> {
+                    if (result instanceof AddressInternalResult.Found(CodeSqsDto codeSqsDto)) {
+                        return sqsService.pushToOutputQueue(new GatewayResponse(codeSqsDto, pnNationalRegistriesCxId)).then();
+                    }
+                    return inizializeInipecRequest(pnNationalRegistriesCxId, addressRequestBodyDto, PG);
+                });
     }
 
     private Mono<Void> inizializeInipecRequest(String pnNationalRegistriesCxId, AddressRequestBodyDto addressRequestBodyDto, RecipientType recipientType) {
