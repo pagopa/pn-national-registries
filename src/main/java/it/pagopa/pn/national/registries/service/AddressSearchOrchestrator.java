@@ -23,6 +23,7 @@ public class AddressSearchOrchestrator {
     private final AddressWorkflowDefinition addressWorkflowDefinition;
     private final ValidateTaxIdUtils validateTaxIdUtils;
     private final GatewayUtils gatewayUtils;
+    private final RegistroImpreseAddressRegistry registroImpreseAddressRegistry;
 
     public Mono<Void> handleMessage(PnAddressGatewayEvent.Payload payload) {
         //TODO rimuovere <Void> dopo l'implementazione dei metodi nello switch case
@@ -39,7 +40,7 @@ public class AddressSearchOrchestrator {
             log.info("Address search workflow: correlationId={}, currentRegistry={}, nextRegistry={}", payload.getCorrelationId(), currentRegistry, nextRegistry);
             return switch (currentRegistry) {
                 case ANPR -> Mono.empty();
-                case REGISTRO_IMPRESE -> Mono.empty();
+                case REGISTRO_IMPRESE -> registroImpreseAddressRegistry.submit(payload, nextRegistry);
                 case IPA -> Mono.empty();
                 case INAD -> Mono.empty();
                 case INIPEC -> Mono.empty();

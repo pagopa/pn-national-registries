@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 import java.util.Optional;
@@ -29,12 +30,14 @@ class AddressSearchOrchestratorTest {
     private ValidateTaxIdUtils validateTaxIdUtils;
     @Mock
     private GatewayUtils gatewayUtils;
+    @Mock
+    private RegistroImpreseAddressRegistry registroImpreseAddressRegistry;
 
     private AddressSearchOrchestrator orchestrator;
 
     @BeforeEach
     void setUp() {
-        orchestrator = new AddressSearchOrchestrator(addressWorkflowDefinition, validateTaxIdUtils, gatewayUtils);
+        orchestrator = new AddressSearchOrchestrator(addressWorkflowDefinition, validateTaxIdUtils, gatewayUtils, registroImpreseAddressRegistry);
         lenient().when(gatewayUtils.enrichFluxContext(any(), any()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
     }
@@ -77,5 +80,53 @@ class AddressSearchOrchestratorTest {
         verify(validateTaxIdUtils).validateTaxId(TAX_ID, PROCESS_NAME_AGENZIA_ENTRATE_CHECK_TAX_ID, false);
         verify(addressWorkflowDefinition, never()).first(any(), any());
         verify(addressWorkflowDefinition).next(DomicileType.DIGITAL, RecipientType.PG, GatewayDownstreamService.INIPEC);
+    }
+
+    @Test
+    void handleMessageWithRegistroImpreseDelegatesToRegistryWithNextRegistry() {
+        PnAddressGatewayEvent.Payload payload =
+                payload(DomicileType.PHYSICAL, RecipientType.PG, GatewayDownstreamService.REGISTRO_IMPRESE);
+        when(addressWorkflowDefinition.next(DomicileType.PHYSICAL, RecipientType.PG, GatewayDownstreamService.REGISTRO_IMPRESE))
+                .thenReturn(Optional.of(GatewayDownstreamService.INAD));
+        when(registroImpreseAddressRegistry.submit(payload, GatewayDownstreamService.INAD))
+                .thenReturn(Mono.empty());
+
+        StepVerifier.create(orchestrator.handleMessage(payload))
+                .verifyComplete();
+
+        verify(addressWorkflowDefinition, never()).first(any(), any());
+        verify(registroImpreseAddressRegistry).submit(payload, GatewayDownstreamService.INAD);
+    }
+
+    @Test
+    void handleMessageWithRegistroImpreseAsFirstRegistryPassesNullWhenNoNextRegistry() {
+        PnAddressGatewayEvent.Payload payload = payload(DomicileType.PHYSICAL, RecipientType.PG, null);
+        when(addressWorkflowDefinition.first(DomicileType.PHYSICAL, RecipientType.PG))
+                .thenReturn(GatewayDownstreamService.REGISTRO_IMPRESE);
+        when(addressWorkflowDefinition.next(DomicileType.PHYSICAL, RecipientType.PG, GatewayDownstreamService.REGISTRO_IMPRESE))
+                .thenReturn(Optional.empty());
+        when(registroImpreseAddressRegistry.submit(payload, null))
+                .thenReturn(Mono.empty());
+
+        StepVerifier.create(orchestrator.handleMessage(payload))
+                .verifyComplete();
+
+        verify(addressWorkflowDefinition).first(DomicileType.PHYSICAL, RecipientType.PG);
+        verify(registroImpreseAddressRegistry).submit(payload, null);
+    }
+
+    @Test
+    void handleMessageWithRegistroImpresePropagatesRegistryError() {
+        PnAddressGatewayEvent.Payload payload =
+                payload(DomicileType.PHYSICAL, RecipientType.PG, GatewayDownstreamService.REGISTRO_IMPRESE);
+        IllegalStateException error = new IllegalStateException("registry failure");
+        when(addressWorkflowDefinition.next(DomicileType.PHYSICAL, RecipientType.PG, GatewayDownstreamService.REGISTRO_IMPRESE))
+                .thenReturn(Optional.empty());
+        when(registroImpreseAddressRegistry.submit(payload, null))
+                .thenReturn(Mono.error(error));
+
+        StepVerifier.create(orchestrator.handleMessage(payload))
+                .expectErrorMatches(thrown -> thrown == error)
+                .verify();
     }
 }
