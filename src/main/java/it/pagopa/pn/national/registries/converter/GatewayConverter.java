@@ -4,6 +4,8 @@ import it.pagopa.pn.national.registries.constant.*;
 import it.pagopa.pn.national.registries.entity.NationalRegistriesBatch;
 import it.pagopa.pn.national.registries.entity.NationalRegistriesRequest;
 import it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesException;
+import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.dto.AddressRegistroImprese;
+import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.dto.LegalAddress;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.*;
 import it.pagopa.pn.national.registries.middleware.queue.consumer.event.PnAddressGatewayEvent;
 import it.pagopa.pn.national.registries.model.CodeSqsDto;
@@ -17,6 +19,7 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
@@ -120,10 +123,23 @@ public class GatewayConverter {
         );
     }
 
+    //TODO: Rimuove nel task di pulizia
     public static CodeSqsDto regImpToSqsDto(String correlationId, GetAddressRegistroImpreseOKDto registroImpreseDto) {
         CodeSqsDto codeSqsDto = newCodeSqsDto(correlationId, GatewayDownstreamService.REGISTRO_IMPRESE);
         if (registroImpreseDto != null && registroImpreseDto.getProfessionalAddress() != null) {
             codeSqsDto.setPhysicalAddress(convertRegImpToPhysicalAddress(registroImpreseDto.getProfessionalAddress()));
+        } else {
+            log.info("correlationId: {} - InfoCamere sede legale - indirizzo non presente", correlationId);
+            // il physicalAddress rimane null, sarà compito di chi serializzerà il JSON occuparsi d'includere il campo
+        }
+        codeSqsDto.setAddressType(AddressRequestBodyFilterDto.DomicileTypeEnum.PHYSICAL.getValue());
+        return codeSqsDto;
+    }
+
+    public static CodeSqsDto regImpToSqsDto(String correlationId, AddressRegistroImprese addressRegistroImprese) {
+        CodeSqsDto codeSqsDto = newCodeSqsDto(correlationId, GatewayDownstreamService.REGISTRO_IMPRESE);
+        if (addressRegistroImprese != null && addressRegistroImprese.getIndirizzoLocalizzazione() != null) {
+            codeSqsDto.setPhysicalAddress(convertRegImpToPhysicalAddress(addressRegistroImprese.getIndirizzoLocalizzazione()));
         } else {
             log.info("correlationId: {} - InfoCamere sede legale - indirizzo non presente", correlationId);
             // il physicalAddress rimane null, sarà compito di chi serializzerà il JSON occuparsi d'includere il campo
@@ -180,6 +196,7 @@ public class GatewayConverter {
         return digitalAddress;
     }
 
+    //TODO: Rimuovere nel task di pulizia
     private static PhysicalAddressDto convertRegImpToPhysicalAddress(GetAddressRegistroImpreseOKProfessionalAddressDto addressDto) {
         PhysicalAddressDto physicalAddress = new PhysicalAddressDto();
         physicalAddress.setProvince(addressDto.getProvince());
@@ -189,6 +206,31 @@ public class GatewayConverter {
         physicalAddress.setForeignState(addressDto.getStato());
         return physicalAddress;
     }
+
+    private static PhysicalAddressDto convertRegImpToPhysicalAddress(LegalAddress addressDto) {
+        PhysicalAddressDto physicalAddress = new PhysicalAddressDto();
+        physicalAddress.setProvince(addressDto.getProvincia());
+        physicalAddress.setAddress(createLegalAddress(addressDto));
+        physicalAddress.setMunicipality(addressDto.getComune());
+        physicalAddress.setZip(addressDto.getCap());
+        physicalAddress.setForeignState(addressDto.getStato());
+        return physicalAddress;
+    }
+
+    private static  String createLegalAddress(LegalAddress address) {
+        List<String> addressFields = new ArrayList<>();
+        if (address.getToponimo() != null && !address.getToponimo().isEmpty()) {
+            addressFields.add(address.getToponimo());
+        }
+        if (address.getVia() != null && !address.getVia().isEmpty()) {
+            addressFields.add(address.getVia());
+        }
+        if (address.getnCivico() != null && !address.getnCivico().isEmpty()) {
+            addressFields.add(address.getnCivico());
+        }
+        return String.join(" ", addressFields);
+    }
+
 
     public static GetAddressANPRRequestBodyDto convertToGetAddressAnprRequest(AddressRequestBodyDto addressRequestBodyDto) {
         GetAddressANPRRequestBodyDto dto = new GetAddressANPRRequestBodyDto();

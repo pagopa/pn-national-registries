@@ -39,6 +39,7 @@ public class AddressSearchOrchestrator {
             GatewayDownstreamService currentRegistry = Objects.isNull(payload.getRegistry())
                     ? addressWorkflowDefinition.first(domicileType, recipientType)
                     : payload.getRegistry();
+            addressWorkflowDefinition.validateRegistry(domicileType, recipientType, currentRegistry);
             GatewayDownstreamService nextRegistry = addressWorkflowDefinition.next(domicileType, recipientType, currentRegistry).orElse(null);
             log.info("Address search workflow: correlationId={}, currentRegistry={}, nextRegistry={}", payload.getCorrelationId(), currentRegistry, nextRegistry);
             return switch (currentRegistry) {
