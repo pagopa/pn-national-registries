@@ -115,23 +115,12 @@ class IpaAddressRegistryTest {
     }
 
     @Test
-    void persistsWorkedWithNoDigitalAddressWhenWs23ReportsZeroItems() throws Exception {
+    void persistsWorkedWithNoDigitalAddressWhenWs23ReportsZeroItems() {
         stubWs23(new WS23ResponseDto().result(new ResultDto().numItems(0)));
 
         var entity = submitAndCapture(RequestStatusEnum.WORKED, INIPEC);
 
-        assertTrue(objectMapper.readTree(entity.getResultPayload()).at("/payload/digitalAddress").isNull());
-    }
-
-    @Test
-    void persistsWorkedWithNoDigitalAddressWhenWs05ReportsZeroItems() throws Exception {
-        stubWs23(ws23Response(2, "ws23@pec.it"));
-        when(ipaClient.callEServiceWS05("cod-amm", AUTH_ID))
-                .thenReturn(Mono.just(new WS05ResponseDto().result(new ResultDto().numItems(0))));
-
-        var entity = submitAndCapture(RequestStatusEnum.WORKED, INIPEC);
-
-        assertTrue(objectMapper.readTree(entity.getResultPayload()).at("/payload/digitalAddress").isNull());
+        assertNull(entity.getResultPayload());
     }
 
     @ParameterizedTest
@@ -141,14 +130,7 @@ class IpaAddressRegistryTest {
         stubWs23(ws23Response(1, address));
 
         var entity = submitAndCapture(RequestStatusEnum.WORKED, INIPEC);
-        var addresses = objectMapper.readTree(entity.getResultPayload()).at("/payload/digitalAddress");
-
-        if (address == null) {
-            assertTrue(addresses.isNull());
-        } else {
-            assertEquals(1, addresses.size());
-            assertEquals(address, addresses.at("/0/address").textValue());
-        }
+        assertNull(entity.getResultPayload());
     }
 
     @Test

@@ -77,19 +77,23 @@ public class IpaAddressRegistry implements AddressRegistry {
         return getIpaPec(taxId, entity)
                 .doOnNext(ipaPecDto -> logCfRequestedMetric(correlationId, GatewayDownstreamService.IPA, 1))
                 .doOnNext(response -> {
-                    if (((response.getDomicilioDigitale() == null &&
-                            response.getDenominazione() == null &&
-                            response.getCodEnte() == null &&
-                            response.getTipo() == null) ||
-                            !isValidEmail(response.getDomicilioDigitale())) && Objects.isNull(entity.getNextRegistry())) {
-                        entity.setResultPayload(gatewayUtils.convertGatewayResponseToString(new GatewayResponse(GatewayConverter.ipaToSqsDto(correlationId, response), entity.getClientId())));
+                    boolean validPec = isValidPecPresent(response);
+                    if (validPec) {
+                        log.info("retrieved digital address from IPA for correlationId: {}", correlationId);
+                        logCfWithAddressMetric(correlationId, GatewayDownstreamService.IPA, PG, DigitalAddressRecipientType.IMPRESA);
                     }
-                    log.info("retrieved digital address from IPA for correlationId: {}", correlationId);
-                    logCfWithAddressMetric(correlationId, GatewayDownstreamService.IPA, PG, DigitalAddressRecipientType.IMPRESA);
-                    entity.setResultPayload(gatewayUtils.convertGatewayResponseToString(new GatewayResponse(GatewayConverter.ipaToSqsDto(correlationId, response), entity.getClientId())));
+                    if (validPec || Objects.isNull(entity.getNextRegistry())) {
+                        entity.setResultPayload(gatewayUtils.convertGatewayResponseToString(
+                                new GatewayResponse(GatewayConverter.ipaToSqsDto(correlationId, response), entity.getClientId()))
+                        );
+                    }
                 })
                 .map(unused -> entity)
                 .doOnError(e -> gatewayUtils.logEServiceError(e, "can not retrieve digital address from IPA: {}"));
+    }
+
+    private static boolean isValidPecPresent(IPAPecDto response) {
+        return response != null && isValidEmail(response.getDomicilioDigitale());
     }
 
     public Mono<IPAPecDto> getIpaPec(String taxId, NationalRegistriesRequest entity) {

@@ -24,6 +24,7 @@ import java.util.regex.Pattern;
 
 import static it.pagopa.pn.national.registries.constant.RequestStatusEnum.ERROR;
 import static it.pagopa.pn.national.registries.constant.RequestStatusEnum.WORKED;
+import static it.pagopa.pn.national.registries.utils.DigitalAddressUtils.isValidEmail;
 import static it.pagopa.pn.national.registries.utils.GatewayUtils.formatInstant;
 
 @Slf4j
@@ -133,7 +134,7 @@ public class GatewayConverter {
 
     public static CodeSqsDto ipaToSqsDto(String correlationId, IPAPecDto ipaResponse) {
         CodeSqsDto codeSqsDto = newCodeSqsDto(correlationId, GatewayDownstreamService.IPA);
-        if (ipaResponse != null && ipaResponse.getDomicilioDigitale() != null) {
+        if (ipaResponse != null && ipaResponse.getDomicilioDigitale() != null && isValidEmail(ipaResponse.getDomicilioDigitale())) {
             codeSqsDto.setDigitalAddress(List.of(convertIpaPecToDigitalAddress(ipaResponse)));
         } else {
             log.info("correlationId: {} - IPA - WS23 - domicili digitali non presenti", correlationId);
