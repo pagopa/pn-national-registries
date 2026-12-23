@@ -27,6 +27,7 @@ public class AddressSearchOrchestrator {
     private final InadAddressRegistry inadAddressRegistry;
     private final InipecAddressRegistry inipecAddressRegistry;
     private final AnprAddressRegistry anprAddressRegistry;
+    private final RegistroImpreseAddressRegistry registroImpreseAddressRegistry;
 
     public Mono<Void> handleMessage(PnAddressGatewayEvent.Payload payload) {
         return Mono.defer(() -> {
@@ -38,11 +39,12 @@ public class AddressSearchOrchestrator {
             GatewayDownstreamService currentRegistry = Objects.isNull(payload.getRegistry())
                     ? addressWorkflowDefinition.first(domicileType, recipientType)
                     : payload.getRegistry();
+            addressWorkflowDefinition.validateRegistry(domicileType, recipientType, currentRegistry);
             GatewayDownstreamService nextRegistry = addressWorkflowDefinition.next(domicileType, recipientType, currentRegistry).orElse(null);
             log.info("Address search workflow: correlationId={}, currentRegistry={}, nextRegistry={}", payload.getCorrelationId(), currentRegistry, nextRegistry);
             return switch (currentRegistry) {
                 case ANPR -> anprAddressRegistry.submit(payload, nextRegistry);
-                case REGISTRO_IMPRESE -> Mono.empty();
+                case REGISTRO_IMPRESE -> registroImpreseAddressRegistry.submit(payload, nextRegistry);
                 case IPA -> ipaAddressRegistry.submit(payload, nextRegistry);
                 case INAD -> inadAddressRegistry.submit(payload, nextRegistry);
                 case INIPEC -> inipecAddressRegistry.submit(payload, nextRegistry);
