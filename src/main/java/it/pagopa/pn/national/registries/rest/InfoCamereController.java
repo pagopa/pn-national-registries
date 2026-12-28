@@ -6,6 +6,7 @@ import it.pagopa.pn.national.registries.generated.openapi.server.v1.api.InfoCame
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.*;
 import it.pagopa.pn.national.registries.model.gateway.GatewayDownstreamService;
 import it.pagopa.pn.national.registries.service.InfoCamereService;
+import it.pagopa.pn.national.registries.service.RegistroImpreseAddressRegistry;
 import it.pagopa.pn.national.registries.utils.RequestIdUtils;
 import it.pagopa.pn.national.registries.utils.ValidateTaxIdUtils;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +18,7 @@ import reactor.core.publisher.Mono;
 import java.util.Date;
 import java.util.Objects;
 
-import static it.pagopa.pn.national.registries.constant.ProcessStatus.PROCESS_NAME_IPA_ADDRESS;
+import static it.pagopa.pn.national.registries.constant.ProcessStatus.*;
 import static it.pagopa.pn.national.registries.utils.GatewayUtils.retrieveRecipientType;
 import static it.pagopa.pn.national.registries.utils.MetricUtils.logCfRequestedMetric;
 import static it.pagopa.pn.national.registries.utils.MetricUtils.logCfWithAddressMetric;
@@ -29,6 +30,7 @@ import static it.pagopa.pn.national.registries.utils.MetricUtils.logCfWithAddres
 public class InfoCamereController implements InfoCamereApi {
 
     private final InfoCamereService infoCamereService;
+    private final RegistroImpreseAddressRegistry registroImpreseAddressRegistry;
     private final ValidateTaxIdUtils validateTaxIdUtils;
 
     /**
@@ -47,7 +49,7 @@ public class InfoCamereController implements InfoCamereApi {
     public Mono<ResponseEntity<GetDigitalAddressIniPECOKDto>> digitalAddressIniPEC(Mono<GetDigitalAddressIniPECRequestBodyDto> getDigitalAddressIniPECRequestBodyDto, String pnNationalRegistriesCxId, final ServerWebExchange exchange) {
         return getDigitalAddressIniPECRequestBodyDto
                 .flatMap(requestBody -> {
-                    validateTaxIdUtils.validateTaxId(requestBody.getFilter().getTaxId(), PROCESS_NAME_IPA_ADDRESS, false);
+                    validateTaxIdUtils.validateTaxId(requestBody.getFilter().getTaxId(), PROCESS_NAME_INIPEC_PEC, false);
                     RequestIdUtils.putRequestIdToMDCAndExchangeResponseHeader(requestBody.getFilter().getCorrelationId(), exchange);
                     var mono = infoCamereService.getIniPecDigitalAddress(
                                     pnNationalRegistriesCxId, requestBody, new Date(),
@@ -73,13 +75,13 @@ public class InfoCamereController implements InfoCamereApi {
     @Override
     public Mono<ResponseEntity<GetAddressRegistroImpreseOKDto>> addressRegistroImprese(Mono<GetAddressRegistroImpreseRequestBodyDto> getAddressRegistroImpreseRequestBodyDto, final ServerWebExchange exchange) {
         return getAddressRegistroImpreseRequestBodyDto
-                .flatMap(requestBody -> {
-                    validateTaxIdUtils.validateTaxId(requestBody.getFilter().getTaxId(), PROCESS_NAME_IPA_ADDRESS, false);
-                    RequestIdUtils.putRequestIdToMDCAndExchangeResponseHeader(requestBody.getFilter().getCorrelationId(), exchange);
-                    var mono = infoCamereService.getRegistroImpreseLegalAddress(requestBody)
+                .doOnNext(request -> validateTaxIdUtils.validateTaxId(request.getFilter().getTaxId(), PROCESS_NAME_REGISTRO_IMPRESE_ADDRESS, false))
+                .doOnNext(request -> RequestIdUtils.putRequestIdToMDCAndExchangeResponseHeader(request.getFilter().getCorrelationId(), exchange))
+                .flatMap(request -> {
+                    var mono = registroImpreseAddressRegistry.retrieveAddress(request.getFilter().getTaxId(), null)
                             .doOnNext(responseDto -> {
                                 logCfRequestedMetric(null, GatewayDownstreamService.REGISTRO_IMPRESE, 1);
-                                if (Objects.nonNull(responseDto.getProfessionalAddress())) {
+                                if (Objects.nonNull(responseDto.getIndirizzoLocalizzazione())) {
                                     logCfWithAddressMetric(
                                             null,
                                             GatewayDownstreamService.REGISTRO_IMPRESE,
@@ -88,6 +90,7 @@ public class InfoCamereController implements InfoCamereApi {
                                     );
                                 }
                             })
+                            .map(registroImpreseAddressRegistry::convertToGetResponse)
                             .map(ResponseEntity::ok);
 
                     return MDCUtils.addMDCToContextAndExecute(mono);
@@ -112,7 +115,7 @@ public class InfoCamereController implements InfoCamereApi {
     public Mono<ResponseEntity<InfoCamereLegalOKDto>> infoCamereLegal(Mono<InfoCamereLegalRequestBodyDto> infoCamereLegalRequestBodyDto, final ServerWebExchange exchange) {
         return infoCamereLegalRequestBodyDto
                 .flatMap(requestBody -> {
-                    validateTaxIdUtils.validateTaxId(requestBody.getFilter().getTaxId(), PROCESS_NAME_IPA_ADDRESS, false);
+                    validateTaxIdUtils.validateTaxId(requestBody.getFilter().getTaxId(), PROCESS_NAME_INFO_CAMERE_LEGAL, false);
                     RequestIdUtils.putRequestIdToMDCAndExchangeResponseHeader(requestBody.getFilter().getCorrelationId(), exchange);
                     return MDCUtils.addMDCToContextAndExecute(infoCamereService.checkTaxIdAndVatNumber(requestBody)
                             .map(ResponseEntity::ok));
@@ -135,7 +138,7 @@ public class InfoCamereController implements InfoCamereApi {
     public Mono<ResponseEntity<InfoCamereLegalInstitutionsOKDto>> infoCamereLegalInstitutions(Mono<InfoCamereLegalInstitutionsRequestBodyDto> infoCamereLegalInstitutionsRequestBodyDto, final ServerWebExchange exchange) {
         return infoCamereLegalInstitutionsRequestBodyDto
                 .flatMap(requestBody -> {
-                    validateTaxIdUtils.validateTaxId(requestBody.getFilter().getTaxId(), PROCESS_NAME_IPA_ADDRESS, false);
+                    validateTaxIdUtils.validateTaxId(requestBody.getFilter().getTaxId(), PROCESS_NAME_INFO_CAMERE_LEGAL_INSTITUTIONS, false);
                     RequestIdUtils.putRequestIdToMDCAndExchangeResponseHeader(requestBody.getFilter().getCorrelationId(), exchange);
                     return MDCUtils.addMDCToContextAndExecute(infoCamereService.getLegalInstitutions(requestBody)
                             .map(ResponseEntity::ok));

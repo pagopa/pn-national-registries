@@ -1,8 +1,11 @@
 package it.pagopa.pn.national.registries.rest;
 
 import it.pagopa.pn.commons.utils.MDCUtils;
+import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.dto.AddressRegistroImprese;
+import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.dto.LegalAddress;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.*;
 import it.pagopa.pn.national.registries.service.InfoCamereService;
+import it.pagopa.pn.national.registries.service.RegistroImpreseAddressRegistry;
 import it.pagopa.pn.national.registries.utils.ValidateTaxIdUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +41,9 @@ class InfoCamereControllerTest {
     @Mock
     InfoCamereService infoCamereService;
 
+    @Mock
+    RegistroImpreseAddressRegistry registroImpreseAddressRegistry;
+
     @BeforeEach
     void init() {
         serverWebExchange = mock(ServerWebExchange.class);
@@ -46,7 +52,7 @@ class InfoCamereControllerTest {
 
         when(serverWebExchange.getResponse()).thenReturn(serverHttpResponse);
         when(serverHttpResponse.getHeaders()).thenReturn(httpHeaders);
-        infoCamereController = new InfoCamereController(infoCamereService, mock(ValidateTaxIdUtils.class));
+        infoCamereController = new InfoCamereController(infoCamereService,registroImpreseAddressRegistry, mock(ValidateTaxIdUtils.class));
     }
 
     @AfterEach
@@ -84,8 +90,11 @@ class InfoCamereControllerTest {
     @Test
     void addressRegistroImprese() {
 
-        GetAddressRegistroImpreseOKDto response = new GetAddressRegistroImpreseOKDto();
-        response.setTaxId("PPPPLT80A01H501V");
+        AddressRegistroImprese response = new AddressRegistroImprese();
+        response.setCf("PPPPLT80A01H501V");
+
+        LegalAddress legalAddress = new LegalAddress();
+        response.setIndirizzoLocalizzazione(legalAddress);
 
         GetAddressRegistroImpreseRequestBodyDto body = new GetAddressRegistroImpreseRequestBodyDto();
         TaxIdFilterDto dto = new TaxIdFilterDto();
@@ -93,16 +102,18 @@ class InfoCamereControllerTest {
         dto.setCorrelationId("correlation-id");
         body.setFilter(dto);
 
-        when(infoCamereService.getRegistroImpreseLegalAddress(body))
+        when(registroImpreseAddressRegistry.retrieveAddress("PPPPLT80A01H501V", null))
                 .thenReturn(Mono.fromSupplier(() -> {
                     assertEquals("correlation-id", MDC.get(MDCUtils.MDC_PN_CTX_REQUEST_ID));
                     return response;
                 }));
 
+        when(registroImpreseAddressRegistry.convertToGetResponse(any()))
+                .thenReturn(new GetAddressRegistroImpreseOKDto());
+
         StepVerifier.create(infoCamereController.addressRegistroImprese(Mono.just(body), serverWebExchange))
                 .assertNext(res -> {
                     assertEquals(200, res.getStatusCode().value());
-                    assertEquals(response, res.getBody());
                     assertEquals("correlation-id", httpHeaders.getFirst("X-Request-ID"));
                 })
                 .verifyComplete();

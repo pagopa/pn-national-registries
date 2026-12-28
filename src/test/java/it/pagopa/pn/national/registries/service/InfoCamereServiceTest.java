@@ -131,61 +131,6 @@ class InfoCamereServiceTest {
     }
 
     @Test
-    void getAddress() {
-        GetAddressRegistroImpreseRequestBodyDto request = new GetAddressRegistroImpreseRequestBodyDto();
-        TaxIdFilterDto dto = new TaxIdFilterDto();
-        dto.setTaxId("cf");
-        request.setFilter(dto);
-
-        GetAddressRegistroImpreseOKDto response = new GetAddressRegistroImpreseOKDto();
-        response.setTaxId("cf");
-        GetAddressRegistroImpreseOKProfessionalAddressDto professional = new GetAddressRegistroImpreseOKProfessionalAddressDto();
-        professional.setAddress("address");
-        response.setProfessionalAddress(professional);
-
-        AddressRegistroImprese addressRegistroImpreseResponse = new AddressRegistroImprese();
-        addressRegistroImpreseResponse.setCf("cf");
-        LegalAddress legalAddress = new LegalAddress();
-        legalAddress.setToponimo("address");
-        addressRegistroImpreseResponse.setIndirizzoLocalizzazione(legalAddress);
-
-        when(infoCamereClient.getLegalAddress(any())).thenReturn(Mono.just(addressRegistroImpreseResponse));
-        when(infoCamereConverter.mapToResponseOkByResponse((AddressRegistroImprese) any())).thenReturn(response);
-
-        StepVerifier.create(infoCamereService.getRegistroImpreseLegalAddress(request))
-                .expectNext(response)
-                .verifyComplete();
-    }
-
-    @Test
-    void getAddressWhenNotFound() {
-        GetAddressRegistroImpreseRequestBodyDto request = new GetAddressRegistroImpreseRequestBodyDto();
-        TaxIdFilterDto dto = new TaxIdFilterDto();
-        dto.setTaxId("cf");
-        request.setFilter(dto);
-
-        GetAddressRegistroImpreseOKDto response = new GetAddressRegistroImpreseOKDto();
-        response.setTaxId("cf");
-        GetAddressRegistroImpreseOKProfessionalAddressDto professional = new GetAddressRegistroImpreseOKProfessionalAddressDto();
-        response.setProfessionalAddress(professional);
-        response.setDateTimeExtraction(new Date());
-
-        AddressRegistroImprese addressRegistroImpreseResponse = new AddressRegistroImprese();
-        addressRegistroImpreseResponse.setCode("err-sede");
-        addressRegistroImpreseResponse.setDescription("description");
-        addressRegistroImpreseResponse.setAppName("appName");
-        addressRegistroImpreseResponse.setTimestamp(OffsetDateTime.now().toString());
-
-        when(infoCamereClient.getLegalAddress(any())).thenReturn(Mono.just(addressRegistroImpreseResponse));
-        when(infoCamereConverter.checkIfResponseIsInfoCamereError((AddressRegistroImprese)any())).thenReturn(true);
-        when(infoCamereConverter.mapToResponseOkByRequest((GetAddressRegistroImpreseRequestBodyDto) any())).thenReturn(response);
-
-        StepVerifier.create(infoCamereService.getRegistroImpreseLegalAddress(request))
-                .expectNext(response)
-                .verifyComplete();
-    }
-
-    @Test
     void checkTaxIdAndVatNumber() {
         InfoCamereVerification response = new InfoCamereVerification();
         response.setCfPersona("taxId");
@@ -311,7 +256,7 @@ class InfoCamereServiceTest {
 
         InipecEvaluationResult.Found found = assertInstanceOf(InipecEvaluationResult.Found.class, result);
         assertEquals(1, found.codeSqsDto().getDigitalAddress().size());
-        assertEquals("valid@pec.it", found.codeSqsDto().getDigitalAddress().get(0).getAddress());
+        assertEquals("valid@pec.it", found.codeSqsDto().getDigitalAddress().getFirst().getAddress());
     }
 
     @Test
@@ -441,20 +386,6 @@ class InfoCamereServiceTest {
                 .verify();
 
         verify(infoCamereConverter, never()).convertToGetAddressIniPecOKDto(any());
-    }
-
-    @Test
-    void getRegistroImpreseLegalAddress_shouldValidateTaxIdAndPropagateClientError() {
-        GetAddressRegistroImpreseRequestBodyDto request = new GetAddressRegistroImpreseRequestBodyDto();
-        TaxIdFilterDto filter = new TaxIdFilterDto();
-        filter.setTaxId("cf");
-        request.setFilter(filter);
-        RuntimeException error = new RuntimeException("infocamere down");
-        when(infoCamereClient.getLegalAddress("cf")).thenReturn(Mono.error(error));
-
-        StepVerifier.create(infoCamereService.getRegistroImpreseLegalAddress(request))
-                .expectErrorMatches(e -> e == error)
-                .verify();
     }
 
     @Test

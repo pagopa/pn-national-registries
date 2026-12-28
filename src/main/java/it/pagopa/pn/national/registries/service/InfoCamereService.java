@@ -98,13 +98,6 @@ public class InfoCamereService {
                 .map(infoCamereConverter::convertToGetAddressIniPecOKDto);
     }
 
-    public Mono<GetAddressRegistroImpreseOKDto> getRegistroImpreseLegalAddress(GetAddressRegistroImpreseRequestBodyDto request) {
-        String cf = request.getFilter().getTaxId();
-        return infoCamereClient.getLegalAddress(cf)
-                .doOnError(throwable -> log.info("Failed to get Legal Address"))
-                .flatMap(response -> processResponseLegalAddressOk(request, response));
-    }
-
     public Mono<InfoCamereLegalInstitutionsOKDto> getLegalInstitutions(InfoCamereLegalInstitutionsRequestBodyDto infoCamereLegalInstitutionsRequestBodyDto) {
         log.logChecking(PROCESS_CHEKING_INFO_CAMERE_LEGAL_INSTITUTIONS);
 
@@ -112,16 +105,6 @@ public class InfoCamereService {
                 .doOnNext(infoCamereLegalInstitutions -> log.logCheckingOutcome(PROCESS_CHEKING_INFO_CAMERE_LEGAL_INSTITUTIONS,true))
                 .doOnError(throwable -> log.logCheckingOutcome(PROCESS_CHEKING_INFO_CAMERE_LEGAL_INSTITUTIONS,false,throwable.getMessage()))
                 .map(infoCamereConverter::mapToResponseOkByResponse);
-    }
-
-    private Mono<GetAddressRegistroImpreseOKDto> processResponseLegalAddressOk(GetAddressRegistroImpreseRequestBodyDto request, AddressRegistroImprese response) {
-        if(infoCamereConverter.checkIfResponseIsInfoCamereError(response)) {
-            log.info("Failed to get Legal Address with error : {}",  response.getDescription());
-            return Mono.just(infoCamereConverter.mapToResponseOkByRequest(request));
-        } else {
-            log.info("Got Legal Address");
-            return Mono.just(infoCamereConverter.mapToResponseOkByResponse(response));
-        }
     }
 
     public Mono<BatchRequest> createBatchRequestByCf(String pnNationalRegistriesCxId, GetDigitalAddressIniPECRequestBodyDto dto, String messageId, Date referenceRequestDate, RecipientType recipientType) {

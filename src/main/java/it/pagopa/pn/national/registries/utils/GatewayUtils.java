@@ -112,6 +112,20 @@ public class GatewayUtils {
         return auditLogEvent.log();
     }
 
+    public PnAuditLogEvent buildAndPrintRequestAuditLog(Integer recIndex, String correlationId, GatewayDownstreamService registry) {
+        PnAuditLogBuilder auditLogBuilder = new PnAuditLogBuilder();
+        PnAuditLogEvent auditLogEvent = auditLogBuilder.before(
+                        PnAuditLogEventType.AUD_NT_VALIDATION_ADDRESS_SEARCH,
+                        AUDIT_LOG_START_CALL_MESSAGE,
+                        registry,
+                        correlationId,
+                        recIndex
+                )
+                .build();
+
+        return auditLogEvent.log();
+    }
+
     public PhysicalAddressResponseDto handleException(Throwable throwable, AddressQueryRequest addressQueryRequest, GatewayDownstreamService gatewayDownstreamService) {
         PhysicalAddressResponseDto addressInfo = new PhysicalAddressResponseDto();
         addressInfo.setRecIndex(addressQueryRequest.getRecIndex());

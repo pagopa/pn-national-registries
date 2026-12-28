@@ -1,22 +1,21 @@
 package it.pagopa.pn.national.registries.converter;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import it.pagopa.pn.national.registries.config.AddressModeEnum;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.*;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetAddressANPROKDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.ResidentialAddressDto;
 import it.pagopa.pn.national.registries.service.*;
+import it.pagopa.pn.national.registries.utils.GatewayUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@ExtendWith(MockitoExtension.class)
 class AnprConverterTest {
 
     private AnprConverter anprConverter;
@@ -26,10 +25,10 @@ class AnprConverterTest {
     @BeforeEach
     void setUp() {
         List<AnprAddressStrategy> strategyList = List.of(
-                new OldAnprAddressStrategy(),
-                new FullAnprAddressStrategy(),
-                new OldMinimalAnprAddressStrategy(),
-                new MinimalAnprAddressStrategy()
+                new AnprAddressOldStrategy(),
+                new AnprAddressFullStrategy(),
+                new AnprAddressOldMinimalStrategy(),
+                new AnprAddressMinimalStrategy()
         );
 
         configs = new NationalRegistriesConfig();
@@ -44,11 +43,11 @@ class AnprConverterTest {
             }
         });
 
-        anprConverter = new AnprConverter(strategyList, configs);
+        anprConverter = new AnprConverter(strategyList, configs, new GatewayUtils(new ObjectMapper()));
     }
 
     /**
-     * Method under test: {@link AnprConverter#convertToGetAddressANPROK(RispostaE002OK, String)}
+     * Method under test: {@link AnprConverter#convertToGetAddressANPROK(RispostaE002OK, String, it.pagopa.pn.national.registries.entity.NationalRegistriesRequest)}
      */
     @Test
     void testconvertToGetAddressANPROK() {
@@ -58,30 +57,36 @@ class AnprConverterTest {
         RispostaE002OK rispostaE002OK = new RispostaE002OK();
         rispostaE002OK.setListaAnomalie(new ArrayList<>());
         rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-        assertNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf").getResidentialAddresses());
+        assertNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf", null).getResidentialAddresses());
     }
 
     @Test
     void testconvertToGetAddressANPROK5() {
         RispostaE002OK responseE002OK = new RispostaE002OK();
-        assertTrue(anprConverter.convertToGetAddressANPROK(responseE002OK, "Cf").getResidentialAddresses().isEmpty());
+        assertTrue(anprConverter.convertToGetAddressANPROK(responseE002OK, "Cf", null).getResidentialAddresses().isEmpty());
     }
 
     /**
-     * Method under test: {@link AnprConverter#convertToGetAddressANPROK(RispostaE002OK, String)}
+     * Method under test: {@link AnprConverter#convertToGetAddressANPROK(RispostaE002OK, String, it.pagopa.pn.national.registries.entity.NationalRegistriesRequest)}
      */
     @Test
     void testconvertToGetAddressANPROK11() {
-        TipoCodiceFiscale tipoCodiceFiscale = new TipoCodiceFiscale();
-        tipoCodiceFiscale.setCodFiscale("Cf");
-        tipoCodiceFiscale.setDataAttribuzioneValidita("Data Attribuzione Validita");
-        tipoCodiceFiscale.setValiditaCF("Validita CF");
+        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = getTipoDatiSoggettiEnte();
 
-        TipoGeneralita tipoGeneralita = new TipoGeneralita();
-        tipoGeneralita.setCodiceFiscale(tipoCodiceFiscale);
+        ArrayList<TipoDatiSoggettiEnte> tipoDatiSoggettiEnteList = new ArrayList<>();
+        tipoDatiSoggettiEnteList.add(tipoDatiSoggettiEnte);
 
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte.setGeneralita(tipoGeneralita);
+        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
+        tipoListaSoggetti.setDatiSoggetto(tipoDatiSoggettiEnteList);
+
+        RispostaE002OK rispostaE002OK = new RispostaE002OK();
+        rispostaE002OK.setListaAnomalie(new ArrayList<>());
+        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
+        assertNotNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf", null).getResidentialAddresses());
+    }
+
+    private static TipoDatiSoggettiEnte getTipoDatiSoggettiEnte() {
+        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = getEnte();
 
         List<TipoResidenza> tipoResidenzaList = new ArrayList<>();
         TipoResidenza tipoResidenza = new TipoResidenza();
@@ -90,6 +95,19 @@ class AnprConverterTest {
         tipoResidenza.setTipoIndirizzo("4");
 
         tipoResidenzaList.add(tipoResidenza);
+        tipoDatiSoggettiEnte.setResidenza(tipoResidenzaList);
+        return tipoDatiSoggettiEnte;
+    }
+
+
+    /**
+     * Method under test: {@link AnprConverter#convertToGetAddressANPROK(RispostaE002OK, String, it.pagopa.pn.national.registries.entity.NationalRegistriesRequest)}
+     */
+    @Test
+    void testconvertToGetAddressANPROK2() {
+        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = getEnte();
+
+        List<TipoResidenza> tipoResidenzaList = createTipoResidenzaList();
         tipoDatiSoggettiEnte.setResidenza(tipoResidenzaList);
 
         ArrayList<TipoDatiSoggettiEnte> tipoDatiSoggettiEnteList = new ArrayList<>();
@@ -101,29 +119,33 @@ class AnprConverterTest {
         RispostaE002OK rispostaE002OK = new RispostaE002OK();
         rispostaE002OK.setListaAnomalie(new ArrayList<>());
         rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-        assertNotNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf").getResidentialAddresses());
+        assertNotNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf", null).getResidentialAddresses());
     }
 
-
-    /**
-     * Method under test: {@link AnprConverter#convertToGetAddressANPROK(RispostaE002OK, String)}
-     */
-    @Test
-    void testconvertToGetAddressANPROK2() {
-        TipoCodiceFiscale tipoCodiceFiscale = new TipoCodiceFiscale();
-        tipoCodiceFiscale.setCodFiscale("Cf");
-        tipoCodiceFiscale.setDataAttribuzioneValidita("Data Attribuzione Validita");
-        tipoCodiceFiscale.setValiditaCF("Validita CF");
-
-        TipoGeneralita tipoGeneralita = new TipoGeneralita();
-        tipoGeneralita.setCodiceFiscale(tipoCodiceFiscale);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte.setGeneralita(tipoGeneralita);
-
+    private static List<TipoResidenza> createTipoResidenzaList() {
         List<TipoResidenza> tipoResidenzaList = new ArrayList<>();
         TipoResidenza tipoResidenza = new TipoResidenza();
 
+        TipoIndirizzo tipoIndirizzo = createTipoIndirizzo();
+
+        TipoLocalitaEstera1 tipoLocalitaEstera1 = new TipoLocalitaEstera1();
+        TipoIndirizzoEstero tipoIndirizzoEstero = new TipoIndirizzoEstero();
+        TipoDatoLocalitaEstera tipoDatoLocalitaEstera = new TipoDatoLocalitaEstera();
+        tipoDatoLocalitaEstera.setDescrizioneLocalita("descrizione");
+        tipoIndirizzoEstero.setLocalita(tipoDatoLocalitaEstera);
+
+        tipoLocalitaEstera1.setIndirizzoEstero(tipoIndirizzoEstero);
+        tipoResidenza.setLocalitaEstera(tipoLocalitaEstera1);
+
+        tipoResidenza.setIndirizzo(tipoIndirizzo);
+        tipoResidenza.setPresso("presso");
+        tipoResidenza.setTipoIndirizzo("4");
+
+        tipoResidenzaList.add(tipoResidenza);
+        return tipoResidenzaList;
+    }
+
+    private static TipoIndirizzo createTipoIndirizzo() {
         TipoIndirizzo tipoIndirizzo = new TipoIndirizzo();
         TipoNumeroCivico tipoNumeroCivico = new TipoNumeroCivico();
         tipoNumeroCivico.setNumero("70");
@@ -144,22 +166,12 @@ class AnprConverterTest {
         tipoComune.setNomeComune("nomeComune");
         tipoComune.setSiglaProvinciaIstat("RM");
         tipoIndirizzo.setComune(tipoComune);
+        return tipoIndirizzo;
+    }
 
-        TipoLocalitaEstera1 tipoLocalitaEstera1 = new TipoLocalitaEstera1();
-        TipoIndirizzoEstero tipoIndirizzoEstero = new TipoIndirizzoEstero();
-        TipoDatoLocalitaEstera tipoDatoLocalitaEstera = new TipoDatoLocalitaEstera();
-        tipoDatoLocalitaEstera.setDescrizioneLocalita("descrizione");
-        tipoIndirizzoEstero.setLocalita(tipoDatoLocalitaEstera);
-
-        tipoLocalitaEstera1.setIndirizzoEstero(tipoIndirizzoEstero);
-        tipoResidenza.setLocalitaEstera(tipoLocalitaEstera1);
-
-        tipoResidenza.setIndirizzo(tipoIndirizzo);
-        tipoResidenza.setPresso("presso");
-        tipoResidenza.setTipoIndirizzo("4");
-
-        tipoResidenzaList.add(tipoResidenza);
-        tipoDatiSoggettiEnte.setResidenza(tipoResidenzaList);
+    @Test
+    void testconvertToGetAddressANPROK6() {
+        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = getEnte();
 
         ArrayList<TipoDatiSoggettiEnte> tipoDatiSoggettiEnteList = new ArrayList<>();
         tipoDatiSoggettiEnteList.add(tipoDatiSoggettiEnte);
@@ -168,13 +180,11 @@ class AnprConverterTest {
         tipoListaSoggetti.setDatiSoggetto(tipoDatiSoggettiEnteList);
 
         RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaAnomalie(new ArrayList<>());
         rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-        assertNotNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf").getResidentialAddresses());
+        assertNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf", null).getResidentialAddresses());
     }
 
-    @Test
-    void testconvertToGetAddressANPROK6() {
+    private static TipoDatiSoggettiEnte getEnte() {
         TipoCodiceFiscale tipoCodiceFiscale = new TipoCodiceFiscale();
         tipoCodiceFiscale.setCodFiscale("Cf");
         tipoCodiceFiscale.setDataAttribuzioneValidita("Data Attribuzione Validita");
@@ -185,16 +195,7 @@ class AnprConverterTest {
 
         TipoDatiSoggettiEnte tipoDatiSoggettiEnte = new TipoDatiSoggettiEnte();
         tipoDatiSoggettiEnte.setGeneralita(tipoGeneralita);
-
-        ArrayList<TipoDatiSoggettiEnte> tipoDatiSoggettiEnteList = new ArrayList<>();
-        tipoDatiSoggettiEnteList.add(tipoDatiSoggettiEnte);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(tipoDatiSoggettiEnteList);
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-        assertNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf").getResidentialAddresses());
+        return tipoDatiSoggettiEnte;
     }
 
     @Test
@@ -212,21 +213,12 @@ class AnprConverterTest {
 
         RispostaE002OK rispostaE002OK = new RispostaE002OK();
         rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-        assertNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf").getResidentialAddresses());
+        assertNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf", null).getResidentialAddresses());
     }
 
     @Test
     void testconvertToGetAddressANPROK8() {
-        TipoCodiceFiscale tipoCodiceFiscale = new TipoCodiceFiscale();
-        tipoCodiceFiscale.setCodFiscale("Cf");
-        tipoCodiceFiscale.setDataAttribuzioneValidita("Data Attribuzione Validita");
-        tipoCodiceFiscale.setValiditaCF("Validita CF");
-
-        TipoGeneralita tipoGeneralita = new TipoGeneralita();
-        tipoGeneralita.setCodiceFiscale(tipoCodiceFiscale);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte.setGeneralita(tipoGeneralita);
+        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = getEnte();
 
         ArrayList<TipoDatiSoggettiEnte> tipoDatiSoggettiEnteList = new ArrayList<>();
         tipoDatiSoggettiEnteList.add(tipoDatiSoggettiEnte);
@@ -236,26 +228,35 @@ class AnprConverterTest {
 
         RispostaE002OK rispostaE002OK = new RispostaE002OK();
         rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-        assertNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "cf2").getResidentialAddresses());
+        assertNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "cf2", null).getResidentialAddresses());
     }
 
     /**
-     * Method under test: {@link AnprConverter#convertToGetAddressANPROK(RispostaE002OK, String)}
+     * Method under test: {@link AnprConverter#convertToGetAddressANPROK(RispostaE002OK, String, it.pagopa.pn.national.registries.entity.NationalRegistriesRequest)}
      */
     @Test
     void testconvertToGetAddressANPROK3() {
-        TipoCodiceFiscale tipoCodiceFiscale = new TipoCodiceFiscale();
-        tipoCodiceFiscale.setCodFiscale("Cf");
-        tipoCodiceFiscale.setDataAttribuzioneValidita("Data Attribuzione Validita");
-        tipoCodiceFiscale.setValiditaCF("Validita CF");
-
-        TipoGeneralita tipoGeneralita = new TipoGeneralita();
-        tipoGeneralita.setCodiceFiscale(tipoCodiceFiscale);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte.setGeneralita(tipoGeneralita);
+        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = getEnte();
 
         List<TipoResidenza> tipoResidenzaList = new ArrayList<>();
+        TipoResidenza tipoResidenza = createTipoResidenza();
+
+        tipoResidenzaList.add(tipoResidenza);
+        tipoDatiSoggettiEnte.setResidenza(tipoResidenzaList);
+
+        ArrayList<TipoDatiSoggettiEnte> tipoDatiSoggettiEnteList = new ArrayList<>();
+        tipoDatiSoggettiEnteList.add(tipoDatiSoggettiEnte);
+
+        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
+        tipoListaSoggetti.setDatiSoggetto(tipoDatiSoggettiEnteList);
+
+        RispostaE002OK rispostaE002OK = new RispostaE002OK();
+        rispostaE002OK.setListaAnomalie(new ArrayList<>());
+        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
+        assertNotNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf", null).getResidentialAddresses());
+    }
+
+    private static TipoResidenza createTipoResidenza() {
         TipoResidenza tipoResidenza = new TipoResidenza();
 
         TipoIndirizzo tipoIndirizzo = new TipoIndirizzo();
@@ -281,69 +282,15 @@ class AnprConverterTest {
         tipoResidenza.setIndirizzo(tipoIndirizzo);
         tipoResidenza.setPresso("presso");
         tipoResidenza.setTipoIndirizzo("4");
-
-        tipoResidenzaList.add(tipoResidenza);
-        tipoDatiSoggettiEnte.setResidenza(tipoResidenzaList);
-
-        ArrayList<TipoDatiSoggettiEnte> tipoDatiSoggettiEnteList = new ArrayList<>();
-        tipoDatiSoggettiEnteList.add(tipoDatiSoggettiEnte);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(tipoDatiSoggettiEnteList);
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaAnomalie(new ArrayList<>());
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-        assertNotNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf").getResidentialAddresses());
+        return tipoResidenza;
     }
 
     @Test
     void testconvertToGetAddressANPROK4() {
-        TipoCodiceFiscale tipoCodiceFiscale = new TipoCodiceFiscale();
-        tipoCodiceFiscale.setCodFiscale("Cf");
-        tipoCodiceFiscale.setDataAttribuzioneValidita("Data Attribuzione Validita");
-        tipoCodiceFiscale.setValiditaCF("Validita CF");
-
-        TipoGeneralita tipoGeneralita = new TipoGeneralita();
-        tipoGeneralita.setCodiceFiscale(tipoCodiceFiscale);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte.setGeneralita(tipoGeneralita);
+        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = getEnte();
 
         List<TipoResidenza> tipoResidenzaList = new ArrayList<>();
-        TipoResidenza tipoResidenza = new TipoResidenza();
-
-        TipoToponimo tipoToponimo= new TipoToponimo();
-        tipoToponimo.setDenominazioneToponimo("denToponimo");
-        tipoToponimo.setSpecie("specie");
-        tipoToponimo.setCodToponimo("codToponimo");
-        tipoToponimo.setSpecieFonte("specieFonte");
-        tipoToponimo.setToponimoFonte("toponimoFonte");
-
-        TipoIndirizzo tipoIndirizzo = new TipoIndirizzo();
-        tipoIndirizzo.setToponimo(tipoToponimo);
-        TipoNumeroCivico tipoNumeroCivico = new TipoNumeroCivico();
-        tipoNumeroCivico.setNumero("70");
-        tipoNumeroCivico.setLettera("1");
-        tipoIndirizzo.setNumeroCivico(tipoNumeroCivico);
-
-        TipoComune tipoComune = new TipoComune();
-        tipoComune.setNomeComune("nomeComune");
-        tipoComune.setSiglaProvinciaIstat("RM");
-        tipoIndirizzo.setComune(tipoComune);
-
-        TipoLocalitaEstera1 tipoLocalitaEstera1 = new TipoLocalitaEstera1();
-        TipoIndirizzoEstero tipoIndirizzoEstero = new TipoIndirizzoEstero();
-        TipoDatoLocalitaEstera tipoDatoLocalitaEstera = new TipoDatoLocalitaEstera();
-        tipoDatoLocalitaEstera.setDescrizioneLocalita("descrizione");
-        tipoIndirizzoEstero.setLocalita(tipoDatoLocalitaEstera);
-
-        tipoLocalitaEstera1.setIndirizzoEstero(tipoIndirizzoEstero);
-        tipoResidenza.setLocalitaEstera(tipoLocalitaEstera1);
-
-        tipoResidenza.setIndirizzo(tipoIndirizzo);
-        tipoResidenza.setPresso("presso");
-        tipoResidenza.setTipoIndirizzo("4");
+        TipoResidenza tipoResidenza = createResidenza("1");
 
         tipoResidenzaList.add(tipoResidenza);
         tipoDatiSoggettiEnte.setResidenza(tipoResidenzaList);
@@ -358,58 +305,64 @@ class AnprConverterTest {
         rispostaE002OK.setListaAnomalie(new ArrayList<>());
         rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
 
-        List<ResidentialAddressDto> residentialAddresses = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf").getResidentialAddresses();
+        List<ResidentialAddressDto> residentialAddresses = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf", null).getResidentialAddresses();
         assertEquals(1, residentialAddresses.size());
-        assertTrue(residentialAddresses.get(0).getAddress().contains("70/1"));
+        assertNotNull(residentialAddresses.getFirst().getAddress());
+        assertTrue(residentialAddresses.getFirst().getAddress().contains("70/1"));
+    }
+
+    private static TipoResidenza createResidenza(String number) {
+        TipoResidenza tipoResidenza = new TipoResidenza();
+
+        TipoIndirizzo tipoIndirizzo = getTipoIndirizzo(number);
+
+        TipoLocalitaEstera1 tipoLocalitaEstera1 = new TipoLocalitaEstera1();
+        TipoIndirizzoEstero tipoIndirizzoEstero = new TipoIndirizzoEstero();
+        TipoDatoLocalitaEstera tipoDatoLocalitaEstera = new TipoDatoLocalitaEstera();
+        tipoDatoLocalitaEstera.setDescrizioneLocalita("descrizione");
+        tipoIndirizzoEstero.setLocalita(tipoDatoLocalitaEstera);
+
+        tipoLocalitaEstera1.setIndirizzoEstero(tipoIndirizzoEstero);
+        tipoResidenza.setLocalitaEstera(tipoLocalitaEstera1);
+
+        tipoResidenza.setIndirizzo(tipoIndirizzo);
+        tipoResidenza.setPresso("presso");
+        tipoResidenza.setTipoIndirizzo("4");
+        return tipoResidenza;
+    }
+
+    private static TipoIndirizzo getTipoIndirizzo(String number) {
+        TipoToponimo tipoToponimo = new TipoToponimo();
+        tipoToponimo.setDenominazioneToponimo("denToponimo");
+        tipoToponimo.setSpecie("specie");
+        tipoToponimo.setCodToponimo("codToponimo");
+        tipoToponimo.setSpecieFonte("specieFonte");
+        tipoToponimo.setToponimoFonte("toponimoFonte");
+
+        return createTipoIndirizzo(number, tipoToponimo);
+    }
+
+    private static TipoIndirizzo createTipoIndirizzo(String number, TipoToponimo tipoToponimo) {
+        TipoIndirizzo tipoIndirizzo = new TipoIndirizzo();
+        tipoIndirizzo.setToponimo(tipoToponimo);
+        TipoNumeroCivico tipoNumeroCivico = new TipoNumeroCivico();
+        tipoNumeroCivico.setNumero("70");
+        tipoNumeroCivico.setLettera(number);
+        tipoIndirizzo.setNumeroCivico(tipoNumeroCivico);
+
+        TipoComune tipoComune = new TipoComune();
+        tipoComune.setNomeComune("nomeComune");
+        tipoComune.setSiglaProvinciaIstat("RM");
+        tipoIndirizzo.setComune(tipoComune);
+        return tipoIndirizzo;
     }
 
     @Test
     void testconvertToGetAddressANPROK12() {
-        TipoCodiceFiscale tipoCodiceFiscale = new TipoCodiceFiscale();
-        tipoCodiceFiscale.setCodFiscale("Cf");
-        tipoCodiceFiscale.setDataAttribuzioneValidita("Data Attribuzione Validita");
-        tipoCodiceFiscale.setValiditaCF("Validita CF");
-
-        TipoGeneralita tipoGeneralita = new TipoGeneralita();
-        tipoGeneralita.setCodiceFiscale(tipoCodiceFiscale);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte.setGeneralita(tipoGeneralita);
+        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = getEnte();
 
         List<TipoResidenza> tipoResidenzaList = new ArrayList<>();
-        TipoResidenza tipoResidenza = new TipoResidenza();
-
-        TipoToponimo tipoToponimo= new TipoToponimo();
-        tipoToponimo.setDenominazioneToponimo("denToponimo");
-        tipoToponimo.setSpecie("specie");
-        tipoToponimo.setCodToponimo("codToponimo");
-        tipoToponimo.setSpecieFonte("specieFonte");
-        tipoToponimo.setToponimoFonte("toponimoFonte");
-
-        TipoIndirizzo tipoIndirizzo = new TipoIndirizzo();
-        tipoIndirizzo.setToponimo(tipoToponimo);
-        TipoNumeroCivico tipoNumeroCivico = new TipoNumeroCivico();
-        tipoNumeroCivico.setNumero("70");
-        tipoNumeroCivico.setLettera("1L");
-        tipoIndirizzo.setNumeroCivico(tipoNumeroCivico);
-
-        TipoComune tipoComune = new TipoComune();
-        tipoComune.setNomeComune("nomeComune");
-        tipoComune.setSiglaProvinciaIstat("RM");
-        tipoIndirizzo.setComune(tipoComune);
-
-        TipoLocalitaEstera1 tipoLocalitaEstera1 = new TipoLocalitaEstera1();
-        TipoIndirizzoEstero tipoIndirizzoEstero = new TipoIndirizzoEstero();
-        TipoDatoLocalitaEstera tipoDatoLocalitaEstera = new TipoDatoLocalitaEstera();
-        tipoDatoLocalitaEstera.setDescrizioneLocalita("descrizione");
-        tipoIndirizzoEstero.setLocalita(tipoDatoLocalitaEstera);
-
-        tipoLocalitaEstera1.setIndirizzoEstero(tipoIndirizzoEstero);
-        tipoResidenza.setLocalitaEstera(tipoLocalitaEstera1);
-
-        tipoResidenza.setIndirizzo(tipoIndirizzo);
-        tipoResidenza.setPresso("presso");
-        tipoResidenza.setTipoIndirizzo("4");
+        TipoResidenza tipoResidenza = createResidenza("1L");
 
         tipoResidenzaList.add(tipoResidenza);
         tipoDatiSoggettiEnte.setResidenza(tipoResidenzaList);
@@ -424,123 +377,32 @@ class AnprConverterTest {
         rispostaE002OK.setListaAnomalie(new ArrayList<>());
         rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
 
-        List<ResidentialAddressDto> residentialAddresses = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf").getResidentialAddresses();
+        List<ResidentialAddressDto> residentialAddresses = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf", null).getResidentialAddresses();
         assertEquals(1, residentialAddresses.size());
-        assertTrue(residentialAddresses.get(0).getAddress().contains("70/1L"));
+        assertNotNull(residentialAddresses.getFirst().getAddress());
+        assertTrue(residentialAddresses.getFirst().getAddress().contains("70/1L"));
     }
 
     @Test
     void testconvertToGetAddressANPROK16() {
-        TipoCodiceFiscale tipoCodiceFiscale = new TipoCodiceFiscale();
-        tipoCodiceFiscale.setCodFiscale("Cf");
-        tipoCodiceFiscale.setDataAttribuzioneValidita("Data Attribuzione Validita");
-        tipoCodiceFiscale.setValiditaCF("Validita CF");
+        TipoResidenza tipoResidenza = createResidenza("A");
+        assertNotNull(tipoResidenza.getIndirizzo());
+        assertNotNull(tipoResidenza.getIndirizzo().getNumeroCivico());
+        tipoResidenza.getIndirizzo().getNumeroCivico().setNumero(null);
+        RispostaE002OK rispostaE002OK = responseWithSubject(getEnte(), tipoResidenza);
 
-        TipoGeneralita tipoGeneralita = new TipoGeneralita();
-        tipoGeneralita.setCodiceFiscale(tipoCodiceFiscale);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte.setGeneralita(tipoGeneralita);
-
-        List<TipoResidenza> tipoResidenzaList = new ArrayList<>();
-        TipoResidenza tipoResidenza = new TipoResidenza();
-
-        TipoToponimo tipoToponimo= new TipoToponimo();
-        tipoToponimo.setDenominazioneToponimo("denToponimo");
-        tipoToponimo.setSpecie("specie");
-        tipoToponimo.setCodToponimo("codToponimo");
-        tipoToponimo.setSpecieFonte("specieFonte");
-        tipoToponimo.setToponimoFonte("toponimoFonte");
-
-        TipoIndirizzo tipoIndirizzo = new TipoIndirizzo();
-        tipoIndirizzo.setToponimo(tipoToponimo);
-        TipoNumeroCivico tipoNumeroCivico = new TipoNumeroCivico();
-        tipoNumeroCivico.setLettera("A");
-        tipoIndirizzo.setNumeroCivico(tipoNumeroCivico);
-
-        TipoComune tipoComune = new TipoComune();
-        tipoComune.setNomeComune("nomeComune");
-        tipoComune.setSiglaProvinciaIstat("RM");
-        tipoIndirizzo.setComune(tipoComune);
-
-        TipoLocalitaEstera1 tipoLocalitaEstera1 = new TipoLocalitaEstera1();
-        TipoIndirizzoEstero tipoIndirizzoEstero = new TipoIndirizzoEstero();
-        TipoDatoLocalitaEstera tipoDatoLocalitaEstera = new TipoDatoLocalitaEstera();
-        tipoDatoLocalitaEstera.setDescrizioneLocalita("descrizione");
-        tipoIndirizzoEstero.setLocalita(tipoDatoLocalitaEstera);
-
-        tipoLocalitaEstera1.setIndirizzoEstero(tipoIndirizzoEstero);
-        tipoResidenza.setLocalitaEstera(tipoLocalitaEstera1);
-
-        tipoResidenza.setIndirizzo(tipoIndirizzo);
-        tipoResidenza.setPresso("presso");
-        tipoResidenza.setTipoIndirizzo("4");
-
-        tipoResidenzaList.add(tipoResidenza);
-        tipoDatiSoggettiEnte.setResidenza(tipoResidenzaList);
-
-        ArrayList<TipoDatiSoggettiEnte> tipoDatiSoggettiEnteList = new ArrayList<>();
-        tipoDatiSoggettiEnteList.add(tipoDatiSoggettiEnte);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(tipoDatiSoggettiEnteList);
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaAnomalie(new ArrayList<>());
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-
-        List<ResidentialAddressDto> residentialAddresses = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf").getResidentialAddresses();
+        List<ResidentialAddressDto> residentialAddresses = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf", null).getResidentialAddresses();
         assertEquals(1, residentialAddresses.size());
-        assertTrue(residentialAddresses.get(0).getAddress().contains("A"));
+        assertNotNull(residentialAddresses.getFirst().getAddress());
+        assertTrue(residentialAddresses.getFirst().getAddress().contains("A"));
     }
 
     @Test
     void testconvertToGetAddressANPROK15() {
-        TipoCodiceFiscale tipoCodiceFiscale = new TipoCodiceFiscale();
-        tipoCodiceFiscale.setCodFiscale("Cf");
-        tipoCodiceFiscale.setDataAttribuzioneValidita("Data Attribuzione Validita");
-        tipoCodiceFiscale.setValiditaCF("Validita CF");
-
-        TipoGeneralita tipoGeneralita = new TipoGeneralita();
-        tipoGeneralita.setCodiceFiscale(tipoCodiceFiscale);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte.setGeneralita(tipoGeneralita);
+        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = getEnte();
 
         List<TipoResidenza> tipoResidenzaList = new ArrayList<>();
-        TipoResidenza tipoResidenza = new TipoResidenza();
-
-        TipoToponimo tipoToponimo= new TipoToponimo();
-        tipoToponimo.setDenominazioneToponimo("denToponimo");
-        tipoToponimo.setSpecie("specie");
-        tipoToponimo.setCodToponimo("codToponimo");
-        tipoToponimo.setSpecieFonte("specieFonte");
-        tipoToponimo.setToponimoFonte("toponimoFonte");
-
-        TipoIndirizzo tipoIndirizzo = new TipoIndirizzo();
-        tipoIndirizzo.setToponimo(tipoToponimo);
-        TipoNumeroCivico tipoNumeroCivico = new TipoNumeroCivico();
-        tipoNumeroCivico.setNumero("70");
-        tipoNumeroCivico.setLettera("A");
-        tipoIndirizzo.setNumeroCivico(tipoNumeroCivico);
-
-        TipoComune tipoComune = new TipoComune();
-        tipoComune.setNomeComune("nomeComune");
-        tipoComune.setSiglaProvinciaIstat("RM");
-        tipoIndirizzo.setComune(tipoComune);
-
-        TipoLocalitaEstera1 tipoLocalitaEstera1 = new TipoLocalitaEstera1();
-        TipoIndirizzoEstero tipoIndirizzoEstero = new TipoIndirizzoEstero();
-        TipoDatoLocalitaEstera tipoDatoLocalitaEstera = new TipoDatoLocalitaEstera();
-        tipoDatoLocalitaEstera.setDescrizioneLocalita("descrizione");
-        tipoIndirizzoEstero.setLocalita(tipoDatoLocalitaEstera);
-
-        tipoLocalitaEstera1.setIndirizzoEstero(tipoIndirizzoEstero);
-        tipoResidenza.setLocalitaEstera(tipoLocalitaEstera1);
-
-        tipoResidenza.setIndirizzo(tipoIndirizzo);
-        tipoResidenza.setPresso("presso");
-        tipoResidenza.setTipoIndirizzo("4");
+        TipoResidenza tipoResidenza = createResidenza("A");
 
         tipoResidenzaList.add(tipoResidenza);
         tipoDatiSoggettiEnte.setResidenza(tipoResidenzaList);
@@ -555,102 +417,24 @@ class AnprConverterTest {
         rispostaE002OK.setListaAnomalie(new ArrayList<>());
         rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
 
-        List<ResidentialAddressDto> residentialAddresses = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf").getResidentialAddresses();
+        List<ResidentialAddressDto> residentialAddresses = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf", null).getResidentialAddresses();
         assertEquals(1, residentialAddresses.size());
-        assertTrue(residentialAddresses.get(0).getAddress().contains("70/A"));
+        assertNotNull(residentialAddresses.getFirst().getAddress());
+        assertTrue(residentialAddresses.getFirst().getAddress().contains("70/A"));
     }
 
     @Test
     void testconvertToGetAddressANPROK9() {
-        TipoCodiceFiscale tipoCodiceFiscale = new TipoCodiceFiscale();
-        tipoCodiceFiscale.setCodFiscale("Cf");
-        tipoCodiceFiscale.setDataAttribuzioneValidita("Data Attribuzione Validita");
-        tipoCodiceFiscale.setValiditaCF("Validita CF");
-
-        TipoGeneralita tipoGeneralita = new TipoGeneralita();
-        tipoGeneralita.setCodiceFiscale(tipoCodiceFiscale);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte.setGeneralita(tipoGeneralita);
-
-        List<TipoResidenza> tipoResidenzaList = new ArrayList<>();
-        TipoResidenza tipoResidenza = new TipoResidenza();
-
-        TipoLocalitaEstera1 tipoLocalitaEstera1 = new TipoLocalitaEstera1();
-        TipoIndirizzoEstero tipoIndirizzoEstero = new TipoIndirizzoEstero();
-        TipoDatoLocalitaEstera tipoDatoLocalitaEstera = new TipoDatoLocalitaEstera();
-        tipoDatoLocalitaEstera.setDescrizioneLocalita("descrizione");
-        tipoIndirizzoEstero.setLocalita(tipoDatoLocalitaEstera);
-
-        tipoLocalitaEstera1.setIndirizzoEstero(tipoIndirizzoEstero);
-        tipoResidenza.setLocalitaEstera(tipoLocalitaEstera1);
-
-        tipoResidenza.setPresso("presso");
-        tipoResidenza.setTipoIndirizzo("4");
-
-        tipoResidenzaList.add(tipoResidenza);
-        tipoDatiSoggettiEnte.setResidenza(tipoResidenzaList);
-
-        ArrayList<TipoDatiSoggettiEnte> tipoDatiSoggettiEnteList = new ArrayList<>();
-        tipoDatiSoggettiEnteList.add(tipoDatiSoggettiEnte);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(tipoDatiSoggettiEnteList);
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaAnomalie(new ArrayList<>());
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-        assertNotNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf").getResidentialAddresses());
+        TipoResidenza tipoResidenza = createForeignResidence(false);
+        RispostaE002OK rispostaE002OK = responseWithSubject(getEnte(), tipoResidenza);
+        assertNotNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf", null).getResidentialAddresses());
     }
 
     @Test
     void testconvertToGetAddressANPROK10() {
-        TipoCodiceFiscale tipoCodiceFiscale = new TipoCodiceFiscale();
-        tipoCodiceFiscale.setCodFiscale("Cf");
-        tipoCodiceFiscale.setDataAttribuzioneValidita("Data Attribuzione Validita");
-        tipoCodiceFiscale.setValiditaCF("Validita CF");
-
-        TipoGeneralita tipoGeneralita = new TipoGeneralita();
-        tipoGeneralita.setCodiceFiscale(tipoCodiceFiscale);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte.setGeneralita(tipoGeneralita);
-
-        List<TipoResidenza> tipoResidenzaList = new ArrayList<>();
-        TipoResidenza tipoResidenza = new TipoResidenza();
-
-        TipoLocalitaEstera1 tipoLocalitaEstera1 = new TipoLocalitaEstera1();
-        TipoIndirizzoEstero tipoIndirizzoEstero = new TipoIndirizzoEstero();
-        TipoDatoLocalitaEstera tipoDatoLocalitaEstera = new TipoDatoLocalitaEstera();
-        tipoDatoLocalitaEstera.setDescrizioneLocalita("descrizione");
-        tipoIndirizzoEstero.setLocalita(tipoDatoLocalitaEstera);
-
-        tipoLocalitaEstera1.setIndirizzoEstero(tipoIndirizzoEstero);
-        tipoResidenza.setLocalitaEstera(tipoLocalitaEstera1);
-
-        TipoToponimoEstero tipoToponimoEstero = new TipoToponimoEstero();
-        tipoToponimoEstero.setNumeroCivico("34");
-        tipoToponimoEstero.setDenominazione("via");
-        tipoIndirizzoEstero.setToponimo(tipoToponimoEstero);
-
-        tipoLocalitaEstera1.setIndirizzoEstero(tipoIndirizzoEstero);
-
-        tipoResidenza.setPresso("presso");
-        tipoResidenza.setTipoIndirizzo("4");
-
-        tipoResidenzaList.add(tipoResidenza);
-        tipoDatiSoggettiEnte.setResidenza(tipoResidenzaList);
-
-        ArrayList<TipoDatiSoggettiEnte> tipoDatiSoggettiEnteList = new ArrayList<>();
-        tipoDatiSoggettiEnteList.add(tipoDatiSoggettiEnte);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(tipoDatiSoggettiEnteList);
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaAnomalie(new ArrayList<>());
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-        assertNotNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf").getResidentialAddresses());
+        TipoResidenza tipoResidenza = createForeignResidence(true);
+        RispostaE002OK rispostaE002OK = responseWithSubject(getEnte(), tipoResidenza);
+        assertNotNull(anprConverter.convertToGetAddressANPROK(rispostaE002OK, "Cf", null).getResidentialAddresses());
     }
 
     @Test
@@ -666,26 +450,9 @@ class AnprConverterTest {
         tipoResidenza3.setTipoIndirizzo("t3");
         TipoResidenza tipoResidenza4 = new TipoResidenza();
         tipoResidenza4.setTipoIndirizzo("t4");
-        // mi aspetto che venga selezionata la residence_2 che contiene la data di decorrenza più recente
 
-        TipoCodiceFiscale tipoCodiceFiscale1 = new TipoCodiceFiscale();
-        tipoCodiceFiscale1.setCodFiscale("COD_FISCALE_1");
-
-        TipoGeneralita tipoGeneralita1 = new TipoGeneralita();
-        tipoGeneralita1.setCodiceFiscale(tipoCodiceFiscale1);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte1 = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte1.setResidenza(List.of(tipoResidenza1, tipoResidenza2, tipoResidenza3, tipoResidenza4));
-        tipoDatiSoggettiEnte1.setGeneralita(tipoGeneralita1);
-
-        TipoCodiceFiscale tipoCodiceFiscale2 = new TipoCodiceFiscale();
-        tipoCodiceFiscale2.setCodFiscale("COD_FISCALE_2");
-
-        TipoGeneralita tipoGeneralita2 = new TipoGeneralita();
-        tipoGeneralita2.setCodiceFiscale(tipoCodiceFiscale2);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte2 = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte2.setGeneralita(tipoGeneralita2);
+        TipoDatiSoggettiEnte tipoDatiSoggettiEnte1 = createSubject("COD_FISCALE_1", tipoResidenza1, tipoResidenza2, tipoResidenza3, tipoResidenza4);
+        TipoDatiSoggettiEnte tipoDatiSoggettiEnte2 = createSubject("COD_FISCALE_2");
         // mi aspetto che questo subject venga scartato perché il CF non combacia
 
         TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
@@ -694,11 +461,11 @@ class AnprConverterTest {
         RispostaE002OK rispostaE002OK = new RispostaE002OK();
         rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
 
-        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertNotNull(response);
         assertNotNull(response.getResidentialAddresses());
         assertEquals(1, response.getResidentialAddresses().size());
-        assertEquals("t2", response.getResidentialAddresses().get(0).getDescription());
+        assertEquals("t2", response.getResidentialAddresses().getFirst().getDescription());
     }
 
     @Test
@@ -713,32 +480,11 @@ class AnprConverterTest {
         tipoNumeroCivico.setColore("1");
         tipoNumeroCivico.setCivicoInterno(tipoCivicoInterno);
 
-        TipoIndirizzo indirizzo = new TipoIndirizzo();
-        indirizzo.setNumeroCivico(tipoNumeroCivico);
+        TipoResidenza tipoResidenza1 = createResidenceWithoutToponym(tipoNumeroCivico, "t1");
 
-        TipoResidenza tipoResidenza1 = new TipoResidenza();
-        tipoResidenza1.setTipoIndirizzo("t1");
-        tipoResidenza1.setDataDecorrenzaResidenza("2022-11-01");
-        tipoResidenza1.setIndirizzo(indirizzo);
-        // mi aspetto che venga selezionata la residence_2 che contiene la data di decorrenza più recente
+        RispostaE002OK rispostaE002OK = responseWithResidence(tipoResidenza1);
 
-        TipoCodiceFiscale tipoCodiceFiscale1 = new TipoCodiceFiscale();
-        tipoCodiceFiscale1.setCodFiscale("COD_FISCALE_1");
-
-        TipoGeneralita tipoGeneralita1 = new TipoGeneralita();
-        tipoGeneralita1.setCodiceFiscale(tipoCodiceFiscale1);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte1 = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte1.setResidenza(List.of(tipoResidenza1));
-        tipoDatiSoggettiEnte1.setGeneralita(tipoGeneralita1);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(List.of(tipoDatiSoggettiEnte1));
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-
-        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertNotNull(response);
         assertNotNull(response.getResidentialAddresses());
         assertNotNull(response.getResidentialAddresses().getFirst().getAddressDetail());
@@ -761,32 +507,11 @@ class AnprConverterTest {
         tipoNumeroCivico.setColore("1");
         tipoNumeroCivico.setCivicoInterno(tipoCivicoInterno);
 
-        TipoIndirizzo indirizzo = new TipoIndirizzo();
-        indirizzo.setNumeroCivico(tipoNumeroCivico);
+        TipoResidenza tipoResidenza1 = createResidenceWithoutToponym(tipoNumeroCivico, "t1");
 
-        TipoResidenza tipoResidenza1 = new TipoResidenza();
-        tipoResidenza1.setTipoIndirizzo("t1");
-        tipoResidenza1.setDataDecorrenzaResidenza("2022-11-01");
-        tipoResidenza1.setIndirizzo(indirizzo);
-        // mi aspetto che venga selezionata la residence_2 che contiene la data di decorrenza più recente
+        RispostaE002OK rispostaE002OK = responseWithResidence(tipoResidenza1);
 
-        TipoCodiceFiscale tipoCodiceFiscale1 = new TipoCodiceFiscale();
-        tipoCodiceFiscale1.setCodFiscale("COD_FISCALE_1");
-
-        TipoGeneralita tipoGeneralita1 = new TipoGeneralita();
-        tipoGeneralita1.setCodiceFiscale(tipoCodiceFiscale1);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte1 = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte1.setResidenza(List.of(tipoResidenza1));
-        tipoDatiSoggettiEnte1.setGeneralita(tipoGeneralita1);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(List.of(tipoDatiSoggettiEnte1));
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-
-        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertNotNull(response);
         assertNotNull(response.getResidentialAddresses());
         assertNotNull(response.getResidentialAddresses().getFirst().getAddressDetail());
@@ -813,32 +538,11 @@ class AnprConverterTest {
         numeroCivico.setColore("1");
         numeroCivico.setCivicoInterno(civicoInterno);
 
-        TipoIndirizzo indirizzo = new TipoIndirizzo();
-        indirizzo.setNumeroCivico(numeroCivico);
-
-        TipoResidenza residenza = new TipoResidenza();
-        residenza.setTipoIndirizzo("t1");
-        residenza.setDataDecorrenzaResidenza("2022-11-01");
-        residenza.setIndirizzo(indirizzo);
-
-        TipoCodiceFiscale cf = new TipoCodiceFiscale();
-        cf.setCodFiscale("COD_FISCALE_1");
-
-        TipoGeneralita generalita = new TipoGeneralita();
-        generalita.setCodiceFiscale(cf);
-
-        TipoDatiSoggettiEnte soggetto = new TipoDatiSoggettiEnte();
-        soggetto.setGeneralita(generalita);
-        soggetto.setResidenza(List.of(residenza));
-
-        TipoListaSoggetti lista = new TipoListaSoggetti();
-        lista.setDatiSoggetto(List.of(soggetto));
-
-        RispostaE002OK risposta = new RispostaE002OK();
-        risposta.setListaSoggetti(lista);
+        TipoResidenza residenza = createResidenceWithoutToponym(numeroCivico, "t1");
+        RispostaE002OK risposta = responseWithResidence(residenza);
 
         // Act
-        GetAddressANPROKDto out = anprConverter.convertToGetAddressANPROK(risposta, "COD_FISCALE_1");
+        GetAddressANPROKDto out = anprConverter.convertToGetAddressANPROK(risposta, "COD_FISCALE_1", null);
         String detail = out.getResidentialAddresses().getFirst().getAddressDetail();
 
         // Assert
@@ -859,32 +563,11 @@ class AnprConverterTest {
         tipoNumeroCivico.setColore("1");
         tipoNumeroCivico.setCivicoInterno(tipoCivicoInterno);
 
-        TipoIndirizzo indirizzo = new TipoIndirizzo();
-        indirizzo.setNumeroCivico(tipoNumeroCivico);
+        TipoResidenza tipoResidenza1 = createResidenceWithoutToponym(tipoNumeroCivico, "t1");
 
-        TipoResidenza tipoResidenza1 = new TipoResidenza();
-        tipoResidenza1.setTipoIndirizzo("t1");
-        tipoResidenza1.setDataDecorrenzaResidenza("2022-11-01");
-        tipoResidenza1.setIndirizzo(indirizzo);
-        // mi aspetto che venga selezionata la residence_2 che contiene la data di decorrenza più recente
+        RispostaE002OK rispostaE002OK = responseWithResidence(tipoResidenza1);
 
-        TipoCodiceFiscale tipoCodiceFiscale1 = new TipoCodiceFiscale();
-        tipoCodiceFiscale1.setCodFiscale("COD_FISCALE_1");
-
-        TipoGeneralita tipoGeneralita1 = new TipoGeneralita();
-        tipoGeneralita1.setCodiceFiscale(tipoCodiceFiscale1);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte1 = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte1.setResidenza(List.of(tipoResidenza1));
-        tipoDatiSoggettiEnte1.setGeneralita(tipoGeneralita1);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(List.of(tipoDatiSoggettiEnte1));
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-
-        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertNotNull(response);
         assertNotNull(response.getResidentialAddresses());
         assertNotNull(response.getResidentialAddresses().getFirst().getAddressDetail());
@@ -902,38 +585,13 @@ class AnprConverterTest {
         tipoNumeroCivico.setNumero("22");
         tipoNumeroCivico.setLettera("B");
 
-        TipoToponimo tipoToponimo = new TipoToponimo();
-        tipoToponimo.setSpecie("specie");
-        tipoToponimo.setDenominazioneToponimo("denominazione Toponimo");
+        TipoResidenza tipoResidenza1 = createResidence(tipoNumeroCivico, "t1");
 
-        TipoIndirizzo indirizzo = new TipoIndirizzo();
-        indirizzo.setNumeroCivico(tipoNumeroCivico);
-        indirizzo.setToponimo(tipoToponimo);
+        RispostaE002OK rispostaE002OK = responseWithResidence(tipoResidenza1);
 
-        TipoResidenza tipoResidenza1 = new TipoResidenza();
-        tipoResidenza1.setTipoIndirizzo("t1");
-        tipoResidenza1.setDataDecorrenzaResidenza("2022-11-01");
-        tipoResidenza1.setIndirizzo(indirizzo);
-        // mi aspetto che venga selezionata la residence_2 che contiene la data di decorrenza più recente
-
-        TipoCodiceFiscale tipoCodiceFiscale1 = new TipoCodiceFiscale();
-        tipoCodiceFiscale1.setCodFiscale("COD_FISCALE_1");
-
-        TipoGeneralita tipoGeneralita1 = new TipoGeneralita();
-        tipoGeneralita1.setCodiceFiscale(tipoCodiceFiscale1);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte1 = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte1.setResidenza(List.of(tipoResidenza1));
-        tipoDatiSoggettiEnte1.setGeneralita(tipoGeneralita1);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(List.of(tipoDatiSoggettiEnte1));
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-
-        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertNotNull(response);
+        assertNotNull(response.getResidentialAddresses().getFirst().getAddress());
         assertTrue(response.getResidentialAddresses().getFirst().getAddress().contains("600"));
         assertTrue(response.getResidentialAddresses().getFirst().getAddress().contains("22/B"));
     }
@@ -945,38 +603,13 @@ class AnprConverterTest {
         tipoNumeroCivico.setNumero("22");
         tipoNumeroCivico.setLettera("B");
 
-        TipoToponimo tipoToponimo = new TipoToponimo();
-        tipoToponimo.setSpecie("specie");
-        tipoToponimo.setDenominazioneToponimo("denominazione Toponimo");
+        TipoResidenza tipoResidenza1 = createResidence(tipoNumeroCivico, "t1");
 
-        TipoIndirizzo indirizzo = new TipoIndirizzo();
-        indirizzo.setNumeroCivico(tipoNumeroCivico);
-        indirizzo.setToponimo(tipoToponimo);
+        RispostaE002OK rispostaE002OK = responseWithResidence(tipoResidenza1);
 
-        TipoResidenza tipoResidenza1 = new TipoResidenza();
-        tipoResidenza1.setTipoIndirizzo("t1");
-        tipoResidenza1.setDataDecorrenzaResidenza("2022-11-01");
-        tipoResidenza1.setIndirizzo(indirizzo);
-        // mi aspetto che venga selezionata la residence_2 che contiene la data di decorrenza più recente
-
-        TipoCodiceFiscale tipoCodiceFiscale1 = new TipoCodiceFiscale();
-        tipoCodiceFiscale1.setCodFiscale("COD_FISCALE_1");
-
-        TipoGeneralita tipoGeneralita1 = new TipoGeneralita();
-        tipoGeneralita1.setCodiceFiscale(tipoCodiceFiscale1);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte1 = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte1.setResidenza(List.of(tipoResidenza1));
-        tipoDatiSoggettiEnte1.setGeneralita(tipoGeneralita1);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(List.of(tipoDatiSoggettiEnte1));
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-
-        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertNotNull(response);
+        assertNotNull(response.getResidentialAddresses().getFirst().getAddress());
         assertTrue(response.getResidentialAddresses().getFirst().getAddress().contains("KM 100"));
         assertFalse(response.getResidentialAddresses().getFirst().getAddress().contains("22/B"));
     }
@@ -988,38 +621,13 @@ class AnprConverterTest {
         tipoNumeroCivico.setNumero("22");
         tipoNumeroCivico.setLettera("B");
 
-        TipoToponimo tipoToponimo = new TipoToponimo();
-        tipoToponimo.setSpecie("specie");
-        tipoToponimo.setDenominazioneToponimo("denominazione Toponimo");
+        TipoResidenza tipoResidenza1 = createResidence(tipoNumeroCivico, "t1");
 
-        TipoIndirizzo indirizzo = new TipoIndirizzo();
-        indirizzo.setNumeroCivico(tipoNumeroCivico);
-        indirizzo.setToponimo(tipoToponimo);
+        RispostaE002OK rispostaE002OK = responseWithResidence(tipoResidenza1);
 
-        TipoResidenza tipoResidenza1 = new TipoResidenza();
-        tipoResidenza1.setTipoIndirizzo("t1");
-        tipoResidenza1.setDataDecorrenzaResidenza("2022-11-01");
-        tipoResidenza1.setIndirizzo(indirizzo);
-        // mi aspetto che venga selezionata la residence_2 che contiene la data di decorrenza più recente
-
-        TipoCodiceFiscale tipoCodiceFiscale1 = new TipoCodiceFiscale();
-        tipoCodiceFiscale1.setCodFiscale("COD_FISCALE_1");
-
-        TipoGeneralita tipoGeneralita1 = new TipoGeneralita();
-        tipoGeneralita1.setCodiceFiscale(tipoCodiceFiscale1);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte1 = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte1.setResidenza(List.of(tipoResidenza1));
-        tipoDatiSoggettiEnte1.setGeneralita(tipoGeneralita1);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(List.of(tipoDatiSoggettiEnte1));
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-
-        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertNotNull(response);
+        assertNotNull(response.getResidentialAddresses().getFirst().getAddress());
         assertTrue(response.getResidentialAddresses().getFirst().getAddress().contains("SNC"));
         assertTrue(response.getResidentialAddresses().getFirst().getAddress().contains("22/B"));
     }
@@ -1032,38 +640,13 @@ class AnprConverterTest {
         tipoNumeroCivico.setLettera("B");
         tipoNumeroCivico.setColore("23441");
 
-        TipoToponimo tipoToponimo = new TipoToponimo();
-        tipoToponimo.setSpecie("specie");
-        tipoToponimo.setDenominazioneToponimo("denominazione Toponimo");
+        TipoResidenza tipoResidenza1 = createResidence(tipoNumeroCivico, "t1");
 
-        TipoIndirizzo indirizzo = new TipoIndirizzo();
-        indirizzo.setNumeroCivico(tipoNumeroCivico);
-        indirizzo.setToponimo(tipoToponimo);
+        RispostaE002OK rispostaE002OK = responseWithResidence(tipoResidenza1);
 
-        TipoResidenza tipoResidenza1 = new TipoResidenza();
-        tipoResidenza1.setTipoIndirizzo("t1");
-        tipoResidenza1.setDataDecorrenzaResidenza("2022-11-01");
-        tipoResidenza1.setIndirizzo(indirizzo);
-        // mi aspetto che venga selezionata la residence_2 che contiene la data di decorrenza più recente
-
-        TipoCodiceFiscale tipoCodiceFiscale1 = new TipoCodiceFiscale();
-        tipoCodiceFiscale1.setCodFiscale("COD_FISCALE_1");
-
-        TipoGeneralita tipoGeneralita1 = new TipoGeneralita();
-        tipoGeneralita1.setCodiceFiscale(tipoCodiceFiscale1);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte1 = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte1.setResidenza(List.of(tipoResidenza1));
-        tipoDatiSoggettiEnte1.setGeneralita(tipoGeneralita1);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(List.of(tipoDatiSoggettiEnte1));
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-
-        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertNotNull(response);
+        assertNotNull(response.getResidentialAddresses().getFirst().getAddress());
         assertTrue(response.getResidentialAddresses().getFirst().getAddress().contains("SNC"));
         assertTrue(response.getResidentialAddresses().getFirst().getAddress().contains("22/B"));
         assertFalse(response.getResidentialAddresses().getFirst().getAddress().contains("23441"));
@@ -1084,37 +667,11 @@ class AnprConverterTest {
         tipoNumeroCivico.setEsponente1("600");
         tipoNumeroCivico.setCivicoInterno(tipoCivicoInterno);
 
-        TipoToponimo tipoToponimo = new TipoToponimo();
-        tipoToponimo.setSpecie("specie");
-        tipoToponimo.setDenominazioneToponimo("denominazione Toponimo");
+        TipoResidenza tipoResidenza1 = createResidence(tipoNumeroCivico, "t1");
 
-        TipoIndirizzo indirizzo = new TipoIndirizzo();
-        indirizzo.setNumeroCivico(tipoNumeroCivico);
-        indirizzo.setToponimo(tipoToponimo);
+        RispostaE002OK rispostaE002OK = responseWithResidence(tipoResidenza1);
 
-        TipoResidenza tipoResidenza1 = new TipoResidenza();
-        tipoResidenza1.setTipoIndirizzo("t1");
-        tipoResidenza1.setDataDecorrenzaResidenza("2022-11-01");
-        tipoResidenza1.setIndirizzo(indirizzo);
-        // mi aspetto che venga selezionata la residence_2 che contiene la data di decorrenza più recente
-
-        TipoCodiceFiscale tipoCodiceFiscale1 = new TipoCodiceFiscale();
-        tipoCodiceFiscale1.setCodFiscale("COD_FISCALE_1");
-
-        TipoGeneralita tipoGeneralita1 = new TipoGeneralita();
-        tipoGeneralita1.setCodiceFiscale(tipoCodiceFiscale1);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte1 = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte1.setResidenza(List.of(tipoResidenza1));
-        tipoDatiSoggettiEnte1.setGeneralita(tipoGeneralita1);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(List.of(tipoDatiSoggettiEnte1));
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-
-        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertNotNull(response);
         assertEquals("specie denominazione Toponimo 22/B KM 100",
                 response.getResidentialAddresses().getFirst().getAddress());
@@ -1136,37 +693,11 @@ class AnprConverterTest {
         tipoNumeroCivico.setEsponente1("600");
         tipoNumeroCivico.setCivicoInterno(tipoCivicoInterno);
 
-        TipoToponimo tipoToponimo = new TipoToponimo();
-        tipoToponimo.setSpecie("specie");
-        tipoToponimo.setDenominazioneToponimo("denominazione Toponimo");
+        TipoResidenza tipoResidenza1 = createResidence(tipoNumeroCivico, "t1");
 
-        TipoIndirizzo indirizzo = new TipoIndirizzo();
-        indirizzo.setNumeroCivico(tipoNumeroCivico);
-        indirizzo.setToponimo(tipoToponimo);
+        RispostaE002OK rispostaE002OK = responseWithResidence(tipoResidenza1);
 
-        TipoResidenza tipoResidenza1 = new TipoResidenza();
-        tipoResidenza1.setTipoIndirizzo("t1");
-        tipoResidenza1.setDataDecorrenzaResidenza("2022-11-01");
-        tipoResidenza1.setIndirizzo(indirizzo);
-        // mi aspetto che venga selezionata la residence_2 che contiene la data di decorrenza più recente
-
-        TipoCodiceFiscale tipoCodiceFiscale1 = new TipoCodiceFiscale();
-        tipoCodiceFiscale1.setCodFiscale("COD_FISCALE_1");
-
-        TipoGeneralita tipoGeneralita1 = new TipoGeneralita();
-        tipoGeneralita1.setCodiceFiscale(tipoCodiceFiscale1);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte1 = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte1.setResidenza(List.of(tipoResidenza1));
-        tipoDatiSoggettiEnte1.setGeneralita(tipoGeneralita1);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(List.of(tipoDatiSoggettiEnte1));
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-
-        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertNotNull(response);
         assertEquals("specie denominazione Toponimo 22/B 600",
                 response.getResidentialAddresses().getFirst().getAddress());
@@ -1174,29 +705,29 @@ class AnprConverterTest {
                 response.getResidentialAddresses().getFirst().getAddressDetail());
 
         tipoNumeroCivico.setEsponente1(" 600 ");
-        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertEquals("specie denominazione Toponimo 22/B 600",
                 response.getResidentialAddresses().getFirst().getAddress());
 
         tipoNumeroCivico.setEsponente1(null);
-        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertEquals("specie denominazione Toponimo 22/B",
                 response.getResidentialAddresses().getFirst().getAddress());
 
         tipoNumeroCivico.setEsponente1("");
-        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertEquals("specie denominazione Toponimo 22/B",
                 response.getResidentialAddresses().getFirst().getAddress());
 
         tipoNumeroCivico.setEsponente1("   ");
-        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertEquals("specie denominazione Toponimo 22/B",
                 response.getResidentialAddresses().getFirst().getAddress());
 
         tipoNumeroCivico.setEsponente1("600");
         tipoNumeroCivico.setMetrico("0");
         tipoNumeroCivico.setProgSNC("0");
-        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertEquals("specie denominazione Toponimo 22/B 600",
                 response.getResidentialAddresses().getFirst().getAddress());
     }
@@ -1210,40 +741,16 @@ class AnprConverterTest {
         tipoNumeroCivico.setLettera("B");
         tipoNumeroCivico.setEsponente1("123456789");
 
-        TipoToponimo tipoToponimo = new TipoToponimo();
-        tipoToponimo.setSpecie("specie");
-        tipoToponimo.setDenominazioneToponimo("denominazione Toponimo");
+        TipoResidenza tipoResidenza = createResidence(tipoNumeroCivico, null);
 
-        TipoIndirizzo indirizzo = new TipoIndirizzo();
-        indirizzo.setNumeroCivico(tipoNumeroCivico);
-        indirizzo.setToponimo(tipoToponimo);
+        RispostaE002OK rispostaE002OK = responseWithResidence(tipoResidenza);
 
-        TipoResidenza tipoResidenza = new TipoResidenza();
-        tipoResidenza.setDataDecorrenzaResidenza("2022-11-01");
-        tipoResidenza.setIndirizzo(indirizzo);
-
-        TipoCodiceFiscale tipoCodiceFiscale = new TipoCodiceFiscale();
-        tipoCodiceFiscale.setCodFiscale("COD_FISCALE_1");
-
-        TipoGeneralita tipoGeneralita = new TipoGeneralita();
-        tipoGeneralita.setCodiceFiscale(tipoCodiceFiscale);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte.setResidenza(List.of(tipoResidenza));
-        tipoDatiSoggettiEnte.setGeneralita(tipoGeneralita);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(List.of(tipoDatiSoggettiEnte));
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-
-        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertEquals("specie denominazione Toponimo 22/B 123456789",
                 response.getResidentialAddresses().getFirst().getAddress());
 
         tipoNumeroCivico.setEsponente1("1234567890");
-        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertEquals("specie denominazione Toponimo 22/B",
                 response.getResidentialAddresses().getFirst().getAddress());
     }
@@ -1258,41 +765,17 @@ class AnprConverterTest {
         tipoNumeroCivico.setEsponente1("600");
         tipoNumeroCivico.setMetrico("100");
 
-        TipoToponimo tipoToponimo = new TipoToponimo();
-        tipoToponimo.setSpecie("specie");
-        tipoToponimo.setDenominazioneToponimo("denominazione Toponimo");
+        TipoResidenza tipoResidenza = createResidence(tipoNumeroCivico, null);
 
-        TipoIndirizzo indirizzo = new TipoIndirizzo();
-        indirizzo.setNumeroCivico(tipoNumeroCivico);
-        indirizzo.setToponimo(tipoToponimo);
+        RispostaE002OK rispostaE002OK = responseWithResidence(tipoResidenza);
 
-        TipoResidenza tipoResidenza = new TipoResidenza();
-        tipoResidenza.setDataDecorrenzaResidenza("2022-11-01");
-        tipoResidenza.setIndirizzo(indirizzo);
-
-        TipoCodiceFiscale tipoCodiceFiscale = new TipoCodiceFiscale();
-        tipoCodiceFiscale.setCodFiscale("COD_FISCALE_1");
-
-        TipoGeneralita tipoGeneralita = new TipoGeneralita();
-        tipoGeneralita.setCodiceFiscale(tipoCodiceFiscale);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte.setResidenza(List.of(tipoResidenza));
-        tipoDatiSoggettiEnte.setGeneralita(tipoGeneralita);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(List.of(tipoDatiSoggettiEnte));
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-
-        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertEquals("specie denominazione Toponimo 22/B KM 100",
                 response.getResidentialAddresses().getFirst().getAddress());
 
         tipoNumeroCivico.setMetrico(null);
         tipoNumeroCivico.setProgSNC("1");
-        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertEquals("specie denominazione Toponimo 22/B SNC",
                 response.getResidentialAddresses().getFirst().getAddress());
     }
@@ -1311,49 +794,96 @@ class AnprConverterTest {
         tipoCivicoInterno.setScalaEsterna("S5");
         tipoNumeroCivico.setCivicoInterno(tipoCivicoInterno);
 
-        TipoToponimo tipoToponimo = new TipoToponimo();
-        tipoToponimo.setSpecie("specie");
-        tipoToponimo.setDenominazioneToponimo("denominazione Toponimo");
+        TipoResidenza tipoResidenza = createResidence(tipoNumeroCivico, null);
 
-        TipoIndirizzo indirizzo = new TipoIndirizzo();
-        indirizzo.setNumeroCivico(tipoNumeroCivico);
-        indirizzo.setToponimo(tipoToponimo);
+        RispostaE002OK rispostaE002OK = responseWithResidence(tipoResidenza);
 
-        TipoResidenza tipoResidenza = new TipoResidenza();
-        tipoResidenza.setDataDecorrenzaResidenza("2022-11-01");
-        tipoResidenza.setIndirizzo(indirizzo);
-
-        TipoCodiceFiscale tipoCodiceFiscale = new TipoCodiceFiscale();
-        tipoCodiceFiscale.setCodFiscale("COD_FISCALE_1");
-
-        TipoGeneralita tipoGeneralita = new TipoGeneralita();
-        tipoGeneralita.setCodiceFiscale(tipoCodiceFiscale);
-
-        TipoDatiSoggettiEnte tipoDatiSoggettiEnte = new TipoDatiSoggettiEnte();
-        tipoDatiSoggettiEnte.setResidenza(List.of(tipoResidenza));
-        tipoDatiSoggettiEnte.setGeneralita(tipoGeneralita);
-
-        TipoListaSoggetti tipoListaSoggetti = new TipoListaSoggetti();
-        tipoListaSoggetti.setDatiSoggetto(List.of(tipoDatiSoggettiEnte));
-
-        RispostaE002OK rispostaE002OK = new RispostaE002OK();
-        rispostaE002OK.setListaSoggetti(tipoListaSoggetti);
-
-        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        GetAddressANPROKDto response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertEquals("specie denominazione Toponimo 22/B",
                 response.getResidentialAddresses().getFirst().getAddress());
         assertEquals("Scala 9 Scala est. S5",
                 response.getResidentialAddresses().getFirst().getAddressDetail());
 
         tipoNumeroCivico.setEsponente1(null);
-        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertEquals("specie denominazione Toponimo 22/B",
                 response.getResidentialAddresses().getFirst().getAddress());
 
         tipoNumeroCivico.setEsponente1("600");
         tipoNumeroCivico.setProgSNC("1");
-        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1");
+        response = anprConverter.convertToGetAddressANPROK(rispostaE002OK, "COD_FISCALE_1", null);
         assertEquals("specie denominazione Toponimo 22/B SNC",
                 response.getResidentialAddresses().getFirst().getAddress());
+    }
+
+
+    private static TipoResidenza createResidence(TipoNumeroCivico numeroCivico, String tipoIndirizzo) {
+        TipoToponimo toponimo = new TipoToponimo();
+        toponimo.setSpecie("specie");
+        toponimo.setDenominazioneToponimo("denominazione Toponimo");
+        TipoResidenza residenza = createResidenceWithoutToponym(numeroCivico, tipoIndirizzo);
+        assertNotNull(residenza.getIndirizzo());
+        residenza.getIndirizzo().setToponimo(toponimo);
+        return residenza;
+    }
+
+    private static TipoResidenza createResidenceWithoutToponym(TipoNumeroCivico numeroCivico, String tipoIndirizzo) {
+        TipoIndirizzo indirizzo = new TipoIndirizzo();
+        indirizzo.setNumeroCivico(numeroCivico);
+        TipoResidenza residenza = new TipoResidenza();
+        if (tipoIndirizzo != null) residenza.setTipoIndirizzo(tipoIndirizzo);
+        residenza.setDataDecorrenzaResidenza("2022-11-01");
+        residenza.setIndirizzo(indirizzo);
+        return residenza;
+    }
+
+    private static TipoDatiSoggettiEnte createSubject(String cf, TipoResidenza... residences) {
+        TipoCodiceFiscale codiceFiscale = new TipoCodiceFiscale();
+        codiceFiscale.setCodFiscale(cf);
+        TipoGeneralita generalita = new TipoGeneralita();
+        generalita.setCodiceFiscale(codiceFiscale);
+        TipoDatiSoggettiEnte soggetto = new TipoDatiSoggettiEnte();
+        soggetto.setGeneralita(generalita);
+        if (residences.length > 0) soggetto.setResidenza(List.of(residences));
+        return soggetto;
+    }
+
+    private static RispostaE002OK responseWithSubject(TipoDatiSoggettiEnte soggetto, TipoResidenza residence) {
+        soggetto.setResidenza(List.of(residence));
+        TipoListaSoggetti lista = new TipoListaSoggetti();
+        lista.setDatiSoggetto(List.of(soggetto));
+        RispostaE002OK risposta = new RispostaE002OK();
+        risposta.setListaAnomalie(new ArrayList<>());
+        risposta.setListaSoggetti(lista);
+        return risposta;
+    }
+
+    private static TipoResidenza createForeignResidence(boolean withToponym) {
+        TipoDatoLocalitaEstera localita = new TipoDatoLocalitaEstera();
+        localita.setDescrizioneLocalita("descrizione");
+        TipoIndirizzoEstero indirizzo = new TipoIndirizzoEstero();
+        indirizzo.setLocalita(localita);
+        if (withToponym) {
+            TipoToponimoEstero toponimo = new TipoToponimoEstero();
+            toponimo.setNumeroCivico("34");
+            toponimo.setDenominazione("via");
+            indirizzo.setToponimo(toponimo);
+        }
+        TipoLocalitaEstera1 localitaEstera = new TipoLocalitaEstera1();
+        localitaEstera.setIndirizzoEstero(indirizzo);
+        TipoResidenza residenza = new TipoResidenza();
+        residenza.setLocalitaEstera(localitaEstera);
+        residenza.setPresso("presso");
+        residenza.setTipoIndirizzo("4");
+        return residenza;
+    }
+
+    private static RispostaE002OK responseWithResidence(TipoResidenza... residences) {
+        TipoDatiSoggettiEnte soggetto = createSubject("COD_FISCALE_1", residences);
+        TipoListaSoggetti lista = new TipoListaSoggetti();
+        lista.setDatiSoggetto(List.of(soggetto));
+        RispostaE002OK risposta = new RispostaE002OK();
+        risposta.setListaSoggetti(lista);
+        return risposta;
     }
 }

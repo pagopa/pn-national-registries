@@ -3,10 +3,12 @@ package it.pagopa.pn.national.registries.converter;
 
 import it.pagopa.pn.national.registries.config.AddressModeEnum;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
+import it.pagopa.pn.national.registries.entity.NationalRegistriesRequest;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.RispostaE002OK;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetAddressANPROKDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.ResidentialAddressDto;
 import it.pagopa.pn.national.registries.service.AnprAddressStrategy;
+import it.pagopa.pn.national.registries.utils.GatewayUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -28,14 +30,16 @@ public class AnprConverter {
     private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private final Map<String, AnprAddressStrategy> strategies;
     private final NationalRegistriesConfig configs;
+    private final GatewayUtils gatewayUtils;
 
     @Autowired
-    public AnprConverter(List<AnprAddressStrategy> strategyList, NationalRegistriesConfig configs) {
+    public AnprConverter(List<AnprAddressStrategy> strategyList, NationalRegistriesConfig configs, GatewayUtils gatewayUtils) {
         this.configs = configs;
+        this.gatewayUtils = gatewayUtils;
         strategies = strategyList.stream().collect(Collectors.toMap(AnprAddressStrategy::getStrategyName, strategy -> strategy));
     }
 
-    public GetAddressANPROKDto convertToGetAddressANPROK(RispostaE002OK rispostaE002OK, String cf) {
+    public GetAddressANPROKDto convertToGetAddressANPROK(RispostaE002OK rispostaE002OK, String cf, NationalRegistriesRequest entity) {
         GetAddressANPROKDto response = new GetAddressANPROKDto();
         if (rispostaE002OK != null) {
             response.setClientOperationId(rispostaE002OK.getIdOperazioneANPR());
@@ -50,7 +54,12 @@ public class AnprConverter {
                             && soggetto.getGeneralita().getCodiceFiscale().getCodFiscale().equalsIgnoreCase(cf))
                     .flatMap(soggetto -> soggetto.getResidenza().stream())
                     .max(Comparator.comparing(r -> parseStringToDate(r.getDataDecorrenzaResidenza())))
-                    .map(this::convertResidence)
+                    .map(tipoResidenza -> {
+                        if(Objects.nonNull(entity)) {
+                            entity.setOriginalResponse(gatewayUtils.convertToString(tipoResidenza));
+                        }
+                        return convertResidence(tipoResidenza);
+                    })
                     .map(List::of)
                     .orElse(null));
         }
