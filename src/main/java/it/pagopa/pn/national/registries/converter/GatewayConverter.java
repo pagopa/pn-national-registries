@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
@@ -85,7 +86,7 @@ public class GatewayConverter {
         if (StringUtils.hasText(response.getTaxId()) && response.getTaxId().length() == 11 && !StringUtils.hasText(response.getDigitalAddress().getPracticedProfession())) {
             return DigitalAddressRecipientType.IMPRESA;
         } else if(StringUtils.hasText(response.getTaxId())){
-            return StringUtils.hasText(response.getDigitalAddress().getPracticedProfession()) ? DigitalAddressRecipientType.PROFESSIONISTA : DigitalAddressRecipientType.PERSONALE;
+            return Objects.nonNull(response.getDigitalAddress()) &&  StringUtils.hasText(response.getDigitalAddress().getPracticedProfession()) ? DigitalAddressRecipientType.PROFESSIONISTA : DigitalAddressRecipientType.PERSONALE;
         }
         return null;
     }
@@ -121,19 +122,6 @@ public class GatewayConverter {
                         && INAD_CF_NOT_FOUND.matcher(exception.getResponseBodyAsString()).find())
                         || CF_NOT_FOUND.equalsIgnoreCase(exception.getMessage())
         );
-    }
-
-    //TODO: Rimuove nel task di pulizia
-    public static CodeSqsDto regImpToSqsDto(String correlationId, GetAddressRegistroImpreseOKDto registroImpreseDto) {
-        CodeSqsDto codeSqsDto = newCodeSqsDto(correlationId, GatewayDownstreamService.REGISTRO_IMPRESE);
-        if (registroImpreseDto != null && registroImpreseDto.getProfessionalAddress() != null) {
-            codeSqsDto.setPhysicalAddress(convertRegImpToPhysicalAddress(registroImpreseDto.getProfessionalAddress()));
-        } else {
-            log.info("correlationId: {} - InfoCamere sede legale - indirizzo non presente", correlationId);
-            // il physicalAddress rimane null, sarà compito di chi serializzerà il JSON occuparsi d'includere il campo
-        }
-        codeSqsDto.setAddressType(AddressRequestBodyFilterDto.DomicileTypeEnum.PHYSICAL.getValue());
-        return codeSqsDto;
     }
 
     public static CodeSqsDto regImpToSqsDto(String correlationId, AddressRegistroImprese addressRegistroImprese) {
@@ -191,12 +179,14 @@ public class GatewayConverter {
     private static DigitalAddress convertInadToDigitalAddress(DigitalAddressDto digitalAddressDto, DigitalAddressRecipientType digitalAddressRecipientType) {
         DigitalAddress digitalAddress = new DigitalAddress();
         digitalAddress.setAddress(digitalAddressDto.getDigitalAddress());
-        digitalAddress.setRecipient(digitalAddressRecipientType.getValue());
+        if(Objects.nonNull(digitalAddressRecipientType)) {
+            digitalAddress.setRecipient(digitalAddressRecipientType.getValue());
+        }
         digitalAddress.setType(DigitalAddressType.PEC.getValue());
         return digitalAddress;
     }
 
-    //TODO: Rimuovere nel task di pulizia
+    //TODO: Rimuovere nel task di pulizia REGISTRO IMPRESE
     private static PhysicalAddressDto convertRegImpToPhysicalAddress(GetAddressRegistroImpreseOKProfessionalAddressDto addressDto) {
         PhysicalAddressDto physicalAddress = new PhysicalAddressDto();
         physicalAddress.setProvince(addressDto.getProvince());
@@ -370,32 +360,6 @@ public class GatewayConverter {
                 .referenceRequestDate(filter.getReferenceRequestDate())
                 .pnNationalRegistriesCxId(pnNationalRegistriesCxId)
                 .build();
-    }
-
-    //TODO rimuovere nel task di pulizia della feature Orchestratore
-    public static NationalRegistriesRequest constructNationalRegistriesRequest(AddressRequestBodyDto addressRequestBodyDto, RecipientType recipientType, String pnNationalRegistriesCxId, GatewayDownstreamService registry) {
-        NationalRegistriesRequest nationalRegistriesRequest = new NationalRegistriesRequest();
-
-        Instant now = Instant.now();
-        nationalRegistriesRequest.setCreatedAt(now);
-        nationalRegistriesRequest.setAttemptAfter(formatInstant(now));
-        nationalRegistriesRequest.setCorrelationId(addressRequestBodyDto.getFilter().getCorrelationId());
-        // Date -> Instant -> ISO-8601
-        nationalRegistriesRequest.setReferenceRequestDate(
-                addressRequestBodyDto.getFilter()
-                        .getReferenceRequestDate()
-                        .toInstant()
-                        .toString()
-        );
-        nationalRegistriesRequest.setDomicileType(addressRequestBodyDto.getFilter().getDomicileType().getValue());
-        nationalRegistriesRequest.setTaxId(addressRequestBodyDto.getFilter().getTaxId());
-        nationalRegistriesRequest.setRecipientType(recipientType.name());
-        nationalRegistriesRequest.setClientId(pnNationalRegistriesCxId);
-        nationalRegistriesRequest.setRegistry(registry);
-        nationalRegistriesRequest.setStatus(RequestStatusEnum.NOT_WORKED);
-        nationalRegistriesRequest.setRegistryStatus(String.join("#", registry.name(), RequestStatusEnum.NOT_WORKED.name()));
-
-        return nationalRegistriesRequest;
     }
 
     public static NationalRegistriesRequest constructNationalRegistriesRequest(PnAddressGatewayEvent.Payload payload,
