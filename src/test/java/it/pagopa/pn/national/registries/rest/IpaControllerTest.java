@@ -4,7 +4,7 @@ import it.pagopa.pn.commons.utils.MDCUtils;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.IPAPecDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.IPARequestBodyDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.TaxIdFilterDto;
-import it.pagopa.pn.national.registries.service.IpaService;
+import it.pagopa.pn.national.registries.service.IpaAddressRegistry;
 import it.pagopa.pn.national.registries.utils.ValidateTaxIdUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +32,7 @@ class IpaControllerTest {
     private IpaController ipaController;
 
     @Mock
-    private IpaService ipaService;
+    private IpaAddressRegistry ipaService;
 
     @BeforeEach
     void init() {
@@ -53,7 +53,7 @@ class IpaControllerTest {
     @Test
     void testIpaPec4() {
         IPAPecDto ipaPecDto = new IPAPecDto();
-        when(ipaService.getIpaPec(any())).thenReturn(Mono.just(ipaPecDto));
+        when(ipaService.retrieveAddress(any(), any())).thenReturn(Mono.just(ipaPecDto));
 
         TaxIdFilterDto checkTaxIdRequestBodyFilterDto = new TaxIdFilterDto();
         checkTaxIdRequestBodyFilterDto.taxId("42");
@@ -62,7 +62,7 @@ class IpaControllerTest {
         IPARequestBodyDto ipaRequestBodyDto = new IPARequestBodyDto();
         ipaRequestBodyDto.filter(checkTaxIdRequestBodyFilterDto);
         ipaController.ipaPec(Mono.just(ipaRequestBodyDto), serverWebExchange);
-        when(ipaService.getIpaPec(ipaRequestBodyDto))
+        when(ipaService.retrieveAddress("42", null))
                 .thenReturn(Mono.fromSupplier(() -> {
                     assertEquals("correlation-id", MDC.get(MDCUtils.MDC_PN_CTX_REQUEST_ID));
                     return ipaPecDto;

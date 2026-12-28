@@ -30,9 +30,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import static it.pagopa.pn.national.registries.constant.ProcessStatus.*;
+import static it.pagopa.pn.national.registries.constant.ProcessStatus.PROCESS_CHEKING_INFO_CAMERE_LEGAL;
+import static it.pagopa.pn.national.registries.constant.ProcessStatus.PROCESS_CHEKING_INFO_CAMERE_LEGAL_INSTITUTIONS;
 import static it.pagopa.pn.national.registries.utils.DigitalAddressUtils.removeInvalidEmails;
-import static it.pagopa.pn.national.registries.utils.MetricUtils.*;
+import static it.pagopa.pn.national.registries.utils.MetricUtils.logBatchRequestMetrics;
+import static it.pagopa.pn.national.registries.utils.MetricUtils.logCfWithAddressMetricFromBatchRequest;
 
 @Service
 @lombok.CustomLog
@@ -89,19 +91,11 @@ public class InfoCamereService {
     }
 
     public Mono<GetDigitalAddressIniPECOKDto> getIniPecDigitalAddress(String pnNationalRegistriesCxId, GetDigitalAddressIniPECRequestBodyDto dto, Date referenceRequestDate, RecipientType recipientType) {
-        String cf = dto.getFilter().getTaxId();
         String correlationId = dto.getFilter().getCorrelationId();
         return createBatchRequestByCf(pnNationalRegistriesCxId, dto, MDC.get("AWS_messageId"), referenceRequestDate, recipientType)
                 .doOnNext(batchRequest -> log.info("Created Batch Request for correlationId: {}", correlationId))
                 .doOnError(throwable -> log.info("Failed to create Batch Request for correlationId: {}", correlationId))
                 .map(infoCamereConverter::convertToGetAddressIniPecOKDto);
-    }
-
-    public Mono<GetAddressRegistroImpreseOKDto> getRegistroImpreseLegalAddress(GetAddressRegistroImpreseRequestBodyDto request) {
-        String cf = request.getFilter().getTaxId();
-        return infoCamereClient.getLegalAddress(cf)
-                .doOnError(throwable -> log.info("Failed to get Legal Address"))
-                .flatMap(response -> processResponseLegalAddressOk(request, response));
     }
 
     public Mono<InfoCamereLegalInstitutionsOKDto> getLegalInstitutions(InfoCamereLegalInstitutionsRequestBodyDto infoCamereLegalInstitutionsRequestBodyDto) {
@@ -111,16 +105,6 @@ public class InfoCamereService {
                 .doOnNext(infoCamereLegalInstitutions -> log.logCheckingOutcome(PROCESS_CHEKING_INFO_CAMERE_LEGAL_INSTITUTIONS,true))
                 .doOnError(throwable -> log.logCheckingOutcome(PROCESS_CHEKING_INFO_CAMERE_LEGAL_INSTITUTIONS,false,throwable.getMessage()))
                 .map(infoCamereConverter::mapToResponseOkByResponse);
-    }
-
-    private Mono<GetAddressRegistroImpreseOKDto> processResponseLegalAddressOk(GetAddressRegistroImpreseRequestBodyDto request, AddressRegistroImprese response) {
-        if(infoCamereConverter.checkIfResponseIsInfoCamereError(response)) {
-            log.info("Failed to get Legal Address with error : {}",  response.getDescription());
-            return Mono.just(infoCamereConverter.mapToResponseOkByRequest(request));
-        } else {
-            log.info("Got Legal Address");
-            return Mono.just(infoCamereConverter.mapToResponseOkByResponse(response));
-        }
     }
 
     public Mono<BatchRequest> createBatchRequestByCf(String pnNationalRegistriesCxId, GetDigitalAddressIniPECRequestBodyDto dto, String messageId, Date referenceRequestDate, RecipientType recipientType) {

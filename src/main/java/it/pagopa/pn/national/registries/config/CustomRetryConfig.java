@@ -40,9 +40,9 @@ public class CustomRetryConfig {
 
     public ExchangeFilterFunction buildRetryExchangeFilterFunction(Predicate<Throwable> retryCondition, int maxRetryAttempts) {
         return (request, next) ->
-                next.exchange(request).flatMap((clientResponse) ->
-                                Mono.just(clientResponse).filter((response) ->
-                                                clientResponse.statusCode().isError()).flatMap((response) ->
+                next.exchange(request).flatMap(clientResponse ->
+                                Mono.just(clientResponse).filter(response ->
+                                                clientResponse.statusCode().isError()).flatMap(response ->
                                                 clientResponse.createException())
                                         .flatMap(Mono::error)
                                         .thenReturn(clientResponse))

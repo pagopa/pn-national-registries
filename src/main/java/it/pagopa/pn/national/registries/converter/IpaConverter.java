@@ -31,7 +31,7 @@ public class IpaConverter {
 
     public IPAPecDto convertToIpaPecDtoFromWS23(WS23ResponseDto ws23ResponseDto) {
         IPAPecDto ipaPecDto = new IPAPecDto();
-        if (Objects.nonNull(ws23ResponseDto.getData()) &&
+        if (Objects.nonNull(ws23ResponseDto) && Objects.nonNull(ws23ResponseDto.getData()) &&
                 !ws23ResponseDto.getData().isEmpty()) {
             DataWS23Dto dataWS23Dto = ws23ResponseDto.getData().getFirst();
             ipaPecDto.setCodEnte(dataWS23Dto.getCodAmm());

@@ -13,10 +13,10 @@ import java.util.Optional;
 
 @Service
 @Slf4j
-public class FullAnprAddressStrategy extends UtilsAnprAddressStrategy implements AnprAddressStrategy  {
+public class AnprAddressMinimalStrategy extends UtilsAnprAddressStrategy implements AnprAddressStrategy {
 
     @Override
-    public String createAddress(it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.TipoIndirizzo indirizzo) {
+    public String createAddress(TipoIndirizzo indirizzo) {
         if (indirizzo.getToponimo() == null || indirizzo.getNumeroCivico() == null) {
             return "";
         }
@@ -30,6 +30,19 @@ public class FullAnprAddressStrategy extends UtilsAnprAddressStrategy implements
         appendIfFits(sb, Optional.ofNullable(toponimo.getDenominazioneToponimo()).orElse(""));
 
         if (!Objects.isNull(numeroCivico.getMetrico()) && StringUtils.hasText(numeroCivico.getMetrico()) && NumberUtils.isDigits(numeroCivico.getMetrico()) && Integer.parseInt(numeroCivico.getMetrico()) > 0) {
+
+            if ((!Objects.isNull(numeroCivico.getNumero()) && StringUtils.hasText(numeroCivico.getNumero()))) {
+                String houseNumber = constructHouseNumber(
+                        Optional.ofNullable(numeroCivico.getNumero()).orElse(""),
+                        Optional.ofNullable(numeroCivico.getLettera()).orElse("")
+                );
+                appendIfFits(sb, houseNumber);
+                log.error("Metric with civic number is not supported, metric: {}, civic number: {}, letter: {}, progSNC: {}, esponente1: {}",
+                        indirizzo.getNumeroCivico().getMetrico(), indirizzo.getNumeroCivico().getNumero(),
+                        indirizzo.getNumeroCivico().getLettera(), indirizzo.getNumeroCivico().getProgSNC(),
+                        indirizzo.getNumeroCivico().getEsponente1());
+            }
+
             appendIfFits(sb, "KM " + numeroCivico.getMetrico());
             return sb.toString();
         }
@@ -50,7 +63,6 @@ public class FullAnprAddressStrategy extends UtilsAnprAddressStrategy implements
         );
         appendIfFits(sb, houseNumber);
         appendIfFits(sb, Optional.ofNullable(numeroCivico.getEsponente1()).orElse(""));
-
         return sb.toString();
     }
 
@@ -71,24 +83,9 @@ public class FullAnprAddressStrategy extends UtilsAnprAddressStrategy implements
         if(!Objects.isNull(indirizzo.getNumeroCivico().getCivicoInterno())) {
             var civicoInterno = indirizzo.getNumeroCivico().getCivicoInterno();
 
-            appendIfFits(sb, Optional.ofNullable(civicoInterno.getCorte()).filter(StringUtils::hasText).map(elem -> " Corte " + elem).orElse(""));
             appendIfFits(sb, Optional.ofNullable(civicoInterno.getScala()).filter(StringUtils::hasText).map(elem -> " Scala " + elem).orElse(""));
             appendIfFits(sb, Optional.ofNullable(civicoInterno.getScalaEsterna()).filter(StringUtils::hasText).map(elem -> " Scala est. " + elem).orElse(""));
 
-            if ((!Objects.isNull(civicoInterno.getInterno1()) && StringUtils.hasText(civicoInterno.getInterno1())) && (!Objects.isNull(civicoInterno.getInterno2()) && StringUtils.hasText(civicoInterno.getInterno2()))) {
-                appendIfFits(sb, Optional.ofNullable(civicoInterno.getInterno1()).map(elem -> " Primo interno " + elem).orElse(""));
-                appendIfFits(sb, Optional.ofNullable(civicoInterno.getEspInterno1()).orElse(""));
-                appendIfFits(sb, Optional.ofNullable(civicoInterno.getInterno2()).map(elem -> " Secondo interno " + elem).orElse(""));
-                appendIfFits(sb, Optional.ofNullable(civicoInterno.getEspInterno2()).orElse(""));
-            } else if (!Objects.isNull(civicoInterno.getInterno1()) && StringUtils.hasText(civicoInterno.getInterno1())) {
-                appendIfFits(sb, Optional.ofNullable(civicoInterno.getInterno1()).map(elem -> " Interno " + elem).orElse(""));
-                appendIfFits(sb, Optional.ofNullable(civicoInterno.getEspInterno1()).orElse(""));
-            } else if (!Objects.isNull(civicoInterno.getInterno2()) && StringUtils.hasText(civicoInterno.getInterno2())) {
-                appendIfFits(sb, Optional.ofNullable(civicoInterno.getInterno2()).map(elem -> " Interno " + elem).orElse(""));
-                appendIfFits(sb, Optional.ofNullable(civicoInterno.getEspInterno2()).orElse(""));
-            }
-
-            appendIfFits(sb, Optional.ofNullable(civicoInterno.getIsolato()).filter(StringUtils::hasText).map(elem -> " Isolato " + elem).orElse(""));
         }
 
         return sb.toString().strip();
@@ -96,6 +93,6 @@ public class FullAnprAddressStrategy extends UtilsAnprAddressStrategy implements
 
     @Override
     public String getStrategyName() {
-        return AddressModeEnum.FULL.name();
+        return AddressModeEnum.MINIMAL.name();
     }
 }

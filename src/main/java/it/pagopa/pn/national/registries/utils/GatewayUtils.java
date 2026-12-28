@@ -33,8 +33,8 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class GatewayUtils {
 
-    private final String CORRELATION_ID = "correlationId";
-    private final String AUDIT_LOG_START_CALL_MESSAGE = "Start searching physical address in the registry: {} for the request with correlationId: {} and recIndex: {}";
+    private static final String CORRELATION_ID = "correlationId";
+    private static final String AUDIT_LOG_START_CALL_MESSAGE = "Start searching physical address in the registry: {} for the request with correlationId: {} and recIndex: {}";
 
     private final ObjectMapper mapper;
 
@@ -106,6 +106,20 @@ public class GatewayUtils {
                         registry,
                         addressQueryRequest.getCorrelationId(),
                         addressQueryRequest.getRecIndex()
+                )
+                .build();
+
+        return auditLogEvent.log();
+    }
+
+    public PnAuditLogEvent buildAndPrintRequestAuditLog(Integer recIndex, String correlationId, GatewayDownstreamService registry) {
+        PnAuditLogBuilder auditLogBuilder = new PnAuditLogBuilder();
+        PnAuditLogEvent auditLogEvent = auditLogBuilder.before(
+                        PnAuditLogEventType.AUD_NT_VALIDATION_ADDRESS_SEARCH,
+                        AUDIT_LOG_START_CALL_MESSAGE,
+                        registry,
+                        correlationId,
+                        recIndex
                 )
                 .build();
 

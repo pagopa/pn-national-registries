@@ -1,9 +1,7 @@
 package it.pagopa.pn.national.registries.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import it.pagopa.pn.national.registries.client.anpr.AnprClient;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
-import it.pagopa.pn.national.registries.config.PnNationalRegistriesConfig;
 import it.pagopa.pn.national.registries.constant.DomicileType;
 import it.pagopa.pn.national.registries.constant.RequestStatusEnum;
 import it.pagopa.pn.national.registries.converter.AnprConverter;
@@ -14,17 +12,17 @@ import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.R
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetAddressANPROKDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.ResidentialAddressDto;
 import it.pagopa.pn.national.registries.middleware.queue.consumer.event.PnAddressGatewayEvent;
-import it.pagopa.pn.national.registries.model.GatewayResponse;
+import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.PhysicalAddressDto;
+import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.PhysicalAddressResponseDto;
+import it.pagopa.pn.national.registries.model.CodeSqsDto;
 import it.pagopa.pn.national.registries.model.gateway.GatewayDownstreamService;
 import it.pagopa.pn.national.registries.repository.CounterRepositoryImpl;
 import it.pagopa.pn.national.registries.repository.NationalRegistriesRequestsRepository;
-import it.pagopa.pn.national.registries.utils.GatewayUtils;
+import it.pagopa.pn.national.registries.utils.AddressRegistryUtils;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -50,8 +48,6 @@ class AnprAddressRegistryTest {
 
     private static final Instant REFERENCE_DATE = Instant.parse("2026-10-10T10:15:30Z");
 
-    private final ObjectMapper mapper = new ObjectMapper();
-
     private PnAddressGatewayEvent.Payload payload;
 
     @Mock
@@ -69,19 +65,20 @@ class AnprAddressRegistryTest {
     @Mock
     private NationalRegistriesConfig nationalRegistriesConfig;
 
+    @Mock
+    private AddressRegistryUtils addressRegistryUtils;
+
     private AnprAddressRegistry registry;
 
     @BeforeEach
     void setUp() {
-        new PnNationalRegistriesConfig().postProcessAfterInitialization(mapper, "objectMapper");
-        GatewayUtils gatewayUtils = new GatewayUtils(mapper);
         registry = new AnprAddressRegistry(
                 anprConverter,
                 anprClient,
                 counterRepository,
-                gatewayUtils,
                 repository,
-                nationalRegistriesConfig
+                nationalRegistriesConfig,
+                addressRegistryUtils
         );
         payload = payloadWithDate(Date.from(REFERENCE_DATE));
     }
@@ -104,7 +101,7 @@ class AnprAddressRegistryTest {
     }
 
     @Test
-    void shouldSaveWorkedRequestWithPhysicalAddress() throws Exception {
+    void shouldSaveWorkedRequestWithPhysicalAddress() {
 
         ResidentialAddressDto residence = new ResidentialAddressDto();
         residence.setAddress("Via Roma");
@@ -114,38 +111,41 @@ class AnprAddressRegistryTest {
 
         stubSuccessfulLookup(response);
 
-        GatewayResponse gatewayResponse = workedResponse();
+        PhysicalAddressDto physicalAddress = workedResponse();
 
-        assertNotNull(gatewayResponse.getPayload().getPhysicalAddress());
+        assertNotNull(physicalAddress);
 
-        assertEquals("Via Roma", gatewayResponse.getPayload().getPhysicalAddress().getAddress());
+        assertEquals("Via Roma", physicalAddress.getAddress());
 
-        verify(anprClient).callEService(argThat(request -> payload.getTaxId().equals(request.getCriteriRicerca().getCodiceFiscale())
-                        && payload.getCorrelationId().equals(request.getDatiRichiesta().getMotivoRichiesta())
-                        && "C001".equals(request.getDatiRichiesta().getCasoUso())
-                        && REFERENCE_DATE
-                                .atZone(ZoneId.systemDefault())
-                                .toLocalDate()
-                                .toString()
-                                .equals(request.getDatiRichiesta().getDataRiferimentoRichiesta())
-                        && "1".equals(request.getIdOperazioneClient())
+        verify(anprClient).callEService(argThat(request -> {
+                    assertNotNull(request.getCriteriRicerca());
+                    return payload.getTaxId().equals(request.getCriteriRicerca().getCodiceFiscale())
+                            && payload.getCorrelationId().equals(request.getDatiRichiesta().getMotivoRichiesta())
+                            && "C001".equals(request.getDatiRichiesta().getCasoUso())
+                            && REFERENCE_DATE
+                            .atZone(ZoneId.systemDefault())
+                            .toLocalDate()
+                            .toString()
+                            .equals(request.getDatiRichiesta().getDataRiferimentoRichiesta())
+                            && "1".equals(request.getIdOperazioneClient());
+                }
         ));
     }
 
     @Test
-    void shouldSaveWorkedWithoutPhysicalAddressWhenListIsEmpty() throws Exception {
+    void shouldSaveWorkedWithoutPhysicalAddressWhenListIsEmpty() {
         GetAddressANPROKDto response = new GetAddressANPROKDto();
         response.setResidentialAddresses(List.of());
         stubSuccessfulLookup(response);
-        GatewayResponse gatewayResponse = workedResponse();
-        assertNull(gatewayResponse.getPayload().getPhysicalAddress());
+        PhysicalAddressDto physicalAddress = workedResponse();
+        assertNull(physicalAddress);
     }
 
     @Test
-    void shouldSaveWorkedWithoutPhysicalAddressForRecognized404() throws Exception {
+    void shouldSaveWorkedWithoutPhysicalAddressForRecognized404() {
         stubFailedLookup(httpError(404, "EN122"));
-        GatewayResponse gatewayResponse = workedResponse();
-        assertNull(gatewayResponse.getPayload().getPhysicalAddress());
+        PhysicalAddressDto physicalAddress = workedResponse();
+        assertNull(physicalAddress);
     }
 
     @Test
@@ -153,14 +153,24 @@ class AnprAddressRegistryTest {
         payload = payloadWithDate(null);
         NationalRegistriesRequest item = submitAndCapture(RequestStatusEnum.ERROR);
         assertNull(item.getReferenceRequestDate());
-        assertNull(item.getResultPayload());verifyNoInteractions(counterRepository, anprClient, anprConverter);
+        assertNull(item.getResultPayload());
+        verifyNoInteractions(counterRepository, anprClient, anprConverter);
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {400, 404, 429, 500})
-    void shouldPropagateUnhandledAnprErrorsWithoutSaving(int status) {
+    @Test
+    void shouldSaveErrorWhenAnprReturnsBadRequest() {
 
-        PnNationalRegistriesException error = httpError(status, "EN001");
+        PnNationalRegistriesException error = httpError(400, "EN001");
+        stubFailedLookup(error);
+
+        NationalRegistriesRequest item = submitAndCapture(RequestStatusEnum.ERROR);
+        assertNull(item.getResultPayload());
+    }
+
+    @Test
+    void shouldPropagateUnhandledAnprErrorsWithoutSaving() {
+
+        PnNationalRegistriesException error = httpError(500, "EN001");
         stubFailedLookup(error);
         StepVerifier.create(registry.submit(payload, null))
                 .expectErrorMatches(thrown -> thrown == error)
@@ -174,6 +184,8 @@ class AnprAddressRegistryTest {
 
         PnNationalRegistriesException error = httpError(400, "EN001");
         stubSuccessfulLookup(new GetAddressANPROKDto());
+        when(addressRegistryUtils.toCodeSqsDto(eq(payload.getCorrelationId()), eq(GatewayDownstreamService.ANPR),
+                eq(DomicileType.PHYSICAL), isNull(), isNull())).thenReturn(new CodeSqsDto());
         when(repository.putRequest(any())).thenReturn(Mono.error(error));
 
         StepVerifier.create(registry.submit(payload, null))
@@ -200,16 +212,92 @@ class AnprAddressRegistryTest {
                         .findFirst()
                         .orElseThrow();
 
+        when(addressRegistryUtils.toCodeSqsDto(eq(payload.getCorrelationId()), eq(GatewayDownstreamService.ANPR),
+                eq(DomicileType.PHYSICAL), any(PhysicalAddressDto.class), isNull())).thenReturn(new CodeSqsDto());
         NationalRegistriesRequest item = submitAndCapture(RequestStatusEnum.WORKED, nextRegistry);
         assertEquals(nextRegistry, item.getNextRegistry());
         assertNull(item.getResultPayload());
+    }
+
+    @Test
+    void shouldRetrieveAddressAndPassEntityToConverter() {
+        NationalRegistriesRequest entity = new NationalRegistriesRequest();
+        RispostaE002OK response = new RispostaE002OK();
+        GetAddressANPROKDto converted = new GetAddressANPROKDto();
+        stubLookup(Mono.just(response));
+        when(anprConverter.convertToGetAddressANPROK(response, payload.getTaxId(), entity)).thenReturn(converted);
+
+        StepVerifier.create(registry.retrieveAddress(payload.getTaxId(), payload.getCorrelationId(), payload.getReferenceRequestDate(), entity))
+                .expectNext(converted)
+                .verifyComplete();
+
+        verify(anprConverter).convertToGetAddressANPROK(response, payload.getTaxId(), entity);
+    }
+
+    @Test
+    void shouldPropagateRetrieveAddressError() {
+        RuntimeException failure = new RuntimeException("ANPR unavailable");
+        stubLookup(Mono.error(failure));
+
+        StepVerifier.create(registry.retrieveAddress(payload.getTaxId(), payload.getCorrelationId(), payload.getReferenceRequestDate(), new NationalRegistriesRequest()))
+                .expectErrorMatches(error -> error == failure)
+                .verify();
+    }
+
+    @Test
+    void shouldRecognizeOnly404WithEN122() {
+        assertTrue(registry.isAnprAddressNotFound(httpError(404, "EN122")));
+        assertTrue(registry.isAnprAddressNotFound(httpError(404, "en122")));
+        assertFalse(registry.isAnprAddressNotFound(httpError(404, "EN001")));
+        assertFalse(registry.isAnprAddressNotFound(httpError(500, "EN122")));
+        assertFalse(registry.isAnprAddressNotFound(new RuntimeException("error")));
+    }
+
+    @Test
+    void shouldConvertAnprResponseToInternalRecipientAddress() {
+        ResidentialAddressDto residence = new ResidentialAddressDto();
+        residence.setAddress("Via Roma");
+        residence.setAddressDetail("Scala A");
+        residence.setMunicipality("Roma");
+        GetAddressANPROKDto response = new GetAddressANPROKDto();
+        response.setResidentialAddresses(List.of(residence));
+
+        PhysicalAddressResponseDto result = AnprAddressRegistry.convertAnprResponseToInternalRecipientAddress(response, payload.getCorrelationId(), 1);
+        assertEquals(1, result.getRecIndex());
+        assertEquals(GatewayDownstreamService.ANPR.name(), result.getRegistry());
+        assertNotNull(result.getPhysicalAddress());
+        assertEquals("Via Roma", result.getPhysicalAddress().getAddress());
+        assertEquals("Scala A", result.getPhysicalAddress().getAddressDetails());
+        assertEquals("Roma", result.getPhysicalAddress().getMunicipality());
+    }
+
+    @Test
+    void shouldConvertNullAndEmptyAnprResponseToInternalRecipientAddress() {
+        PhysicalAddressResponseDto nullResult = AnprAddressRegistry.convertAnprResponseToInternalRecipientAddress(null, payload.getCorrelationId(), 1);
+        GetAddressANPROKDto emptyResponse = new GetAddressANPROKDto();
+        emptyResponse.setResidentialAddresses(List.of());
+        PhysicalAddressResponseDto emptyResult = AnprAddressRegistry.convertAnprResponseToInternalRecipientAddress(emptyResponse, payload.getCorrelationId(), 2);
+
+        assertNull(nullResult.getPhysicalAddress());
+        assertNull(emptyResult.getPhysicalAddress());
+        assertEquals(1, nullResult.getRecIndex());
+        assertEquals(2, emptyResult.getRecIndex());
+        assertEquals(GatewayDownstreamService.ANPR.name(), emptyResult.getRegistry());
+    }
+
+    @Test
+    void shouldConvertAnprNotFoundErrorToPhysicalAddressSQSMessage() {
+        PhysicalAddressResponseDto result = AnprAddressRegistry.anprNotFoundErrorToPhysicalAddressSQSMessage(3);
+        assertEquals(3, result.getRecIndex());
+        assertEquals(GatewayDownstreamService.ANPR.name(), result.getRegistry());
+        assertNull(result.getPhysicalAddress());
     }
 
     private void stubSuccessfulLookup(GetAddressANPROKDto response) {
 
         RispostaE002OK clientResponse = new RispostaE002OK();
         stubLookup(Mono.just(clientResponse));
-        when(anprConverter.convertToGetAddressANPROK(clientResponse, payload.getTaxId())).thenReturn(response);
+        when(anprConverter.convertToGetAddressANPROK(eq(clientResponse), eq(payload.getTaxId()), any(NationalRegistriesRequest.class))).thenReturn(response);
     }
 
     private void stubFailedLookup(PnNationalRegistriesException error) {
@@ -224,16 +312,18 @@ class AnprAddressRegistryTest {
         when(anprClient.callEService(any())).thenReturn(response);
     }
 
-    private GatewayResponse workedResponse() throws Exception {
+    private PhysicalAddressDto workedResponse() {
+        when(addressRegistryUtils.toCodeSqsDto(eq(payload.getCorrelationId()), eq(GatewayDownstreamService.ANPR),
+                eq(DomicileType.PHYSICAL), nullable(PhysicalAddressDto.class), isNull()))
+                .thenReturn(new CodeSqsDto());
         NationalRegistriesRequest item = submitAndCapture(RequestStatusEnum.WORKED);
         assertEquals(REFERENCE_DATE.toString(), item.getReferenceRequestDate());
-        assertNotNull(item.getResultPayload());
-        GatewayResponse response = mapper.readValue(item.getResultPayload(), GatewayResponse.class);
-        assertEquals(payload.getPnNationalRegistriesCxId(), response.getClientId());
-        assertEquals(payload.getCorrelationId(), response.getPayload().getCorrelationId());
-        assertEquals("ANPR", response.getPayload().getRegistry());
-        assertEquals("PHYSICAL", response.getPayload().getAddressType());
-        return response;
+        ArgumentCaptor<PhysicalAddressDto> captor = ArgumentCaptor.forClass(PhysicalAddressDto.class);
+        verify(addressRegistryUtils).toCodeSqsDto(eq(payload.getCorrelationId()), eq(GatewayDownstreamService.ANPR),
+                eq(DomicileType.PHYSICAL), captor.capture(), isNull());
+        verify(addressRegistryUtils).processGatewayResponse(eq(payload.getCorrelationId()), same(item),
+                eq(it.pagopa.pn.national.registries.constant.RecipientType.PF), any(CodeSqsDto.class));
+        return captor.getValue();
     }
 
     private NationalRegistriesRequest submitAndCapture(RequestStatusEnum status) {
@@ -269,7 +359,7 @@ class AnprAddressRegistryTest {
     private PnNationalRegistriesException httpError(int status, String code) {
         String body = """
             {"codiceErroreAnomalia":"%s"}
-                """.formatted(code);
+               \s""".formatted(code);
 
         return new PnNationalRegistriesException("ANPR error", status, HttpStatus.valueOf(status).getReasonPhrase(), null, body.getBytes(UTF_8), UTF_8, Object.class);
     }

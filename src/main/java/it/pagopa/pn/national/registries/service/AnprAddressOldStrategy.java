@@ -10,7 +10,7 @@ import java.util.Optional;
 
 @Service
 @Slf4j
-public class OldAnprAddressStrategy extends UtilsAnprAddressStrategy implements AnprAddressStrategy {
+public class AnprAddressOldStrategy extends UtilsAnprAddressStrategy implements AnprAddressStrategy {
 
     @Override
     public String createAddress(TipoIndirizzo indirizzo) {

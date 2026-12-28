@@ -3,9 +3,9 @@ package it.pagopa.pn.national.registries.service;
 import it.pagopa.pn.national.registries.client.ipa.IpaClient;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
 import it.pagopa.pn.national.registries.constant.DigitalAddressRecipientType;
+import it.pagopa.pn.national.registries.constant.DigitalAddressType;
 import it.pagopa.pn.national.registries.constant.DomicileType;
 import it.pagopa.pn.national.registries.constant.RequestStatusEnum;
-import it.pagopa.pn.national.registries.converter.GatewayConverter;
 import it.pagopa.pn.national.registries.converter.IpaConverter;
 import it.pagopa.pn.national.registries.entity.NationalRegistriesRequest;
 import it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesException;
@@ -15,30 +15,28 @@ import it.pagopa.pn.national.registries.generated.openapi.msclient.ipa.v1.dto.WS
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.IPAPecDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.IPAPecErrorDto;
 import it.pagopa.pn.national.registries.middleware.queue.consumer.event.PnAddressGatewayEvent;
-import it.pagopa.pn.national.registries.model.CodeSqsDto;
-import it.pagopa.pn.national.registries.model.GatewayResponse;
 import it.pagopa.pn.national.registries.model.gateway.GatewayDownstreamService;
+import it.pagopa.pn.national.registries.model.inipec.DigitalAddress;
 import it.pagopa.pn.national.registries.repository.NationalRegistriesRequestsRepository;
-import it.pagopa.pn.national.registries.utils.GatewayUtils;
+import it.pagopa.pn.national.registries.utils.AddressRegistryUtils;
 import lombok.CustomLog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
 
 import java.nio.charset.Charset;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
-import static it.pagopa.pn.national.registries.constant.DigitalAddressRecipientType.IMPRESA;
 import static it.pagopa.pn.national.registries.constant.ProcessStatus.PROCESS_CHECKING_ERROR_IPA;
 import static it.pagopa.pn.national.registries.constant.ProcessStatus.PROCESS_CHECKING_ITEMS_IPA;
 import static it.pagopa.pn.national.registries.constant.RecipientType.PG;
 import static it.pagopa.pn.national.registries.converter.GatewayConverter.constructNationalRegistriesRequest;
-import static it.pagopa.pn.national.registries.converter.GatewayConverter.ipaToSqsDto;
+import static it.pagopa.pn.national.registries.utils.AddressRegistryUtils.handleRegistryError;
 import static it.pagopa.pn.national.registries.utils.DigitalAddressUtils.isValidEmail;
 import static it.pagopa.pn.national.registries.utils.MetricUtils.logCfRequestedMetric;
-import static it.pagopa.pn.national.registries.utils.MetricUtils.logCfWithAddressMetric;
 
 @Service
 @RequiredArgsConstructor
@@ -48,9 +46,9 @@ public class IpaAddressRegistry implements AddressRegistry {
     private final IpaClient ipaClient;
     private final IpaConverter ipaConverter;
     private final PnNationalRegistriesSecretService pnNationalRegistriesSecretService;
-    private final GatewayUtils gatewayUtils;
     private final NationalRegistriesRequestsRepository requestsRepository;
     private final NationalRegistriesConfig nationalRegistriesConfig;
+    private final AddressRegistryUtils addressRegistryUtils;
 
     @Override
     public GatewayDownstreamService registry() {
@@ -65,38 +63,27 @@ public class IpaAddressRegistry implements AddressRegistry {
     @Override
     public Mono<Void> submit(PnAddressGatewayEvent.Payload payload, GatewayDownstreamService nextRegistry) {
         NationalRegistriesRequest entity = constructNationalRegistriesRequest(payload, registry(), nextRegistry, RequestStatusEnum.WORKED, nationalRegistriesConfig.getBatchRequestTtl());
-        return retrieveDigitalAddress(payload.getTaxId(), payload.getCorrelationId(), entity)
-                .onErrorResume(error -> error instanceof WebClientResponseException exception
-                                && exception.getStatusCode().value() == HttpStatus.BAD_REQUEST.value(),
-                        error -> Mono.just(constructNationalRegistriesRequest(payload, registry(), nextRegistry, RequestStatusEnum.ERROR, nationalRegistriesConfig.getBatchRequestTtl())))
+        return processAddress(payload.getTaxId(), payload.getCorrelationId(), entity)
+                .onErrorResume(error -> handleRegistryError(error, payload, registry(), nextRegistry, nationalRegistriesConfig.getBatchRequestTtl()))
                 .flatMap(requestsRepository::putRequest)
                 .then();
     }
 
-    Mono<NationalRegistriesRequest> retrieveDigitalAddress(String taxId, String correlationId, NationalRegistriesRequest entity) {
-        return getIpaPec(taxId, entity)
-                .doOnNext(ipaPecDto -> logCfRequestedMetric(correlationId, GatewayDownstreamService.IPA, 1))
-                .doOnNext(response -> {
-                    boolean validPec = isValidPecPresent(response);
-                    if (validPec) {
-                        log.info("retrieved digital address from IPA for correlationId: {}", correlationId);
-                        logCfWithAddressMetric(correlationId, GatewayDownstreamService.IPA, PG, DigitalAddressRecipientType.IMPRESA);
-                    }
-                    if (validPec || Objects.isNull(entity.getNextRegistry())) {
-                        entity.setResultPayload(gatewayUtils.convertGatewayResponseToString(
-                                new GatewayResponse(GatewayConverter.ipaToSqsDto(correlationId, response), entity.getClientId()))
-                        );
-                    }
-                })
-                .map(unused -> entity)
-                .doOnError(e -> gatewayUtils.logEServiceError(e, "can not retrieve digital address from IPA: {}"));
+    private Mono<NationalRegistriesRequest> processAddress(String taxId, String correlationId, NationalRegistriesRequest entity) {
+        return retrieveAddress(taxId, entity)
+                .doOnNext(response -> logCfRequestedMetric(correlationId, registry(), 1))
+                .map(response -> addressRegistryUtils.toCodeSqsDto(
+                        correlationId,
+                        registry(),
+                        addressType(),
+                        null,
+                        convertIpaPecToDigitalAddress(response)))
+                .doOnNext(codeSqsDto -> addressRegistryUtils.processGatewayResponse(correlationId, entity, PG, codeSqsDto))
+                .doOnError(e -> addressRegistryUtils.logEServiceError(e, "can not retrieve digital address from IPA: {}"))
+                .thenReturn(entity);
     }
 
-    private static boolean isValidPecPresent(IPAPecDto response) {
-        return response != null && isValidEmail(response.getDomicilioDigitale());
-    }
-
-    public Mono<IPAPecDto> getIpaPec(String taxId, NationalRegistriesRequest entity) {
+    public Mono<IPAPecDto> retrieveAddress(String taxId, NationalRegistriesRequest entity) {
         String authId = pnNationalRegistriesSecretService.getIpaSecret(nationalRegistriesConfig.getIpa().getSecret()).getAuthId();
         return callWS23(taxId, authId)
                 .flatMap(ws23ResponseDto -> {
@@ -108,16 +95,29 @@ public class IpaAddressRegistry implements AddressRegistry {
                         String codAmm = ws23ResponseDto.getData().getFirst().getCodAmm();
                         return callWS05(codAmm, authId).map(ipaConverter::convertToIPAPecDtoFromWS05)
                                 .doOnNext(response -> {
-                                    String originalResponse = gatewayUtils.convertToString(ws23ResponseDto);
-                                    entity.setOriginalResponse(originalResponse);
+                                    if (Objects.nonNull(entity)) {
+                                        entity.setOriginalResponse(addressRegistryUtils.convertToString(ws23ResponseDto));
+                                    }
                                 });
                     } else {
-                        String originalResponse = gatewayUtils.convertToString(ws23ResponseDto);
-                        entity.setOriginalResponse(originalResponse);
+                        if (Objects.nonNull(entity)) {
+                            entity.setOriginalResponse(addressRegistryUtils.convertToString(ws23ResponseDto));
+                        }
                         return Mono.just(ipaConverter.convertToIpaPecDtoFromWS23(ws23ResponseDto));
                     }
                 })
                 .onErrorResume(this::isResponseDataEmpty, error -> Mono.fromSupplier(IPAPecDto::new));
+    }
+
+    private static List<DigitalAddress> convertIpaPecToDigitalAddress(IPAPecDto ipaResponse) {
+        if(Objects.nonNull(ipaResponse) && isValidEmail(ipaResponse.getDomicilioDigitale())) {
+            DigitalAddress digitalAddress = new DigitalAddress();
+            digitalAddress.setAddress(ipaResponse.getDomicilioDigitale());
+            digitalAddress.setRecipient(DigitalAddressRecipientType.IMPRESA.getValue());
+            digitalAddress.setType(DigitalAddressType.PEC.getValue());
+            return List.of(digitalAddress);
+        }
+        return Collections.emptyList();
     }
 
     private boolean isResponseDataEmpty(Throwable error) {

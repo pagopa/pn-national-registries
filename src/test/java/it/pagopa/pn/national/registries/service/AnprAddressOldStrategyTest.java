@@ -7,14 +7,13 @@ import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.T
 import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.TipoNumeroCivico;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static it.pagopa.pn.national.registries.service.AnprAddressTestData.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class OldAnprAddressStrategyTest {
+class AnprAddressOldStrategyTest {
 
-    private final OldAnprAddressStrategy strategy = new OldAnprAddressStrategy();
+    private final AnprAddressOldStrategy strategy = new AnprAddressOldStrategy();
 
     @BeforeEach
     void setUp() {

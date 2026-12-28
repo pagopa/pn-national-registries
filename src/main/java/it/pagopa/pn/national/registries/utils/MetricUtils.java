@@ -29,6 +29,8 @@ import static it.pagopa.pn.national.registries.utils.GatewayUtils.retrieveRecipi
 public class MetricUtils {
     private static final String METRIC_NAMESPACE = "PN-NationalRegistries-Downstream";
 
+    private static final String LOG_METRIC_MESSAGE = "Logging %s metrics for correlationId: %s - called EService: %s for recipientType: %s";
+
 
     private MetricUtils() {
     }
@@ -63,7 +65,7 @@ public class MetricUtils {
     }
 
     public static void logCfRequestedMetric(String correlationId, GatewayDownstreamService registry, Integer count) {
-        String logMessage = "Logging CF_REQUESTED metrics for correlationId: " + correlationId + " - called EService:  " + registry;
+        String logMessage = String.format("Logging CF_REQUESTED metrics for correlationId: %s - called EService: %s ", correlationId, registry);
         List<GeneralMetric> requestMetrics = new ArrayList<>();
         requestMetrics.add(
                 generateGeneralMetric(
@@ -77,7 +79,7 @@ public class MetricUtils {
     }
 
     public static void logCfWithAddressMetric(String correlationId, GatewayDownstreamService registry, RecipientType recipientType, DigitalAddressRecipientType digitalAddressRecipientType) {
-        String logMessage = "Logging CF_WITH_ADDRESS metrics for correlationId: " + correlationId + " - called EService:  " + registry + " for recipientType: " + recipientType;
+        String logMessage = String.format(LOG_METRIC_MESSAGE, MetricName.CF_WITH_ADDRESS, correlationId, registry, recipientType);
         List<GeneralMetric> requestMetrics = List.of(
                 generateGeneralMetric(
                         MetricName.CF_WITH_ADDRESS,
@@ -88,7 +90,7 @@ public class MetricUtils {
     }
 
     public static void logCfWithErrorMetric(String correlationId, GatewayDownstreamService registry, RecipientType recipientType) {
-        String logMessage = "Logging CF_WITH_ERROR metrics for correlationId: " + correlationId + " - called EService:  " + registry + " for recipientType: " + recipientType;
+        String logMessage = String.format(LOG_METRIC_MESSAGE, MetricName.CF_WITH_ERROR, correlationId, registry, recipientType);
         List<GeneralMetric> requestMetrics = List.of(
                 generateGeneralMetric(
                         MetricName.CF_WITH_ERROR,

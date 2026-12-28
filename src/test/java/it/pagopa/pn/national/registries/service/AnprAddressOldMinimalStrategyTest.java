@@ -7,14 +7,13 @@ import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.T
 import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.TipoNumeroCivico;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static it.pagopa.pn.national.registries.service.AnprAddressTestData.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class MinimalAnprAddressStrategyTest extends AbstractMinimalAnprAddressStrategyTest {
+class AnprAddressOldMinimalStrategyTest extends AbstractMinimalAnprAddressStrategyTest {
 
-    private final MinimalAnprAddressStrategy strategy = new MinimalAnprAddressStrategy();
+    private final AnprAddressOldMinimalStrategy strategy = new AnprAddressOldMinimalStrategy();
 
     @Override
     AnprAddressStrategy strategy() {
@@ -30,19 +29,19 @@ class MinimalAnprAddressStrategyTest extends AbstractMinimalAnprAddressStrategyT
         config.setAnpr(anpr);
         nationalRegistriesConfig.setAnpr(anpr);
 
-       strategy.setMaxLength(nationalRegistriesConfig);
+        strategy.setMaxLength(nationalRegistriesConfig);
     }
 
     @Test
     void strategyName() {
-        assertEquals(AddressModeEnum.MINIMAL.name(), strategy.getStrategyName());
+        assertEquals(AddressModeEnum.OLD_MINIMAL.name(), strategy.getStrategyName());
     }
 
     @Test
-    void createAddressIncludesEsponente1() {
+    void createAddressIgnoresEsponente1() {
         var civico = civico("10", null);
         civico.setEsponente1("bis");
-        assertEquals("VIA ROMA 10 bis", strategy.createAddress(indirizzo("VIA", "ROMA", civico)));
+        assertEquals("VIA ROMA 10", strategy.createAddress(indirizzo("VIA", "ROMA", civico)));
     }
 
     @Test
@@ -72,30 +71,29 @@ class MinimalAnprAddressStrategyTest extends AbstractMinimalAnprAddressStrategyT
     }
 
     @Test
-    void createAddressDetailWithScalaAndScalaEsterna() {
+    void createAddressDetailWithColorAndScala() {
         TipoCivicoInterno interno = new TipoCivicoInterno();
         interno.setScala("2");
-        interno.setScalaEsterna("PAL 8C");
-        assertEquals("ROSSO Scala 2 Scala est. PAL 8C", strategy.createAddressDetail(indirizzoConDettaglio("1", interno)));
+        interno.setScalaEsterna("PAL");
+        assertEquals("ROSSO Scala 2 Scala est. PAL", strategy.createAddressDetail(indirizzoConDettaglio("1", interno)));
     }
 
     @Test
     void createAddressDetailWithBlankScalaIsIgnored() {
         TipoCivicoInterno interno = new TipoCivicoInterno();
         interno.setScala(" ");
-        interno.setScalaEsterna("");
+        interno.setScalaEsterna(" ");
         assertEquals("ROSSO", strategy.createAddressDetail(indirizzoConDettaglio("1", interno)));
     }
 
     @Test
-    void createAddressDetailIgnoresCorteInterniAndIsolato() {
+    void createAddressDetailIncludesScalaEsternaAndIgnoresCorteInterniAndIsolato() {
         TipoCivicoInterno interno = new TipoCivicoInterno();
+        interno.setScalaEsterna("PAL");
         interno.setCorte("1");
         interno.setInterno1("2");
-        interno.setEspInterno1("A");
         interno.setInterno2("3");
-        interno.setEspInterno2("B");
         interno.setIsolato("4");
-        assertEquals("", strategy.createAddressDetail(indirizzoConDettaglio(null, interno)));
+        assertEquals("Scala est. PAL", strategy.createAddressDetail(indirizzoConDettaglio(null, interno)));
     }
 }

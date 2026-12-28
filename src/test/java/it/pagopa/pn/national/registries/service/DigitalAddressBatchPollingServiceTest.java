@@ -74,9 +74,6 @@ class DigitalAddressBatchPollingServiceTest {
     @MockitoBean
     private InadClient inadClient;
 
-    @MockitoBean
-    private IpaService ipaService;
-
     @Autowired
     private DigitalAddressBatchPollingService digitalAddressBatchPollingService;
 
@@ -756,7 +753,6 @@ class DigitalAddressBatchPollingServiceTest {
         assertEquals(GatewayDownstreamService.INAD.name(), result.getEservice());
         verify(inadClient, times(1)).callEService(any(), any());
         verify(infoCamereConverter, never()).updateBatchRequestFields(any(), any(), any(), any());
-        verifyNoInteractions(ipaService);
     }
 
     @Test
@@ -798,7 +794,6 @@ class DigitalAddressBatchPollingServiceTest {
         assertEquals(GatewayDownstreamService.INAD.name(), result.getEservice());
         verify(inadClient, times(1)).callEService(any(), any());
         verify(infoCamereConverter, never()).updateBatchRequestFields(any(), any(), any(), any());
-        verifyNoInteractions(ipaService);
     }
 
     @Test
@@ -862,7 +857,7 @@ class DigitalAddressBatchPollingServiceTest {
                 .updateBatchRequestFields(same(batchRequest), eq(BatchStatus.WORKED), any(LocalDateTime.class), captor.capture());
         assertEquals(List.of("azienda1@pec.it", "azienda2@pec.it"),
                 captor.getValue().getDigitalAddress().stream().map(DigitalAddress::getAddress).toList());
-        verifyNoInteractions(inadClient, ipaService, iniPecBatchRequestService);
+        verifyNoInteractions(inadClient, iniPecBatchRequestService);
     }
 
     @Test
@@ -885,7 +880,7 @@ class DigitalAddressBatchPollingServiceTest {
                 .updateBatchRequestFields(same(batchRequest), eq(BatchStatus.WORKED), any(LocalDateTime.class), captor.capture());
         assertEquals(List.of("valid@pec.it"),
                 captor.getValue().getDigitalAddress().stream().map(DigitalAddress::getAddress).toList());
-        verifyNoInteractions(inadClient, ipaService);
+        verifyNoInteractions(inadClient);
     }
 
     @Test

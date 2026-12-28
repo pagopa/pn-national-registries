@@ -1,16 +1,14 @@
 package it.pagopa.pn.national.registries.service;
 
-import it.pagopa.pn.commons.utils.MDCUtils;
-import it.pagopa.pn.commons.utils.ValidateUtils;
+import it.pagopa.pn.commons.log.PnAuditLogEvent;
 import it.pagopa.pn.national.registries.config.NationalRegistriesConfig;
+import it.pagopa.pn.national.registries.constant.GatewayError;
 import it.pagopa.pn.national.registries.constant.RecipientType;
+import it.pagopa.pn.national.registries.constant.RequestStatusEnum;
+import it.pagopa.pn.national.registries.converter.GatewayConverter;
 import it.pagopa.pn.national.registries.entity.NationalRegistriesRequest;
 import it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesException;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.*;
-import it.pagopa.pn.national.registries.middleware.queue.consumer.event.PnAddressGatewayEvent;
-import it.pagopa.pn.national.registries.model.AddressInternalResult;
-import it.pagopa.pn.national.registries.model.CodeSqsDto;
-import it.pagopa.pn.national.registries.model.GatewayResponse;
 import it.pagopa.pn.national.registries.model.InternalCodeSqsDto;
 import it.pagopa.pn.national.registries.model.gateway.GatewayDownstreamService;
 import it.pagopa.pn.national.registries.repository.NationalRegistriesRequestsRepository;
@@ -19,29 +17,37 @@ import it.pagopa.pn.national.registries.utils.ValidateTaxIdUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.nio.charset.Charset;
+import java.util.Date;
+import java.util.Objects;
 
+import static it.pagopa.pn.national.registries.constant.DomicileType.PHYSICAL;
 import static it.pagopa.pn.national.registries.constant.ProcessStatus.PROCESS_CHECKING_CX_ID_FLAG;
-import static it.pagopa.pn.national.registries.constant.ProcessStatus.PROCESS_NAME_AGENZIA_ENTRATE_CHECK_TAX_ID;
+import static it.pagopa.pn.national.registries.constant.ProcessStatus.PROCESS_NAME_ANPR_ADDRESS;
 import static it.pagopa.pn.national.registries.constant.RecipientType.PF;
-import static it.pagopa.pn.national.registries.constant.RecipientType.PG;
-import static it.pagopa.pn.national.registries.converter.GatewayConverter.*;
+import static it.pagopa.pn.national.registries.converter.GatewayConverter.constructNationalRegistriesRequestForSyncRequest;
+import static it.pagopa.pn.national.registries.utils.MetricUtils.logCfRequestedMetric;
+import static it.pagopa.pn.national.registries.utils.MetricUtils.logCfWithAddressMetric;
 
 @Service
 @lombok.CustomLog
 @RequiredArgsConstructor
 public class GatewayService {
 
+    private static final String AUDIT_LOG_END_SUCCESS_MESSAGE = "The registry {} has responded successfully for the request with correlationId: {} and recIndex: {}";
+    private static final String AUDIT_LOG_END_FAILURE_MESSAGE = "The registry {} has responded with an error for the request with correlationId: {} and recIndex: {}";
+
     private final SqsService sqsService;
     private final NationalRegistriesConfig nationalRegistriesConfig;
-    private final PhysicalAddressService physicalAddressService;
-    private final DigitalAddressService digitalAddressService;
     private final GatewayUtils gatewayUtils;
     private final NationalRegistriesRequestsRepository nationalRegistriesRequestsRepository;
-    private final InfoCamereService infoCamereService;
     private final ValidateTaxIdUtils validateTaxIdUtils;
+    private final AnprAddressRegistry anprAddressRegistry;
+    private final RegistroImpreseAddressRegistry registroImpreseAddressRegistry;
 
     public Mono<AddressOKDto> retrieveDigitalOrPhysicalAddressAsync(String recipientType, String pnNationalRegistriesCxId, AddressRequestBodyDto request) {
         checkFlagPnNationalRegistriesCxId(pnNationalRegistriesCxId);
@@ -57,113 +63,6 @@ public class GatewayService {
                         .build())
                 .thenReturn(mapToAddressesOKDto(correlationId));
     }
-
-    public Mono<AddressOKDto> handleMessage(PnAddressGatewayEvent.Payload payload) {
-        AddressRequestBodyDto addressRequestBodyDto = toAddressRequestBodyDto(payload);
-        validateTaxIdUtils.validateTaxId(payload.getTaxId(), PROCESS_NAME_AGENZIA_ENTRATE_CHECK_TAX_ID, false);
-        return retrieveDigitalOrPhysicalAddress(payload.getRecipientType(), payload.getPnNationalRegistriesCxId(), addressRequestBodyDto)
-                .contextWrite(ctx -> gatewayUtils.enrichFluxContext(ctx, MDCUtils.retrieveMDCContextMap()));
-    }
-
-    public Mono<AddressOKDto> retrieveDigitalOrPhysicalAddress(String recipientType, String pnNationalRegistriesCxId, AddressRequestBodyDto addressRequestBodyDto) {
-        log.info("recipientType {} and domicileType {}", recipientType, addressRequestBodyDto.getFilter().getDomicileType());
-        RecipientType recipientTypeEnum = RecipientType.fromString(recipientType);
-        return switch (recipientTypeEnum) {
-            case PF -> retrieveAddressForPF(pnNationalRegistriesCxId, addressRequestBodyDto);
-            case PG -> retrieveAddressForPG(pnNationalRegistriesCxId, addressRequestBodyDto);
-        };
-    }
-
-    private Mono<AddressOKDto> retrieveAddressForPF(String pnNationalRegistriesCxId, AddressRequestBodyDto addressRequestBodyDto) {
-        String correlationId = addressRequestBodyDto.getFilter().getCorrelationId();
-        InternalCodeSqsDto dlqMessage = toInternalCodeSqsDto(addressRequestBodyDto.getFilter(), PF.name(), pnNationalRegistriesCxId);
-
-        Mono<Void> operation = isPhysical(addressRequestBodyDto)
-                ? getPhysicalAddressForPF(pnNationalRegistriesCxId, addressRequestBodyDto, correlationId)
-                : getDigitalAddressForPF(pnNationalRegistriesCxId, addressRequestBodyDto, correlationId);
-
-        return operation
-                .onErrorResume(e -> handleError(e, getOutputMessage(addressRequestBodyDto, correlationId, e), pnNationalRegistriesCxId, dlqMessage))
-                .thenReturn(mapToAddressesOKDto(correlationId));
-    }
-
-    private Mono<AddressOKDto> retrieveAddressForPG(String pnNationalRegistriesCxId, AddressRequestBodyDto addressRequestBodyDto) {
-        String correlationId = addressRequestBodyDto.getFilter().getCorrelationId();
-        InternalCodeSqsDto dlqMessage = toInternalCodeSqsDto(addressRequestBodyDto.getFilter(), PG.name(), pnNationalRegistriesCxId);
-
-        Mono<Void> operation = isPhysical(addressRequestBodyDto)
-                ? getPhysicalAddressForPG(pnNationalRegistriesCxId, addressRequestBodyDto, correlationId)
-                : getDigitalAddressForPG(pnNationalRegistriesCxId, addressRequestBodyDto, correlationId);
-
-        return operation
-                .onErrorResume(e -> handleError(e, null, pnNationalRegistriesCxId, dlqMessage))
-                .thenReturn(mapToAddressesOKDto(correlationId));
-    }
-
-    private Mono<Void> getPhysicalAddressForPF(String pnNationalRegistriesCxId, AddressRequestBodyDto addressRequestBodyDto, String correlationId) {
-        return physicalAddressService.retrieveAsyncPhysicalAddressFromAnpr(addressRequestBodyDto, correlationId)
-                .flatMap(result -> sqsService.pushToOutputQueue(new GatewayResponse(result.codeSqsDto(), pnNationalRegistriesCxId)))
-                .then();
-    }
-
-    private Mono<Void> getDigitalAddressForPF(String pnNationalRegistriesCxId, AddressRequestBodyDto addressRequestBodyDto, String correlationId) {
-        if (nationalRegistriesConfig.isEnableInadMassiveApi()) {
-            NationalRegistriesRequest nationalRegistriesRequest = constructNationalRegistriesRequest(addressRequestBodyDto, PF, pnNationalRegistriesCxId, GatewayDownstreamService.INAD);
-            return inizializeBatchRequest(nationalRegistriesRequest).then();
-        }
-
-        return digitalAddressService.retrieveDigitalAddressFromInadSync(addressRequestBodyDto, correlationId, PF)
-                .flatMap(result -> {
-                    if (result instanceof AddressInternalResult.NotFound && nationalRegistriesConfig.isEnablePfPecFallbackFlow()) {
-                        log.info("correlationId: {} - PEC not found on INAD, fallback to INI-PEC", correlationId);
-                        return inizializeInipecRequest(pnNationalRegistriesCxId, addressRequestBodyDto, PF);
-                    }
-                    return sqsService.pushToOutputQueue(new GatewayResponse(result.codeSqsDto(), pnNationalRegistriesCxId)).then();
-                });
-    }
-
-    private Mono<Void> getPhysicalAddressForPG(String pnNationalRegistriesCxId, AddressRequestBodyDto addressRequestBodyDto, String correlationId) {
-        return physicalAddressService.retrieveAsyncPhysicalAddressFromRegistroImprese(addressRequestBodyDto, correlationId)
-                .flatMap(result -> sqsService.pushToOutputQueue(new GatewayResponse(result.codeSqsDto(), pnNationalRegistriesCxId)))
-                .then();
-    }
-
-
-    private Mono<Void> getDigitalAddressForPG(String pnNationalRegistriesCxId, AddressRequestBodyDto addressRequestBodyDto, String correlationId) {
-        return digitalAddressService.retrieveDigitalAddressFromIpa(addressRequestBodyDto, correlationId)
-                .flatMap(result -> {
-                    if (result instanceof AddressInternalResult.Found(CodeSqsDto codeSqsDto)) {
-                        return sqsService.pushToOutputQueue(new GatewayResponse(codeSqsDto, pnNationalRegistriesCxId)).then();
-                    }
-                    return inizializeInipecRequest(pnNationalRegistriesCxId, addressRequestBodyDto, PG);
-                });
-    }
-
-    private Mono<Void> inizializeInipecRequest(String pnNationalRegistriesCxId, AddressRequestBodyDto addressRequestBodyDto, RecipientType recipientType) {
-        if (nationalRegistriesConfig.isEnableOldInipecFlow()) {
-            log.info("Creating request on legacy INIPEC flow for correlationId: {}", addressRequestBodyDto.getFilter().getCorrelationId());
-            return infoCamereService.getIniPecDigitalAddress(pnNationalRegistriesCxId, convertToGetDigitalAddressIniPecRequest(addressRequestBodyDto.getFilter().getCorrelationId(), addressRequestBodyDto.getFilter().getTaxId()), addressRequestBodyDto.getFilter().getReferenceRequestDate(), recipientType)
-                    .then();
-        }
-        NationalRegistriesRequest nationalRegistriesRequest = constructNationalRegistriesRequest(addressRequestBodyDto, recipientType, pnNationalRegistriesCxId, GatewayDownstreamService.INIPEC);
-        return inizializeBatchRequest(nationalRegistriesRequest).then();
-    }
-
-    private CodeSqsDto getOutputMessage(AddressRequestBodyDto addressRequestBodyDto, String correlationId, Throwable error) {
-        if (isPhysical(addressRequestBodyDto)) {
-            return errorAnprToSqsDto(correlationId, error);
-        }
-        return nationalRegistriesConfig.isEnablePfPecFallbackFlow() ? null : errorInadToSqsDto(correlationId, error);
-    }
-
-    private Mono<Void> handleError(Throwable error, CodeSqsDto outputMessage, String cxId, InternalCodeSqsDto dlqMessage) {
-        return outputMessage != null ? sqsService.pushToOutputQueue(new GatewayResponse(outputMessage, cxId)) : handleExceptionAndSendToDlq(error, dlqMessage);
-    }
-
-    private boolean isPhysical(AddressRequestBodyDto request) {
-        return AddressRequestBodyFilterDto.DomicileTypeEnum.PHYSICAL.equals(request.getFilter().getDomicileType());
-    }
-
 
     private void checkFlagPnNationalRegistriesCxId(String pnNationalRegistriesCxId) {
         log.logChecking(PROCESS_CHECKING_CX_ID_FLAG);
@@ -188,12 +87,123 @@ public class GatewayService {
     }
 
     public Mono<PhysicalAddressesResponseDto> retrieveSyncPhysicalAddresses(PhysicalAddressesRequestBodyDto physicalAddressesRequestBodyDto) {
-        return physicalAddressService.retrieveSyncPhysicalAddresses(physicalAddressesRequestBodyDto);
+        return retrievePhysicalAddresses(physicalAddressesRequestBodyDto);
     }
 
-    public Mono<NationalRegistriesRequest> inizializeBatchRequest(NationalRegistriesRequest nationalRegistriesRequest) {
-        return nationalRegistriesRequestsRepository.putRequest(nationalRegistriesRequest)
-                .doOnNext(batchRequest -> log.info("CreatedRequest for correlationId: {}", nationalRegistriesRequest.getCorrelationId()))
-                .doOnError(throwable -> log.info("Failed to create Request for correlationId: {}", nationalRegistriesRequest.getCorrelationId()));
+    public Mono<PhysicalAddressesResponseDto> retrievePhysicalAddresses(PhysicalAddressesRequestBodyDto request) {
+        log.info("Starting retrievePhysicalAddresses - request: {}", request);
+        if (CollectionUtils.isEmpty(request.getAddresses()) || request.getAddresses().stream().anyMatch(Objects::isNull)) {
+            return Mono.error(new PnNationalRegistriesException("addresses required and must not contain null elements", HttpStatus.BAD_REQUEST.value(),
+                    HttpStatus.BAD_REQUEST.getReasonPhrase(), null, null, Charset.defaultCharset(), AddressErrorDto.class));
+        }
+        return Flux.fromIterable(request.getAddresses())
+                .flatMap(address -> retrieveSyncPhysicalAddress(address, request.getCorrelationId(), request.getReferenceRequestDate()))
+                .collectList()
+                .map(addresses -> GatewayConverter.convertToPhysicalAddressesResponseDto(addresses, request.getCorrelationId()));
+    }
+
+    private Mono<PhysicalAddressResponseDto> retrieveSyncPhysicalAddress(RecipientAddressRequestBodyDto requestAddress, String correlationId, Date referenceRequestDate) {
+        validateTaxIdUtils.validateTaxId(requestAddress.getTaxId(), PROCESS_NAME_ANPR_ADDRESS, false);
+        return switch (requestAddress.getRecipientType()) {
+            case PF -> retrieveSyncPhysicalAddressForPF(requestAddress.getTaxId(), requestAddress.getRecIndex(), correlationId, referenceRequestDate);
+            case PG -> retrieveSyncPhysicalAddressForPG(requestAddress.getTaxId(), requestAddress.getRecIndex(), correlationId, referenceRequestDate);
+        };
+    }
+
+    private Mono<PhysicalAddressResponseDto> retrieveSyncPhysicalAddressForPF(String taxId, Integer recIndex, String correlationId, Date referenceRequestDate) {
+        PnAuditLogEvent auditLogEvent = gatewayUtils.buildAndPrintRequestAuditLog(recIndex, correlationId, GatewayDownstreamService.ANPR);
+        NationalRegistriesRequest entity = constructNationalRegistriesRequestForSyncRequest(
+                correlationId,
+                taxId,
+                referenceRequestDate,
+                GatewayDownstreamService.ANPR,
+                PHYSICAL,
+                PF,
+                RequestStatusEnum.WORKED,
+                nationalRegistriesConfig.getBatchRequestTtl());
+
+        return anprAddressRegistry.retrieveAddress(taxId, correlationId, referenceRequestDate, entity)
+                .flatMap(res -> nationalRegistriesRequestsRepository.putRequest(entity).thenReturn(res))
+                .doOnNext(getAddressANPROKDto -> logCfRequestedMetric(correlationId, GatewayDownstreamService.ANPR, 1))
+                .map(res -> AnprAddressRegistry.convertAnprResponseToInternalRecipientAddress(res, correlationId, recIndex))
+                .doOnNext(physicalAddressResponseDto -> {
+                    if(Objects.nonNull(physicalAddressResponseDto.getPhysicalAddress())){
+                        logCfWithAddressMetric(
+                                correlationId,
+                                GatewayDownstreamService.ANPR,
+                                PF,
+                                null
+                        );
+                    }
+                })
+                .onErrorResume(anprAddressRegistry::isAnprAddressNotFound, e -> {
+                    log.info("correlationId: {} recIndex {} - ANPR - indirizzo non presente", correlationId, recIndex);
+                    logCfRequestedMetric(correlationId, GatewayDownstreamService.ANPR, 1);
+                    return Mono.just(AnprAddressRegistry.anprNotFoundErrorToPhysicalAddressSQSMessage(recIndex));
+                })
+                .doOnNext(res -> auditLogEvent.generateSuccess(AUDIT_LOG_END_SUCCESS_MESSAGE, GatewayDownstreamService.ANPR, correlationId, recIndex).log())
+                .doOnError(e -> auditLogEvent.generateFailure(AUDIT_LOG_END_FAILURE_MESSAGE, GatewayDownstreamService.ANPR, correlationId, recIndex, e).log())
+                .onErrorResume(t -> Mono.just(handleException(t, recIndex, GatewayDownstreamService.ANPR)));
+    }
+
+    private Mono<PhysicalAddressResponseDto> retrieveSyncPhysicalAddressForPG(String taxId, Integer recIndex, String correlationId, Date referenceRequestDate) {
+        PnAuditLogEvent auditLogEvent = gatewayUtils.buildAndPrintRequestAuditLog(recIndex, correlationId, GatewayDownstreamService.REGISTRO_IMPRESE);
+        NationalRegistriesRequest entity = constructNationalRegistriesRequestForSyncRequest(
+                correlationId,
+                taxId,
+                referenceRequestDate,
+                GatewayDownstreamService.REGISTRO_IMPRESE,
+                PHYSICAL,
+                PF,
+                RequestStatusEnum.WORKED,
+                nationalRegistriesConfig.getBatchRequestTtl());
+
+        return registroImpreseAddressRegistry.retrieveAddress(taxId, entity)
+                .flatMap(res -> nationalRegistriesRequestsRepository.putRequest(entity).thenReturn(res))
+                .doOnNext(getAddressRegistroImpreseOKDto -> logCfRequestedMetric(correlationId, GatewayDownstreamService.REGISTRO_IMPRESE, 1))
+                .map(res -> RegistroImpreseAddressRegistry.convertRegImprResponseToInternalRecipientAddress(res, correlationId, recIndex))
+                .doOnNext(physicalAddressResponseDto -> {
+                    if(Objects.nonNull(physicalAddressResponseDto.getPhysicalAddress())){
+                        logCfWithAddressMetric(
+                                correlationId,
+                                GatewayDownstreamService.REGISTRO_IMPRESE,
+                                RecipientType.PG,
+                                null
+                        );
+                    }
+                })
+                .doOnNext(res -> auditLogEvent.generateSuccess(AUDIT_LOG_END_SUCCESS_MESSAGE, GatewayDownstreamService.REGISTRO_IMPRESE, correlationId, recIndex).log())
+                .doOnError(e -> auditLogEvent.generateFailure(AUDIT_LOG_END_FAILURE_MESSAGE, GatewayDownstreamService.REGISTRO_IMPRESE, correlationId, recIndex, e).log())
+                .onErrorResume(t -> Mono.just(handleException(t, recIndex, GatewayDownstreamService.REGISTRO_IMPRESE)));
+    }
+
+    public PhysicalAddressResponseDto handleException(Throwable throwable, Integer recIndex, GatewayDownstreamService gatewayDownstreamService) {
+        PhysicalAddressResponseDto addressInfo = new PhysicalAddressResponseDto();
+        addressInfo.setRecIndex(recIndex);
+        addressInfo.setRegistry(gatewayDownstreamService.name());
+        addressInfo.setError(toAddressResponseError(throwable).name());
+        addressInfo.setErrorStatus(toAddressResponseErrorStatus(throwable).value());
+        return addressInfo;
+    }
+
+
+    private GatewayError toAddressResponseError(Throwable throwable) {
+        if(throwable instanceof PnNationalRegistriesException exception && exception.getStatusCode() == HttpStatus.TOO_MANY_REQUESTS) {
+            return GatewayError.DOWNSTREAM_TOO_MANY_REQUESTS;
+        }
+        return GatewayError.DOWNSTREAM_REQUEST_ERROR;
+    }
+
+    private HttpStatus toAddressResponseErrorStatus(Throwable throwable) {
+        if(throwable instanceof PnNationalRegistriesException exception) {
+            return HttpStatus.valueOf(exception.getStatusCode().value());
+        }
+        return HttpStatus.INTERNAL_SERVER_ERROR;
+    }
+
+    public static AddressOKDto mapToAddressesOKDto(String correlationId) {
+        AddressOKDto dto = new AddressOKDto();
+        dto.setCorrelationId(correlationId);
+        return dto;
     }
 }

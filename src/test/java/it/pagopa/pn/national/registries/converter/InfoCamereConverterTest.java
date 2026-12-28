@@ -147,7 +147,7 @@ class InfoCamereConverterTest {
         assertNotNull(codeSqsDto);
         assertNotNull(codeSqsDto.getDigitalAddress());
         assertEquals(1, codeSqsDto.getDigitalAddress().size());
-        assertEquals("pecImpresa", codeSqsDto.getDigitalAddress().get(0).getAddress());
+        assertEquals("pecImpresa", codeSqsDto.getDigitalAddress().getFirst().getAddress());
     }
 
     @Test
@@ -214,27 +214,7 @@ class InfoCamereConverterTest {
 
         assertEquals("taxId", actualInfoCamereResponseToDtoByRequestResult.getTaxId());
         assertEquals("vatNumber", actualInfoCamereResponseToDtoByRequestResult.getVatNumber());
-        assertFalse(actualInfoCamereResponseToDtoByRequestResult.getVerificationResult());
-    }
-
-
-    /**
-     * Method under test: {@link InfoCamereConverter#mapToResponseOkByRequest(GetAddressRegistroImpreseRequestBodyDto)}
-     */
-    @Test
-    void testMapToResponseOkByRequest() {
-
-        GetAddressRegistroImpreseRequestBodyDto getAddressRegistroImpreseRequestBodyDto = new GetAddressRegistroImpreseRequestBodyDto();
-        TaxIdFilterDto filter = new TaxIdFilterDto();
-        filter.setTaxId("taxId");
-        getAddressRegistroImpreseRequestBodyDto.filter(filter);
-
-        GetAddressRegistroImpreseOKDto response = infoCamereConverter.mapToResponseOkByRequest(getAddressRegistroImpreseRequestBodyDto);
-
-        assertEquals("taxId", response.getTaxId());
-        assertNull(response.getProfessionalAddress());
-        assertNotNull(response.getTaxId());
-        assertNotNull(response.getDateTimeExtraction());
+        assertNotEquals(Boolean.TRUE, actualInfoCamereResponseToDtoByRequestResult.getVerificationResult());
     }
 
     /**
@@ -256,21 +236,6 @@ class InfoCamereConverterTest {
         iniPecPollingResponse.setCode(null);
         iniPecPollingResponse.setDescription("description");
         assertTrue(infoCamereConverter.checkIfResponseIsInfoCamereError(iniPecPollingResponse));
-    }
-
-    @Test
-    void testCheckIfResponseIsInfoCamereErrorAddressRegistroImprese() {
-        AddressRegistroImprese addressRegistroImprese = new AddressRegistroImprese();
-        addressRegistroImprese.setAppName("appName");
-        assertTrue(infoCamereConverter.checkIfResponseIsInfoCamereError(addressRegistroImprese));
-    }
-
-    @Test
-    void testCheckIfResponseIsInfoCamereErrorAddressRegistroImpreseFalse() {
-        AddressRegistroImprese addressRegistroImprese = new AddressRegistroImprese();
-        assertFalse(infoCamereConverter.checkIfResponseIsInfoCamereError(addressRegistroImprese));
-        addressRegistroImprese.setCode("code");
-        assertTrue(infoCamereConverter.checkIfResponseIsInfoCamereError(addressRegistroImprese));
     }
 
     @Test
@@ -325,110 +290,6 @@ class InfoCamereConverterTest {
     }
 
     @Test
-    void testMapToResponseOk() {
-        LegalAddress legalAddress = new LegalAddress();
-        legalAddress.setVia("42 Main St");
-        legalAddress.setComune("Municipality");
-        legalAddress.setCap("Postal Code");
-        legalAddress.setProvincia("Province");
-        legalAddress.setVia("Street");
-        legalAddress.setnCivico("42");
-        legalAddress.setToponimo("Toponym");
-        legalAddress.setStato("Italy");
-
-        AddressRegistroImprese addressRegistroImpreseResponse = new AddressRegistroImprese();
-        addressRegistroImpreseResponse.setIndirizzoLocalizzazione(legalAddress);
-        addressRegistroImpreseResponse.setDataOraEstrazione(OffsetDateTime.now().toString());
-        addressRegistroImpreseResponse.setCf("taxId");
-
-        GetAddressRegistroImpreseOKDto actualMapToResponseOkResult = infoCamereConverter
-                .mapToResponseOkByResponse(addressRegistroImpreseResponse);
-
-        assertEquals("taxId", actualMapToResponseOkResult.getTaxId());
-        assertEquals("Italy", actualMapToResponseOkResult.getProfessionalAddress().getStato());
-    }
-
-    @Test
-    void testMapToResponseOkWithoutLegalAddress() {
-        AddressRegistroImprese addressRegistroImpreseResponse = new AddressRegistroImprese();
-        addressRegistroImpreseResponse.setCf("taxId");
-
-        GetAddressRegistroImpreseOKDto actualMapToResponseOkResult = infoCamereConverter
-                .mapToResponseOkByResponse(addressRegistroImpreseResponse);
-
-        assertEquals("taxId", actualMapToResponseOkResult.getTaxId());
-        assertNotNull(actualMapToResponseOkResult.getProfessionalAddress());
-        assertNull(actualMapToResponseOkResult.getProfessionalAddress().getAddress());
-    }
-
-    @Test
-    void testMapToResponseWith_Toponimo_Via_nCivico_Null() {
-        LegalAddress legalAddress = new LegalAddress();
-        legalAddress.setVia(null);
-        legalAddress.setComune("Municipality");
-        legalAddress.setCap("Postal Code");
-        legalAddress.setProvincia("Province");
-        legalAddress.setnCivico(null);
-        legalAddress.setToponimo(null);
-
-        AddressRegistroImprese addressRegistroImpreseResponse = new AddressRegistroImprese();
-        addressRegistroImpreseResponse.setIndirizzoLocalizzazione(legalAddress);
-        addressRegistroImpreseResponse.setDataOraEstrazione(OffsetDateTime.now().toString());
-        addressRegistroImpreseResponse.setCf("taxId");
-
-        GetAddressRegistroImpreseOKDto actualMapToResponseOkResult = infoCamereConverter
-                .mapToResponseOkByResponse(addressRegistroImpreseResponse);
-
-        assertEquals("taxId", actualMapToResponseOkResult.getTaxId());
-        assertEquals("", actualMapToResponseOkResult.getProfessionalAddress().getAddress());
-    }
-
-    @Test
-    void testMapToResponseWith_Toponimo_Via_nCivico_VoidString() {
-        LegalAddress legalAddress = new LegalAddress();
-        legalAddress.setVia("");
-        legalAddress.setComune("Municipality");
-        legalAddress.setCap("Postal Code");
-        legalAddress.setProvincia("Province");
-        legalAddress.setnCivico("");
-        legalAddress.setToponimo("");
-
-        AddressRegistroImprese addressRegistroImpreseResponse = new AddressRegistroImprese();
-        addressRegistroImpreseResponse.setIndirizzoLocalizzazione(legalAddress);
-        addressRegistroImpreseResponse.setDataOraEstrazione(OffsetDateTime.now().toString());
-        addressRegistroImpreseResponse.setCf("taxId");
-
-        GetAddressRegistroImpreseOKDto actualMapToResponseOkResult = infoCamereConverter
-                .mapToResponseOkByResponse(addressRegistroImpreseResponse);
-
-        assertEquals("taxId", actualMapToResponseOkResult.getTaxId());
-        assertEquals("", actualMapToResponseOkResult.getProfessionalAddress().getAddress());
-    }
-
-    @Test
-    void testMapToResponseWithout_nCivico() {
-        LegalAddress legalAddress = new LegalAddress();
-        legalAddress.setVia("Via");
-        legalAddress.setComune("Municipality");
-        legalAddress.setCap("Postal Code");
-        legalAddress.setProvincia("Province");
-        legalAddress.setToponimo("Toponimo");
-        legalAddress.setStato("Italy");
-
-        AddressRegistroImprese addressRegistroImpreseResponse = new AddressRegistroImprese();
-        addressRegistroImpreseResponse.setIndirizzoLocalizzazione(legalAddress);
-        addressRegistroImpreseResponse.setDataOraEstrazione(OffsetDateTime.now().toString());
-        addressRegistroImpreseResponse.setCf("taxId");
-
-        GetAddressRegistroImpreseOKDto actualMapToResponseOkResult = infoCamereConverter
-                .mapToResponseOkByResponse(addressRegistroImpreseResponse);
-
-        assertEquals("taxId", actualMapToResponseOkResult.getTaxId());
-        assertEquals("Toponimo Via", actualMapToResponseOkResult.getProfessionalAddress().getAddress());
-        assertEquals("Italy", actualMapToResponseOkResult.getProfessionalAddress().getStato());
-    }
-
-    @Test
     void testInfoCamereResponseToDto() {
         InfoCamereVerification infoCamereVerificationResponse = new InfoCamereVerification();
         infoCamereVerificationResponse.setEsitoVerifica("OK");
@@ -473,8 +334,8 @@ class InfoCamereConverterTest {
 
         assertEquals("taxId", actualResult.getLegalTaxId());
         assertEquals(1, actualResult.getBusinessList().size());
-        assertEquals("businessTaxId", actualResult.getBusinessList().get(0).getBusinessTaxId());
-        assertEquals("businessName", actualResult.getBusinessList().get(0).getBusinessName());
+        assertEquals("businessTaxId", actualResult.getBusinessList().getFirst().getBusinessTaxId());
+        assertEquals("businessName", actualResult.getBusinessList().getFirst().getBusinessName());
     }
 
     /**
@@ -654,7 +515,7 @@ class InfoCamereConverterTest {
         CodeSqsDto codeSqsDto = infoCamereConverter.convertResponsePecToCodeSqsDto(batchRequest.getCorrelationId(), pec);
 
         assertEquals(1, codeSqsDto.getDigitalAddress().size());
-        assertEquals("IMPRESA", codeSqsDto.getDigitalAddress().get(0).getRecipient());
+        assertEquals("IMPRESA", codeSqsDto.getDigitalAddress().getFirst().getRecipient());
     }
 
     @Test

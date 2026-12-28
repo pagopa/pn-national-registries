@@ -254,18 +254,6 @@ class AgenziaEntrateServiceTest {
                 "<faultstring>temporary provider failure</faultstring></soapenv:Fault></soapenv:Body></soapenv:Envelope>";
     }
 
-    private String validSoapResponseWithAlternatePrefix() {
-        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?> " +
-                "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\">" +
-                "  <s:Header/>" +
-                "  <s:Body>\n" +
-                "    <a:checkValidityRappresentanteResp xmlns:a=\"http://anagrafica.verifica.rappresentante.ente\">\n" +
-                "      <a:valido>true</a:valido><a:dettaglioEsito>XX00</a:dettaglioEsito><a:codiceRitorno>00</a:codiceRitorno>\n" +
-                "    </a:checkValidityRappresentanteResp>\n" +
-                "  </s:Body>\n" +
-                "</s:Envelope>";
-    }
-
     private String validSoapResponse() {
         return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n" +
                 "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:anag=\"http://anagrafica.verifica.rappresentante.ente\">" +
