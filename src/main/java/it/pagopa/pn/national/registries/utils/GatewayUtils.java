@@ -33,8 +33,8 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class GatewayUtils {
 
-    private final String CORRELATION_ID = "correlationId";
-    private final String AUDIT_LOG_START_CALL_MESSAGE = "Start searching physical address in the registry: {} for the request with correlationId: {} and recIndex: {}";
+    private static final String CORRELATION_ID = "correlationId";
+    private static final String AUDIT_LOG_START_CALL_MESSAGE = "Start searching physical address in the registry: {} for the request with correlationId: {} and recIndex: {}";
 
     private final ObjectMapper mapper;
 

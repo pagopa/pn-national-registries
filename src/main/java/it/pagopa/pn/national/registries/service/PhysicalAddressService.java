@@ -4,8 +4,10 @@ import it.pagopa.pn.commons.log.PnAuditLogEvent;
 import it.pagopa.pn.national.registries.constant.RecipientType;
 import it.pagopa.pn.national.registries.converter.GatewayConverter;
 import it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesException;
-import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.*;
-import it.pagopa.pn.national.registries.model.AddressInternalResult;
+import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.AddressErrorDto;
+import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.PhysicalAddressResponseDto;
+import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.PhysicalAddressesRequestBodyDto;
+import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.PhysicalAddressesResponseDto;
 import it.pagopa.pn.national.registries.model.gateway.AddressQueryRequest;
 import it.pagopa.pn.national.registries.model.gateway.GatewayDownstreamService;
 import it.pagopa.pn.national.registries.utils.GatewayUtils;
@@ -105,40 +107,4 @@ public class PhysicalAddressService{
                 .doOnError(e -> auditLogEvent.generateFailure(AUDIT_LOG_END_FAILURE_MESSAGE, GatewayDownstreamService.REGISTRO_IMPRESE, addressQueryRequest.getCorrelationId(), addressQueryRequest.getRecIndex(), e).log())
                 .onErrorResume(t -> Mono.just(gatewayUtils.handleException(t, addressQueryRequest, GatewayDownstreamService.REGISTRO_IMPRESE)));
     }
-
-    public Mono<AddressInternalResult> retrieveAsyncPhysicalAddressFromAnpr(AddressRequestBodyDto addressRequestBodyDto, String correlationId) {
-        return anprService.getAddressANPR(GatewayConverter.convertToGetAddressAnprRequest(addressRequestBodyDto))
-                .doOnNext(getAddressANPROKDto -> logCfRequestedMetric(correlationId, GatewayDownstreamService.ANPR, 1))
-                .map(getAddressANPROKDto -> GatewayConverter.anprToSqsDto(correlationId, getAddressANPROKDto))
-                .<AddressInternalResult>map(addressSQSMessageDto -> {
-                    if(Objects.nonNull(addressSQSMessageDto.getPhysicalAddress())){
-                        logCfWithAddressMetric(correlationId, GatewayDownstreamService.ANPR, RecipientType.PF, null);
-                        return new AddressInternalResult.Found(addressSQSMessageDto);
-                    }
-                    return new AddressInternalResult.NotFound(addressSQSMessageDto);
-                })
-                .doOnError(GatewayConverter.isAnprAddressNotFound, e -> {
-                    log.info("correlationId: {} - ANPR - indirizzo non presente", correlationId);
-                    logCfRequestedMetric(correlationId, GatewayDownstreamService.ANPR, 1);
-                })
-                .doOnNext(result -> log.info("retrieved physical address from ANPR for correlationId: {}", correlationId))
-                .doOnError(e -> gatewayUtils.logEServiceError(e, "can not retrieve physical address from ANPR: {}"));
-    }
-
-    public Mono<AddressInternalResult> retrieveAsyncPhysicalAddressFromRegistroImprese(AddressRequestBodyDto addressRequestBodyDto, String correlationId) {
-        return infoCamereService.getRegistroImpreseLegalAddress(GatewayConverter.convertToGetAddressRegistroImpreseRequest(addressRequestBodyDto))
-                .doOnNext(getAddressRegistroImpreseOKDto -> logCfRequestedMetric(correlationId, GatewayDownstreamService.REGISTRO_IMPRESE, 1))
-                .map(registroImpreseResponse -> GatewayConverter.regImpToSqsDto(correlationId, registroImpreseResponse))
-                .<AddressInternalResult>map(addressSQSMessageDto -> {
-                    if(Objects.nonNull(addressSQSMessageDto.getPhysicalAddress())){
-                        logCfWithAddressMetric(correlationId, GatewayDownstreamService.REGISTRO_IMPRESE, RecipientType.PG, null);
-                        return new AddressInternalResult.Found(addressSQSMessageDto);
-                    }
-                    return new AddressInternalResult.NotFound(addressSQSMessageDto);
-                })
-                .doOnNext(result -> log.info("retrieved physical address from Registro Imprese for correlationId: {}", correlationId))
-                .doOnError(e -> gatewayUtils.logEServiceError(e, "can not retrieve physical address from Registro Imprese: {}"));
-    }
-
-
 }

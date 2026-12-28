@@ -5,6 +5,8 @@ import it.pagopa.pn.national.registries.constant.DomicileType;
 import it.pagopa.pn.national.registries.constant.RecipientType;
 import it.pagopa.pn.national.registries.constant.RequestStatusEnum;
 import it.pagopa.pn.national.registries.entity.NationalRegistriesRequest;
+import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.dto.AddressRegistroImprese;
+import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.dto.LegalAddress;
 import it.pagopa.pn.national.registries.exceptions.PnNationalRegistriesException;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.*;
 import it.pagopa.pn.national.registries.middleware.queue.consumer.event.PnAddressGatewayEvent;
@@ -20,11 +22,9 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.Date;
 import java.util.List;
 
-import static it.pagopa.pn.national.registries.utils.GatewayUtils.formatInstant;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -206,18 +206,16 @@ class GatewayConverterTest {
 
     @Test
     void testRegImpToSqsDto() {
-        GetAddressRegistroImpreseOKProfessionalAddressDto address =
-                new GetAddressRegistroImpreseOKProfessionalAddressDto();
+        LegalAddress address = new LegalAddress();
 
-        address.setAddress("Via Milano 10");
-        address.setMunicipality("Milano");
-        address.setProvince("MI");
-        address.setZip("20100");
+        address.setVia("Via Milano 10");
+        address.setComune("Milano");
+        address.setProvincia("MI");
+        address.setCap("20100");
         address.setStato("IT");
 
-        GetAddressRegistroImpreseOKDto response =
-                new GetAddressRegistroImpreseOKDto();
-        response.setProfessionalAddress(address);
+        AddressRegistroImprese response = new AddressRegistroImprese();
+        response.setIndirizzoLocalizzazione(address);
 
         CodeSqsDto result =
                 GatewayConverter.regImpToSqsDto(C_ID, response);
@@ -240,7 +238,7 @@ class GatewayConverterTest {
         assertEquals("20100", result.getPhysicalAddress().getZip());
         assertEquals("IT", result.getPhysicalAddress().getForeignState());
     }
-    
+
 //TODO: decommentare dopo pulizia
 /*
     @Test
@@ -545,39 +543,6 @@ class GatewayConverterTest {
     }
 
     @Test
-    void testConstructNationalRegistriesRequest() {
-        Date referenceDate = new Date();
-
-        AddressRequestBodyFilterDto filter = new AddressRequestBodyFilterDto();
-        filter.setCorrelationId(C_ID);
-        filter.setTaxId(CF);
-        filter.setDomicileType(AddressRequestBodyFilterDto.DomicileTypeEnum.DIGITAL);
-        filter.setReferenceRequestDate(referenceDate);
-
-        AddressRequestBodyDto request = new AddressRequestBodyDto();
-        request.setFilter(filter);
-
-        NationalRegistriesRequest result = GatewayConverter.constructNationalRegistriesRequest(
-                request,
-                RecipientType.PF,
-                "cx-id",
-                GatewayDownstreamService.INAD
-        );
-
-        assertNotNull(result.getCreatedAt());
-        assertEquals(formatInstant(result.getCreatedAt()), result.getAttemptAfter());
-        assertEquals(C_ID, result.getCorrelationId());
-        assertEquals(referenceDate.toInstant().atZone(ZoneOffset.UTC).toString(), result.getReferenceRequestDate());
-        assertEquals(AddressRequestBodyFilterDto.DomicileTypeEnum.DIGITAL.getValue(), result.getDomicileType());
-        assertEquals(CF, result.getTaxId());
-        assertEquals(RecipientType.PF.name(), result.getRecipientType());
-        assertEquals("cx-id", result.getClientId());
-        assertEquals(GatewayDownstreamService.INAD, result.getRegistry());
-        assertEquals(RequestStatusEnum.NOT_WORKED, result.getStatus());
-        assertEquals("INAD#NOT_WORKED", result.getRegistryStatus());
-    }
-
-    @Test
     void testErrorAnprToSqsDtoCfNotFound() {
         PnNationalRegistriesException exception =
                 mock(PnNationalRegistriesException.class);
@@ -784,7 +749,7 @@ class GatewayConverterTest {
 
     @Test
     void regImpToSqsDtoWithoutProfessionalAddressHasNoPhysicalAddress() {
-        CodeSqsDto result = GatewayConverter.regImpToSqsDto(C_ID, new GetAddressRegistroImpreseOKDto());
+        CodeSqsDto result = GatewayConverter.regImpToSqsDto(C_ID, new AddressRegistroImprese());
 
         assertNull(result.getPhysicalAddress());
         assertEquals(GatewayDownstreamService.REGISTRO_IMPRESE.name(), result.getRegistry());
@@ -879,24 +844,6 @@ class GatewayConverterTest {
         assertEquals(it.pagopa.pn.national.registries.constant.BatchesStatusEnum.REQUEST_SENT, batch.getStatus());
         assertEquals(0, batch.getErrorRetryCount());
         assertEquals(0, batch.getInProgressRetryCount());
-    }
-
-    @Test
-    void constructNationalRegistriesRequestBuildsRegistryStatusForEveryRegistryAndRecipient() {
-        AddressRequestBodyFilterDto filter = new AddressRequestBodyFilterDto();
-        filter.setCorrelationId(C_ID);
-        filter.setTaxId("12345678901");
-        filter.setDomicileType(AddressRequestBodyFilterDto.DomicileTypeEnum.DIGITAL);
-        filter.setReferenceRequestDate(new Date());
-        AddressRequestBodyDto request = new AddressRequestBodyDto();
-        request.setFilter(filter);
-
-        NationalRegistriesRequest result = GatewayConverter.constructNationalRegistriesRequest(request, RecipientType.PG, null, GatewayDownstreamService.INIPEC);
-
-        assertEquals("INIPEC#NOT_WORKED", result.getRegistryStatus());
-        assertEquals("PG", result.getRecipientType());
-        assertNull(result.getClientId());
-        assertNotNull(result.getAttemptAfter());
     }
 
     @Test

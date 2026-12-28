@@ -30,9 +30,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import static it.pagopa.pn.national.registries.constant.ProcessStatus.*;
+import static it.pagopa.pn.national.registries.constant.ProcessStatus.PROCESS_CHEKING_INFO_CAMERE_LEGAL;
+import static it.pagopa.pn.national.registries.constant.ProcessStatus.PROCESS_CHEKING_INFO_CAMERE_LEGAL_INSTITUTIONS;
 import static it.pagopa.pn.national.registries.utils.DigitalAddressUtils.removeInvalidEmails;
-import static it.pagopa.pn.national.registries.utils.MetricUtils.*;
+import static it.pagopa.pn.national.registries.utils.MetricUtils.logBatchRequestMetrics;
+import static it.pagopa.pn.national.registries.utils.MetricUtils.logCfWithAddressMetricFromBatchRequest;
 
 @Service
 @lombok.CustomLog
@@ -89,7 +91,6 @@ public class InfoCamereService {
     }
 
     public Mono<GetDigitalAddressIniPECOKDto> getIniPecDigitalAddress(String pnNationalRegistriesCxId, GetDigitalAddressIniPECRequestBodyDto dto, Date referenceRequestDate, RecipientType recipientType) {
-        String cf = dto.getFilter().getTaxId();
         String correlationId = dto.getFilter().getCorrelationId();
         return createBatchRequestByCf(pnNationalRegistriesCxId, dto, MDC.get("AWS_messageId"), referenceRequestDate, recipientType)
                 .doOnNext(batchRequest -> log.info("Created Batch Request for correlationId: {}", correlationId))

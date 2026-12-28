@@ -15,7 +15,6 @@ import it.pagopa.pn.national.registries.generated.openapi.msclient.ipa.v1.dto.WS
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.IPAPecDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.IPAPecErrorDto;
 import it.pagopa.pn.national.registries.middleware.queue.consumer.event.PnAddressGatewayEvent;
-import it.pagopa.pn.national.registries.model.CodeSqsDto;
 import it.pagopa.pn.national.registries.model.GatewayResponse;
 import it.pagopa.pn.national.registries.model.gateway.GatewayDownstreamService;
 import it.pagopa.pn.national.registries.repository.NationalRegistriesRequestsRepository;
@@ -30,12 +29,10 @@ import reactor.core.publisher.Mono;
 import java.nio.charset.Charset;
 import java.util.Objects;
 
-import static it.pagopa.pn.national.registries.constant.DigitalAddressRecipientType.IMPRESA;
 import static it.pagopa.pn.national.registries.constant.ProcessStatus.PROCESS_CHECKING_ERROR_IPA;
 import static it.pagopa.pn.national.registries.constant.ProcessStatus.PROCESS_CHECKING_ITEMS_IPA;
 import static it.pagopa.pn.national.registries.constant.RecipientType.PG;
 import static it.pagopa.pn.national.registries.converter.GatewayConverter.constructNationalRegistriesRequest;
-import static it.pagopa.pn.national.registries.converter.GatewayConverter.ipaToSqsDto;
 import static it.pagopa.pn.national.registries.utils.DigitalAddressUtils.isValidEmail;
 import static it.pagopa.pn.national.registries.utils.MetricUtils.logCfRequestedMetric;
 import static it.pagopa.pn.national.registries.utils.MetricUtils.logCfWithAddressMetric;
