@@ -136,25 +136,6 @@ public class GatewayConverter {
         return codeSqsDto;
     }
 
-    public static CodeSqsDto ipaToSqsDto(String correlationId, IPAPecDto ipaResponse) {
-        CodeSqsDto codeSqsDto = newCodeSqsDto(correlationId, GatewayDownstreamService.IPA);
-        if (ipaResponse != null && ipaResponse.getDomicilioDigitale() != null && isValidEmail(ipaResponse.getDomicilioDigitale())) {
-            codeSqsDto.setDigitalAddress(List.of(convertIpaPecToDigitalAddress(ipaResponse)));
-        } else {
-            log.info("correlationId: {} - IPA - WS23 - domicili digitali non presenti", correlationId);
-        }
-        codeSqsDto.setAddressType(AddressRequestBodyFilterDto.DomicileTypeEnum.DIGITAL.getValue());
-        return codeSqsDto;
-    }
-
-    private static DigitalAddress convertIpaPecToDigitalAddress(IPAPecDto domicilioDigitale) {
-        DigitalAddress digitalAddress = new DigitalAddress();
-        digitalAddress.setAddress(domicilioDigitale.getDomicilioDigitale());
-        digitalAddress.setRecipient(DigitalAddressRecipientType.IMPRESA.getValue());
-        digitalAddress.setType(DigitalAddressType.PEC.getValue());
-        return digitalAddress;
-    }
-
     private static CodeSqsDto newCodeSqsDto(String correlationId, GatewayDownstreamService addressSourceEnum) {
         CodeSqsDto codeSqsDto = new CodeSqsDto();
         codeSqsDto.setCorrelationId(correlationId);
@@ -251,14 +232,6 @@ public class GatewayConverter {
         filterDto.setCorrelationId(correlationId);
         filterDto.setTaxId(taxId);
 
-        dto.setFilter(filterDto);
-        return dto;
-    }
-
-    public static IPARequestBodyDto convertToGetIpaPecRequest(AddressRequestBodyDto addressRequestBodyDto) {
-        IPARequestBodyDto dto = new IPARequestBodyDto();
-        TaxIdFilterDto filterDto = new TaxIdFilterDto();
-        filterDto.setTaxId(addressRequestBodyDto.getFilter().getTaxId());
         dto.setFilter(filterDto);
         return dto;
     }

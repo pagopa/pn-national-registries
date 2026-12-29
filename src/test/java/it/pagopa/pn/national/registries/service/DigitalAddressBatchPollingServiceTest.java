@@ -75,7 +75,7 @@ class DigitalAddressBatchPollingServiceTest {
     private InadClient inadClient;
 
     @MockitoBean
-    private IpaService ipaService;
+    private IpaAddressRegistry ipaService;
 
     @Autowired
     private DigitalAddressBatchPollingService digitalAddressBatchPollingService;

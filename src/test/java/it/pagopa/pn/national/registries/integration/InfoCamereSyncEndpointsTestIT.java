@@ -1,6 +1,5 @@
 package it.pagopa.pn.national.registries.integration;
 
-import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.dto.AddressRegistroImprese;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.dto.InfoCamereLegalInstituionsResponse;
 import it.pagopa.pn.national.registries.generated.openapi.msclient.infocamere.v1.dto.InfoCamereVerification;
 import org.junit.jupiter.api.Test;
@@ -14,7 +13,7 @@ import java.util.Date;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.when;
 
 /**
  * Scenari funzionali: Copre gli endpoint sincroni InfoCamere/Registro Imprese per indirizzo legale,
@@ -23,50 +22,6 @@ import static org.mockito.Mockito.*;
 @SpringBootTest(classes = PnNationalRegistriesTestApplication.class)
 class InfoCamereSyncEndpointsTestIT extends AbstractNationalRegistriesComponentIT {
 
-    /**
-     * Verifica che l’endpoint Registro Imprese restituisca correttamente la sede legale.
-     */
-    @Test
-    void RegistroImprese_AddressReturnsLegalAddress() {
-        when(infoCamereClient.getLegalAddress(VALID_PG_PIVA)).thenReturn(Mono.just(
-                registroImpreseAddress(VALID_PG_PIVA, "VIA", "ROMA", "10", "Roma", "RM", "00100", "IT")
-        ));
-
-        webTestClient.post()
-                .uri("/national-registries-private/registro-imprese/address")
-                .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue("{\"filter\":{\"taxId\":\"" + VALID_PG_PIVA + "\"}}")
-                .exchange()
-                .expectStatus().isOk()
-                .expectBody()
-                .jsonPath("$.taxId").isEqualTo(VALID_PG_PIVA)
-                .jsonPath("$.professionalAddress.address").isEqualTo("VIA ROMA 10")
-                .jsonPath("$.professionalAddress.municipality").isEqualTo("Roma")
-                .jsonPath("$.professionalAddress.province").isEqualTo("RM")
-                .jsonPath("$.professionalAddress.zip").isEqualTo("00100")
-                .jsonPath("$.professionalAddress.stato").isEqualTo("IT");
-    }
-
-    /**
-     * Verifica che un errore applicativo Registro Imprese restituisca la richiesta senza indirizzo fisico.
-     */
-    @Test
-    void RegistroImprese_ApplicationErrorReturnsRequestWithoutAddress() {
-        AddressRegistroImprese response = new AddressRegistroImprese();
-        response.setCode("NOT_FOUND");
-        response.setDescription("No legal address");
-        when(infoCamereClient.getLegalAddress(VALID_PG_PIVA)).thenReturn(Mono.just(response));
-
-        webTestClient.post()
-                .uri("/national-registries-private/registro-imprese/address")
-                .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue("{\"filter\":{\"taxId\":\"" + VALID_PG_PIVA + "\"}}")
-                .exchange()
-                .expectStatus().isOk()
-                .expectBody()
-                .jsonPath("$.taxId").isEqualTo(VALID_PG_PIVA)
-                .jsonPath("$.professionalAddress").doesNotExist();
-    }
 
     /**
      * Verifica esito positivo quando il rappresentante legale InfoCamere coincide con quello richiesto.

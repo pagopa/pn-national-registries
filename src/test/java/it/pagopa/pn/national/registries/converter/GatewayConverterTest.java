@@ -166,45 +166,6 @@ class GatewayConverterTest {
     }
 
     @Test
-    void testIpaToSqsDto() {
-        IPAPecDto response = new IPAPecDto();
-        response.setDomicilioDigitale("ipa@pec.it");
-
-        CodeSqsDto result =
-                GatewayConverter.ipaToSqsDto(C_ID, response);
-
-        assertNotNull(result);
-        assertEquals(C_ID, result.getCorrelationId());
-        assertEquals(GatewayDownstreamService.IPA.name(), result.getRegistry());
-        assertEquals(
-                AddressRequestBodyFilterDto.DomicileTypeEnum.DIGITAL.getValue(),
-                result.getAddressType()
-        );
-
-        assertNotNull(result.getDigitalAddress());
-        assertEquals(1, result.getDigitalAddress().size());
-        assertEquals("ipa@pec.it", result.getDigitalAddress().getFirst().getAddress());
-        assertEquals(
-                DigitalAddressRecipientType.IMPRESA.getValue(),
-                result.getDigitalAddress().getFirst().getRecipient()
-        );
-        assertEquals("PEC", result.getDigitalAddress().getFirst().getType());
-    }
-
-    @Test
-    void testIpaToSqsDtoWithNullResponse() {
-        CodeSqsDto result =
-                GatewayConverter.ipaToSqsDto(C_ID, null);
-
-        assertNotNull(result);
-        assertNull(result.getDigitalAddress());
-        assertEquals(
-                AddressRequestBodyFilterDto.DomicileTypeEnum.DIGITAL.getValue(),
-                result.getAddressType()
-        );
-    }
-
-    @Test
     void testRegImpToSqsDto() {
         LegalAddress address = new LegalAddress();
 
@@ -276,23 +237,6 @@ class GatewayConverterTest {
 
         GetAddressRegistroImpreseRequestBodyDto result =
                 GatewayConverter.convertToGetAddressRegistroImpreseRequest(request);
-
-        assertNotNull(result);
-        assertNotNull(result.getFilter());
-        assertEquals(CF, result.getFilter().getTaxId());
-    }
-
-
-    @Test
-    void testConvertToGetIpaPecRequest() {
-        AddressRequestBodyFilterDto filter = new AddressRequestBodyFilterDto();
-        filter.setTaxId(CF);
-
-        AddressRequestBodyDto request = new AddressRequestBodyDto();
-        request.setFilter(filter);
-
-        IPARequestBodyDto result =
-                GatewayConverter.convertToGetIpaPecRequest(request);
 
         assertNotNull(result);
         assertNotNull(result.getFilter());
@@ -707,14 +651,6 @@ class GatewayConverterTest {
 
         assertTrue(result.getDigitalAddress().isEmpty());
         assertEquals(GatewayDownstreamService.INAD.name(), result.getRegistry());
-    }
-
-    @Test
-    void ipaToSqsDtoWithoutDomicilioDigitaleHasNoAddresses() {
-        CodeSqsDto result = GatewayConverter.ipaToSqsDto(C_ID, new IPAPecDto());
-
-        assertNull(result.getDigitalAddress());
-        assertEquals(GatewayDownstreamService.IPA.name(), result.getRegistry());
     }
 
     @Test
