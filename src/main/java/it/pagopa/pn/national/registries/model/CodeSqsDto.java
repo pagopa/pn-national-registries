@@ -1,7 +1,6 @@
 package it.pagopa.pn.national.registries.model;
 
 import com.fasterxml.jackson.annotation.JsonFilter;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.PhysicalAddressDto;
 import it.pagopa.pn.national.registries.model.inipec.DigitalAddress;

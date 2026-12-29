@@ -27,7 +27,7 @@ public class AnprConverter {
 
     private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private final Map<String, AnprAddressStrategy> strategies;
-    private NationalRegistriesConfig configs;
+    private final NationalRegistriesConfig configs;
 
     @Autowired
     public AnprConverter(List<AnprAddressStrategy> strategyList, NationalRegistriesConfig configs) {

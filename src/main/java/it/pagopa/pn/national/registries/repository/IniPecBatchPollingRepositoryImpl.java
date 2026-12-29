@@ -19,7 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static it.pagopa.pn.national.registries.constant.BatchPollingConstant.*;
+import static it.pagopa.pn.national.registries.entity.BatchPolling.*;
 
 @Component
 @lombok.CustomLog

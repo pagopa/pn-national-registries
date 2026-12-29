@@ -21,7 +21,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static it.pagopa.pn.national.registries.constant.BatchRequestConstant.*;
+import static it.pagopa.pn.national.registries.entity.BatchRequest.*;
+
 
 @Component
 @lombok.CustomLog
