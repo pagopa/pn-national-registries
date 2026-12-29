@@ -128,33 +128,11 @@ public class InfoCamereConverter{
                 || org.springframework.util.StringUtils.hasText(response.getAppName());
     }
 
-    public boolean checkIfResponseIsInfoCamereError(AddressRegistroImprese response) {
-        return org.springframework.util.StringUtils.hasText(response.getCode())
-                || org.springframework.util.StringUtils.hasText(response.getDescription())
-                || response.getTimestamp() != null
-                || org.springframework.util.StringUtils.hasText(response.getAppName());
-    }
-
     public boolean checkIfResponseIsInfoCamereError(InfoCamereVerification response) {
         return org.springframework.util.StringUtils.hasText(response.getCode())
                 || org.springframework.util.StringUtils.hasText(response.getDescription())
                 || response.getTimestamp() != null
                 || org.springframework.util.StringUtils.hasText(response.getAppName());
-    }
-
-    public GetAddressRegistroImpreseOKDto mapToResponseOkByResponse(AddressRegistroImprese response) {
-        GetAddressRegistroImpreseOKDto getAddressRegistroImpreseOKDto = new GetAddressRegistroImpreseOKDto();
-        getAddressRegistroImpreseOKDto.setTaxId(response.getCf());
-        getAddressRegistroImpreseOKDto.setDateTimeExtraction(new Date());
-        getAddressRegistroImpreseOKDto.setProfessionalAddress(convertToProfessionalAddressDto(response));
-        return getAddressRegistroImpreseOKDto;
-    }
-
-    public GetAddressRegistroImpreseOKDto mapToResponseOkByRequest(GetAddressRegistroImpreseRequestBodyDto request) {
-        GetAddressRegistroImpreseOKDto getAddressRegistroImpreseOKDto = new GetAddressRegistroImpreseOKDto();
-        getAddressRegistroImpreseOKDto.setTaxId(request.getFilter().getTaxId());
-        getAddressRegistroImpreseOKDto.setDateTimeExtraction(new Date());
-        return getAddressRegistroImpreseOKDto;
     }
 
     public InfoCamereLegalInstitutionsOKDto mapToResponseOkByResponse(InfoCamereLegalInstituionsResponse response) {
@@ -183,21 +161,6 @@ public class InfoCamereConverter{
         return Collections.emptyList();
     }
 
-
-    private GetAddressRegistroImpreseOKProfessionalAddressDto convertToProfessionalAddressDto(AddressRegistroImprese response) {
-        GetAddressRegistroImpreseOKProfessionalAddressDto dto = new GetAddressRegistroImpreseOKProfessionalAddressDto();
-        LegalAddress address = response.getIndirizzoLocalizzazione();
-        if (Objects.nonNull(address)) {
-            dto.setAddress(createLegalAddress(address));
-            dto.setMunicipality(address.getComune());
-            dto.setProvince(address.getProvincia());
-            dto.setZip(address.getCap());
-            dto.setDescription(address.getVia());
-            dto.setStato(address.getStato());
-        }
-        return dto;
-    }
-
     private List<DigitalAddress> convertToDigitalAddress(Pec pec) {
         List<DigitalAddress> digitalAddress = new ArrayList<>();
         if (Objects.nonNull(pec) && !StringUtils.isEmpty(pec.getPecImpresa())) {
@@ -217,21 +180,6 @@ public class InfoCamereConverter{
         digitalAddress.setRecipient(recipientType.getValue());
         digitalAddress.setType(type);
         return digitalAddress;
-    }
-
-
-    private String createLegalAddress(LegalAddress address) {
-        List<String> addressFields = new ArrayList<>();
-        if (address.getToponimo() != null && !address.getToponimo().isEmpty()) {
-            addressFields.add(address.getToponimo());
-        }
-        if (address.getVia() != null && !address.getVia().isEmpty()) {
-            addressFields.add(address.getVia());
-        }
-        if (address.getnCivico() != null && !address.getnCivico().isEmpty()) {
-            addressFields.add(address.getnCivico());
-        }
-        return String.join(" ", addressFields);
     }
 
     public InfoCamereLegalOKDto infoCamereResponseToDtoByResponse(InfoCamereVerification response) {

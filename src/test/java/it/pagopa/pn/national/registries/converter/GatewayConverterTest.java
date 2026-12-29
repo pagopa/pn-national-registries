@@ -45,78 +45,6 @@ class GatewayConverterTest {
         assertEquals(C_ID, result.getCorrelationId());
     }
 
-
-    @Test
-    void testAnprToSqsDto() {
-        ResidentialAddressDto residentialAddress = new ResidentialAddressDto();
-        residentialAddress.setAddress("Via Roma 1");
-        residentialAddress.setAddressDetail("Scala A");
-        residentialAddress.setAt("Mario Rossi");
-        residentialAddress.setZip("00100");
-        residentialAddress.setMunicipality("Roma");
-        residentialAddress.setProvince("RM");
-        residentialAddress.setForeignState("IT");
-        residentialAddress.setMunicipalityDetails("Roma Capitale");
-
-        GetAddressANPROKDto response = new GetAddressANPROKDto();
-        response.setResidentialAddresses(List.of(residentialAddress));
-
-        CodeSqsDto result =
-                GatewayConverter.anprToSqsDto(C_ID, response);
-
-        assertNotNull(result);
-        assertEquals(C_ID, result.getCorrelationId());
-        assertEquals(GatewayDownstreamService.ANPR.name(), result.getRegistry());
-        assertEquals(
-                AddressRequestBodyFilterDto.DomicileTypeEnum.PHYSICAL.getValue(),
-                result.getAddressType()
-        );
-
-        assertNotNull(result.getPhysicalAddress());
-        assertEquals("Via Roma 1", result.getPhysicalAddress().getAddress());
-        assertEquals("Scala A", result.getPhysicalAddress().getAddressDetails());
-        assertEquals("Mario Rossi", result.getPhysicalAddress().getAt());
-        assertEquals("00100", result.getPhysicalAddress().getZip());
-        assertEquals("Roma", result.getPhysicalAddress().getMunicipality());
-        assertEquals("RM", result.getPhysicalAddress().getProvince());
-        assertEquals("IT", result.getPhysicalAddress().getForeignState());
-        assertEquals(
-                "Roma Capitale",
-                result.getPhysicalAddress().getMunicipalityDetails()
-        );
-    }
-
-    @Test
-    void testAnprToSqsDtoWithNullResponse() {
-        CodeSqsDto result =
-                GatewayConverter.anprToSqsDto(C_ID, null);
-
-        assertNotNull(result);
-        assertEquals(C_ID, result.getCorrelationId());
-        assertEquals(GatewayDownstreamService.ANPR.name(), result.getRegistry());
-        assertNull(result.getPhysicalAddress());
-        assertEquals(
-                AddressRequestBodyFilterDto.DomicileTypeEnum.PHYSICAL.getValue(),
-                result.getAddressType()
-        );
-    }
-
-    @Test
-    void testAnprToSqsDtoWithEmptyAddresses() {
-        GetAddressANPROKDto response = new GetAddressANPROKDto();
-        response.setResidentialAddresses(List.of());
-
-        CodeSqsDto result =
-                GatewayConverter.anprToSqsDto(C_ID, response);
-
-        assertNotNull(result);
-        assertNull(result.getPhysicalAddress());
-        assertEquals(
-                AddressRequestBodyFilterDto.DomicileTypeEnum.PHYSICAL.getValue(),
-                result.getAddressType()
-        );
-    }
-
     @Test
     void testInadToSqsDto() {
         DigitalAddressDto digitalAddress = new DigitalAddressDto();
@@ -240,33 +168,6 @@ class GatewayConverterTest {
     }
 
     @Test
-    void testConvertToGetAddressAnprRequest() {
-        Date referenceDate = Date.from(
-                LocalDate.of(2026, 9, 10)
-                        .atStartOfDay(ZoneId.systemDefault())
-                        .toInstant()
-        );
-
-        AddressRequestBodyFilterDto filter = new AddressRequestBodyFilterDto();
-        filter.setCorrelationId(C_ID);
-        filter.setTaxId(CF);
-        filter.setReferenceRequestDate(referenceDate);
-
-        AddressRequestBodyDto request = new AddressRequestBodyDto();
-        request.setFilter(filter);
-
-        GetAddressANPRRequestBodyDto result =
-                GatewayConverter.convertToGetAddressAnprRequest(request);
-
-        assertNotNull(result);
-        assertNotNull(result.getFilter());
-        assertEquals(C_ID, result.getFilter().getRequestReason());
-        assertEquals(CF, result.getFilter().getTaxId());
-        assertNotNull(result.getFilter().getReferenceRequestDate());
-    }
-
-
-    @Test
     void testConvertToGetAddressRegistroImpreseRequest() {
         AddressRequestBodyFilterDto filter = new AddressRequestBodyFilterDto();
         filter.setTaxId(CF);
@@ -346,73 +247,6 @@ class GatewayConverterTest {
                 RecipientType.fromString(address.getRecipientType().name()),
                 mapped.getRecipientType()
         );
-    }
-
-    @Test
-    void testConvertAnprResponseToInternalRecipientAddress() {
-        ResidentialAddressDto residentialAddress = new ResidentialAddressDto();
-        residentialAddress.setAddress("Via Roma");
-
-        GetAddressANPROKDto response = new GetAddressANPROKDto();
-        response.setResidentialAddresses(List.of(residentialAddress));
-
-        AddressQueryRequest queryRequest = AddressQueryRequest.builder()
-                .correlationId(C_ID)
-                .taxId(CF)
-                .recIndex(10)
-                .build();
-
-        PhysicalAddressResponseDto result =
-                GatewayConverter.convertAnprResponseToInternalRecipientAddress(
-                        response,
-                        queryRequest
-                );
-
-        assertNotNull(result);
-        assertEquals(10, result.getRecIndex());
-        assertEquals(GatewayDownstreamService.ANPR.name(), result.getRegistry());
-
-        assertNotNull(result.getPhysicalAddress());
-        assertEquals(
-                "Via Roma",
-                result.getPhysicalAddress().getAddress()
-        );
-    }
-
-    @Test
-    void testConvertAnprResponseToInternalRecipientAddressWithoutAddress() {
-        AddressQueryRequest queryRequest = AddressQueryRequest.builder()
-                .correlationId(C_ID)
-                .recIndex(10)
-                .build();
-
-        PhysicalAddressResponseDto result =
-                GatewayConverter.convertAnprResponseToInternalRecipientAddress(
-                        null,
-                        queryRequest
-                );
-
-        assertNotNull(result);
-        assertEquals(10, result.getRecIndex());
-        assertEquals(GatewayDownstreamService.ANPR.name(), result.getRegistry());
-        assertNull(result.getPhysicalAddress());
-    }
-
-    @Test
-    void testAnprNotFoundErrorToPhysicalAddressSQSMessage() {
-        AddressQueryRequest queryRequest = AddressQueryRequest.builder()
-                .recIndex(15)
-                .build();
-
-        PhysicalAddressResponseDto result =
-                GatewayConverter.anprNotFoundErrorToPhysicalAddressSQSMessage(
-                        queryRequest
-                );
-
-        assertNotNull(result);
-        assertEquals(15, result.getRecIndex());
-        assertEquals(GatewayDownstreamService.ANPR.name(), result.getRegistry());
-        assertNull(result.getPhysicalAddress());
     }
 
     @Test
@@ -527,38 +361,6 @@ class GatewayConverterTest {
     }
 
     @Test
-    void testErrorAnprToSqsDtoCfNotFound() {
-        PnNationalRegistriesException exception =
-                mock(PnNationalRegistriesException.class);
-
-        when(exception.getStatusCode()).thenReturn(HttpStatus.NOT_FOUND);
-        when(exception.getResponseBodyAsString())
-                .thenReturn("{\"codiceErroreAnomalia\":\"EN122\"}");
-
-        CodeSqsDto result =
-                GatewayConverter.errorAnprToSqsDto(C_ID, exception);
-
-        assertNotNull(result);
-        assertEquals(C_ID, result.getCorrelationId());
-        assertEquals(GatewayDownstreamService.ANPR.name(), result.getRegistry());
-        assertEquals(
-                AddressRequestBodyFilterDto.DomicileTypeEnum.PHYSICAL.getValue(),
-                result.getAddressType()
-        );
-        assertNull(result.getPhysicalAddress());
-    }
-
-    @Test
-    void testErrorAnprToSqsDtoGenericError() {
-        RuntimeException exception = new RuntimeException("Generic error");
-
-        CodeSqsDto result =
-                GatewayConverter.errorAnprToSqsDto(C_ID, exception);
-
-        assertNull(result);
-    }
-
-    @Test
     void testErrorInadToSqsDtoCfNotFound() {
         PnNationalRegistriesException exception =
                 mock(PnNationalRegistriesException.class);
@@ -615,35 +417,6 @@ class GatewayConverterTest {
         return new PnNationalRegistriesException(message, status, "status", null,
                 body == null ? null : body.getBytes(java.nio.charset.StandardCharsets.UTF_8),
                 java.nio.charset.StandardCharsets.UTF_8, Object.class);
-    }
-
-    @Test
-    void errorAnprToSqsDtoReturnsNullWhenStatusIsNotNotFoundEvenWithEN122() {
-        assertNull(GatewayConverter.errorAnprToSqsDto(C_ID, pnException("err", 500, "{\"codiceErroreAnomalia\":\"EN122\"}")));
-        assertNull(GatewayConverter.errorAnprToSqsDto(C_ID, pnException("err", 400, "{\"codiceErroreAnomalia\":\"EN122\"}")));
-    }
-
-    @Test
-    void errorAnprToSqsDtoReturnsNullWhenNotFoundWithOtherErrorCodeOrEmptyBody() {
-        assertNull(GatewayConverter.errorAnprToSqsDto(C_ID, pnException("err", 404, "{\"codiceErroreAnomalia\":\"EN999\"}")));
-        assertNull(GatewayConverter.errorAnprToSqsDto(C_ID, pnException("err", 404, null)));
-        assertNull(GatewayConverter.errorAnprToSqsDto(C_ID, pnException("err", 404, "")));
-    }
-
-    @Test
-    void errorAnprToSqsDtoMatchesEN122CaseInsensitiveWithSpaces() {
-        CodeSqsDto result = GatewayConverter.errorAnprToSqsDto(C_ID, pnException("err", 404, "{\"codiceErroreAnomalia\" : \"en122\"}"));
-
-        assertNotNull(result);
-        assertEquals(GatewayDownstreamService.ANPR.name(), result.getRegistry());
-    }
-
-    @Test
-    void isAnprAddressNotFoundPredicateMatchesOnlyNotFoundWithEN122() {
-        assertTrue(GatewayConverter.isAnprAddressNotFound.test(pnException("err", 404, "{\"codiceErroreAnomalia\":\"EN122\"}")));
-        assertFalse(GatewayConverter.isAnprAddressNotFound.test(pnException("err", 500, "{\"codiceErroreAnomalia\":\"EN122\"}")));
-        assertFalse(GatewayConverter.isAnprAddressNotFound.test(pnException("err", 404, "{\"codiceErroreAnomalia\":\"EN001\"}")));
-        assertFalse(GatewayConverter.isAnprAddressNotFound.test(new RuntimeException("x")));
     }
 
     @Test
@@ -718,20 +491,6 @@ class GatewayConverterTest {
     }
 
     @Test
-    void anprToSqsDtoUsesOnlyFirstResidentialAddress() {
-        ResidentialAddressDto first = new ResidentialAddressDto();
-        first.setAddress("Via Prima");
-        ResidentialAddressDto second = new ResidentialAddressDto();
-        second.setAddress("Via Seconda");
-        GetAddressANPROKDto response = new GetAddressANPROKDto();
-        response.setResidentialAddresses(List.of(first, second));
-
-        CodeSqsDto result = GatewayConverter.anprToSqsDto(C_ID, response);
-
-        assertEquals("Via Prima", result.getPhysicalAddress().getAddress());
-    }
-
-    @Test
     void regImpToSqsDtoWithoutProfessionalAddressHasNoPhysicalAddress() {
         CodeSqsDto result = GatewayConverter.regImpToSqsDto(C_ID, new AddressRegistroImprese());
 
@@ -773,19 +532,6 @@ class GatewayConverterTest {
         request.setAddresses(List.of());
 
         assertTrue(GatewayConverter.toAddressQueryRequests(request).isEmpty());
-    }
-
-    @Test
-    void convertToGetAddressAnprRequestFromQueryRequestFormatsDate() {
-        Date referenceDate = Date.from(LocalDate.of(2026, 9, 10).atStartOfDay(ZoneId.systemDefault()).toInstant());
-        AddressQueryRequest queryRequest = AddressQueryRequest.builder()
-                .correlationId(C_ID).taxId(CF).referenceRequestDate(referenceDate).build();
-
-        GetAddressANPRRequestBodyDto result = GatewayConverter.convertToGetAddressAnprRequest(queryRequest);
-
-        assertEquals(C_ID, result.getFilter().getRequestReason());
-        assertEquals(CF, result.getFilter().getTaxId());
-        assertNotNull(result.getFilter().getReferenceRequestDate());
     }
 
     @Test

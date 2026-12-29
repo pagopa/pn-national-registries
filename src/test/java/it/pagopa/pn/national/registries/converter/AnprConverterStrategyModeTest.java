@@ -6,6 +6,7 @@ import it.pagopa.pn.national.registries.generated.openapi.msclient.anpr.v1.dto.*
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetAddressANPROKDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.ResidentialAddressDto;
 import it.pagopa.pn.national.registries.service.*;
+import it.pagopa.pn.national.registries.utils.AddressRegistryUtils;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -36,7 +37,7 @@ class AnprConverterStrategyModeTest {
         var anpr = new NationalRegistriesConfig.Anpr();
         anpr.setAddressCompositionMode(mode);
         configs.setAnpr(anpr);
-        return new AnprConverter(allStrategies(), configs);
+        return new AnprConverter(allStrategies(), configs, mock(AddressRegistryUtils.class));
     }
 
     private static TipoIndirizzo buildIndirizzo() {
@@ -95,7 +96,7 @@ class AnprConverterStrategyModeTest {
     private static ResidentialAddressDto convertSingle(AnprConverter converter) {
         TipoResidenza residenza = residenza("2022-01-01", "4");
         residenza.setIndirizzo(buildIndirizzo());
-        GetAddressANPROKDto dto = converter.convertToGetAddressANPROK(risposta(CF, residenza), CF);
+        GetAddressANPROKDto dto = converter.convertToGetAddressANPROK(risposta(CF, residenza), CF, null);
         assertNotNull(dto.getResidentialAddresses());
         assertEquals(1, dto.getResidentialAddresses().size());
         return dto.getResidentialAddresses().get(0);
@@ -166,7 +167,7 @@ class AnprConverterStrategyModeTest {
     void exceptionReadingModeFallsBackToOld() {
         NationalRegistriesConfig configs = mock(NationalRegistriesConfig.class);
         when(configs.getAnpr()).thenThrow(new IllegalStateException("boom"));
-        AnprConverter converter = new AnprConverter(allStrategies(), configs);
+        AnprConverter converter = new AnprConverter(allStrategies(), configs, mock(AddressRegistryUtils.class));
 
         ResidentialAddressDto result = convertSingle(converter);
         assertEquals("VIA ROMA 10/A", result.getAddress());
@@ -179,7 +180,7 @@ class AnprConverterStrategyModeTest {
         var anpr = new NationalRegistriesConfig.Anpr();
         anpr.setAddressCompositionMode(AddressModeEnum.OLD.name());
         configs.setAnpr(anpr);
-        AnprConverter converter = new AnprConverter(allStrategies(), configs);
+        AnprConverter converter = new AnprConverter(allStrategies(), configs, mock(AddressRegistryUtils.class));
         assertEquals("2", convertSingle(converter).getAddressDetail());
 
         anpr.setAddressCompositionMode(AddressModeEnum.FULL.name());
@@ -190,12 +191,12 @@ class AnprConverterStrategyModeTest {
     void duplicatedStrategyNamesAreRejected() {
         List<AnprAddressStrategy> duplicated = List.of(new OldAnprAddressStrategy(), new OldAnprAddressStrategy());
         NationalRegistriesConfig configs = new NationalRegistriesConfig();
-        assertThrows(IllegalStateException.class, () -> new AnprConverter(duplicated, configs));
+        assertThrows(IllegalStateException.class, () -> new AnprConverter(duplicated, configs, mock(AddressRegistryUtils.class)));
     }
 
     @Test
     void nullResponseReturnsEmptyDto() {
-        GetAddressANPROKDto dto = converterWithMode("OLD").convertToGetAddressANPROK(null, CF);
+        GetAddressANPROKDto dto = converterWithMode("OLD").convertToGetAddressANPROK(null, CF, null);
         assertNotNull(dto);
         assertNull(dto.getClientOperationId());
         assertTrue(dto.getResidentialAddresses().isEmpty());
@@ -205,7 +206,7 @@ class AnprConverterStrategyModeTest {
     void clientOperationIdIsMapped() {
         RispostaE002OK risposta = new RispostaE002OK();
         risposta.setIdOperazioneANPR("OP-9");
-        GetAddressANPROKDto dto = converterWithMode("OLD").convertToGetAddressANPROK(risposta, CF);
+        GetAddressANPROKDto dto = converterWithMode("OLD").convertToGetAddressANPROK(risposta, CF, null);
         assertEquals("OP-9", dto.getClientOperationId());
         assertTrue(dto.getResidentialAddresses().isEmpty());
     }
@@ -214,7 +215,7 @@ class AnprConverterStrategyModeTest {
     void taxIdMatchIsCaseInsensitive() {
         TipoResidenza residenza = residenza("2022-01-01", "4");
         residenza.setIndirizzo(buildIndirizzo());
-        GetAddressANPROKDto dto = converterWithMode("OLD").convertToGetAddressANPROK(risposta("cf_test", residenza), CF);
+        GetAddressANPROKDto dto = converterWithMode("OLD").convertToGetAddressANPROK(risposta("cf_test", residenza), CF, null);
         assertEquals(1, dto.getResidentialAddresses().size());
     }
 
@@ -222,7 +223,7 @@ class AnprConverterStrategyModeTest {
     void taxIdNullDoesNotMatch() {
         TipoResidenza residenza = residenza("2022-01-01", "4");
         residenza.setIndirizzo(buildIndirizzo());
-        GetAddressANPROKDto dto = converterWithMode("OLD").convertToGetAddressANPROK(risposta(null, residenza), CF);
+        GetAddressANPROKDto dto = converterWithMode("OLD").convertToGetAddressANPROK(risposta(null, residenza), CF, null);
         assertNull(dto.getResidentialAddresses());
     }
 
@@ -235,7 +236,7 @@ class AnprConverterStrategyModeTest {
         RispostaE002OK risposta = new RispostaE002OK();
         risposta.setListaSoggetti(lista);
 
-        GetAddressANPROKDto dto = converterWithMode("OLD").convertToGetAddressANPROK(risposta, CF);
+        GetAddressANPROKDto dto = converterWithMode("OLD").convertToGetAddressANPROK(risposta, CF, null);
 
         assertNull(dto.getResidentialAddresses());
     }
@@ -247,7 +248,7 @@ class AnprConverterStrategyModeTest {
         TipoResidenza vecchia = residenza("2020-01-01", "old");
         TipoResidenza recente = residenza("2024-06-30", "recent");
 
-        GetAddressANPROKDto dto = converterWithMode("OLD").convertToGetAddressANPROK(risposta(CF, invalida, nulla, vecchia, recente), CF);
+        GetAddressANPROKDto dto = converterWithMode("OLD").convertToGetAddressANPROK(risposta(CF, invalida, nulla, vecchia, recente), CF, null);
         assertEquals(1, dto.getResidentialAddresses().size());
         assertEquals("recent", dto.getResidentialAddresses().get(0).getDescription());
     }
@@ -258,7 +259,7 @@ class AnprConverterStrategyModeTest {
         indirizzo.setComune(null);
         TipoResidenza residenza = residenza("2022-01-01", "4");
         residenza.setIndirizzo(indirizzo);
-        ResidentialAddressDto result = converterWithMode("OLD").convertToGetAddressANPROK(risposta(CF, residenza), CF).getResidentialAddresses().get(0);
+        ResidentialAddressDto result = converterWithMode("OLD").convertToGetAddressANPROK(risposta(CF, residenza), CF, null).getResidentialAddresses().get(0);
         assertNull(result.getMunicipality());
         assertNull(result.getProvince());
     }
@@ -276,7 +277,7 @@ class AnprConverterStrategyModeTest {
         residenza.setIndirizzo(buildIndirizzo());
         residenza.setLocalitaEstera(localitaEstera);
 
-        ResidentialAddressDto result = converterWithMode("OLD").convertToGetAddressANPROK(risposta(CF, residenza), CF).getResidentialAddresses().get(0);
+        ResidentialAddressDto result = converterWithMode("OLD").convertToGetAddressANPROK(risposta(CF, residenza), CF, null).getResidentialAddresses().get(0);
         assertEquals("FRANCIA", result.getForeignState());
         assertEquals("VIA ROMA 10/A", result.getAddress());
     }
@@ -300,7 +301,7 @@ class AnprConverterStrategyModeTest {
         TipoResidenza residenza = residenza("2022-01-01", "4");
         residenza.setLocalitaEstera(localitaEstera);
 
-        ResidentialAddressDto result = converterWithMode("OLD").convertToGetAddressANPROK(risposta(CF, residenza), CF).getResidentialAddresses().get(0);
+        ResidentialAddressDto result = converterWithMode("OLD").convertToGetAddressANPROK(risposta(CF, residenza), CF, null).getResidentialAddresses().get(0);
         assertEquals("75001", result.getZip());
         assertEquals("Rue de Rivoli 5", result.getAddress());
         assertEquals("FRANCIA", result.getForeignState());
@@ -320,7 +321,7 @@ class AnprConverterStrategyModeTest {
         TipoResidenza residenza = residenza("2022-01-01", "4");
         residenza.setLocalitaEstera(localitaEstera);
 
-        ResidentialAddressDto result = converterWithMode("OLD").convertToGetAddressANPROK(risposta(CF, residenza), CF).getResidentialAddresses().get(0);
+        ResidentialAddressDto result = converterWithMode("OLD").convertToGetAddressANPROK(risposta(CF, residenza), CF, null).getResidentialAddresses().get(0);
         assertEquals("Rue de Rivoli", result.getAddress());
         assertNull(result.getForeignState());
     }
@@ -330,7 +331,7 @@ class AnprConverterStrategyModeTest {
         TipoResidenza residenza = residenza("2022-01-01", "4");
         residenza.setLocalitaEstera(new TipoLocalitaEstera1());
 
-        ResidentialAddressDto result = converterWithMode("OLD").convertToGetAddressANPROK(risposta(CF, residenza), CF).getResidentialAddresses().get(0);
+        ResidentialAddressDto result = converterWithMode("OLD").convertToGetAddressANPROK(risposta(CF, residenza), CF, null).getResidentialAddresses().get(0);
         assertNull(result.getAddress());
         assertNull(result.getZip());
         assertEquals("presso", result.getAt());

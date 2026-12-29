@@ -70,6 +70,12 @@ public class AddressRegistryUtils {
         return null;
     }
 
+    public <T> void convertAndSetOriginalResponse(NationalRegistriesRequest entity, T object) {
+        if (Objects.nonNull(entity)) {
+            entity.setOriginalResponse(convertToString(object));
+        }
+    }
+
     public void logEServiceError(Throwable throwable, String message) {
         if (CheckExceptionUtils.isForLogLevelWarn(throwable)) {
             log.warn(message, throwable.getMessage(), throwable);

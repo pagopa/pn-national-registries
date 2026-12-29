@@ -126,23 +126,6 @@ class GatewayServiceTest {
         verify(sqsService).pushToInputDlqQueue(message);
     }
 
-    @Test
-    void retrieveSyncPhysicalAddresses_shouldDelegateToPhysicalAddressService() {
-        PhysicalAddressesRequestBodyDto request = new PhysicalAddressesRequestBodyDto();
-        request.setCorrelationId(C_ID);
-        request.setReferenceRequestDate(new Date());
-
-        PhysicalAddressesResponseDto expected = new PhysicalAddressesResponseDto();
-        expected.setCorrelationId(C_ID);
-
-        when(physicalAddressService.retrieveSyncPhysicalAddresses(request)).thenReturn(Mono.just(expected));
-
-        StepVerifier.create(gatewayService.retrieveSyncPhysicalAddresses(request))
-                .expectNext(expected)
-                .verifyComplete();
-
-        verify(physicalAddressService).retrieveSyncPhysicalAddresses(request);
-    }
 
     @Test
     void handleExceptionAndSendToDlq_shouldPropagateErrorWhenNotEligible() {

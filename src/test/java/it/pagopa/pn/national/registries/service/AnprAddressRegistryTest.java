@@ -18,20 +18,16 @@ import it.pagopa.pn.national.registries.model.GatewayResponse;
 import it.pagopa.pn.national.registries.model.gateway.GatewayDownstreamService;
 import it.pagopa.pn.national.registries.repository.CounterRepositoryImpl;
 import it.pagopa.pn.national.registries.repository.NationalRegistriesRequestsRepository;
-import it.pagopa.pn.national.registries.utils.GatewayUtils;
-
+import it.pagopa.pn.national.registries.utils.AddressRegistryUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
 import org.springframework.http.HttpStatus;
-
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
@@ -42,7 +38,8 @@ import java.util.List;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -74,14 +71,14 @@ class AnprAddressRegistryTest {
     @BeforeEach
     void setUp() {
         new PnNationalRegistriesConfig().postProcessAfterInitialization(mapper, "objectMapper");
-        GatewayUtils gatewayUtils = new GatewayUtils(mapper);
+        AddressRegistryUtils addressRegistryUtils = new AddressRegistryUtils(new ObjectMapper());
         registry = new AnprAddressRegistry(
                 anprConverter,
                 anprClient,
                 counterRepository,
-                gatewayUtils,
                 repository,
-                nationalRegistriesConfig
+                nationalRegistriesConfig,
+                addressRegistryUtils
         );
         payload = payloadWithDate(Date.from(REFERENCE_DATE));
     }
@@ -120,15 +117,18 @@ class AnprAddressRegistryTest {
 
         assertEquals("Via Roma", gatewayResponse.getPayload().getPhysicalAddress().getAddress());
 
-        verify(anprClient).callEService(argThat(request -> payload.getTaxId().equals(request.getCriteriRicerca().getCodiceFiscale())
-                        && payload.getCorrelationId().equals(request.getDatiRichiesta().getMotivoRichiesta())
-                        && "C001".equals(request.getDatiRichiesta().getCasoUso())
-                        && REFERENCE_DATE
-                                .atZone(ZoneId.systemDefault())
-                                .toLocalDate()
-                                .toString()
-                                .equals(request.getDatiRichiesta().getDataRiferimentoRichiesta())
-                        && "1".equals(request.getIdOperazioneClient())
+        verify(anprClient).callEService(argThat(request -> {
+                    assertNotNull(request.getCriteriRicerca());
+                    return payload.getTaxId().equals(request.getCriteriRicerca().getCodiceFiscale())
+                                    && payload.getCorrelationId().equals(request.getDatiRichiesta().getMotivoRichiesta())
+                                    && "C001".equals(request.getDatiRichiesta().getCasoUso())
+                                    && REFERENCE_DATE
+                                            .atZone(ZoneId.systemDefault())
+                                            .toLocalDate()
+                                            .toString()
+                                            .equals(request.getDatiRichiesta().getDataRiferimentoRichiesta())
+                                    && "1".equals(request.getIdOperazioneClient());
+                }
         ));
     }
 
@@ -209,7 +209,7 @@ class AnprAddressRegistryTest {
 
         RispostaE002OK clientResponse = new RispostaE002OK();
         stubLookup(Mono.just(clientResponse));
-        when(anprConverter.convertToGetAddressANPROK(clientResponse, payload.getTaxId())).thenReturn(response);
+        when(anprConverter.convertToGetAddressANPROK(clientResponse, payload.getTaxId(), null)).thenReturn(response);
     }
 
     private void stubFailedLookup(PnNationalRegistriesException error) {
@@ -269,7 +269,7 @@ class AnprAddressRegistryTest {
     private PnNationalRegistriesException httpError(int status, String code) {
         String body = """
             {"codiceErroreAnomalia":"%s"}
-                """.formatted(code);
+               \s""".formatted(code);
 
         return new PnNationalRegistriesException("ANPR error", status, HttpStatus.valueOf(status).getReasonPhrase(), null, body.getBytes(UTF_8), UTF_8, Object.class);
     }

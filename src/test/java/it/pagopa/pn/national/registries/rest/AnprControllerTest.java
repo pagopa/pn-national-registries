@@ -4,8 +4,7 @@ import it.pagopa.pn.commons.utils.MDCUtils;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetAddressANPROKDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetAddressANPRRequestBodyDto;
 import it.pagopa.pn.national.registries.generated.openapi.server.v1.dto.GetAddressANPRRequestBodyFilterDto;
-import it.pagopa.pn.national.registries.service.AnprService;
-import it.pagopa.pn.national.registries.service.GatewayService;
+import it.pagopa.pn.national.registries.service.AnprAddressRegistry;
 import it.pagopa.pn.national.registries.utils.ValidateTaxIdUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +20,7 @@ import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 import java.util.ArrayList;
+import java.util.Date;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
@@ -34,7 +34,7 @@ class AnprControllerTest {
     AnprController anprController;
 
     @Mock
-    AnprService anprService;
+    AnprAddressRegistry anprAddressRegistry;
 
 
     @BeforeEach
@@ -45,7 +45,7 @@ class AnprControllerTest {
 
         when(serverWebExchange.getResponse()).thenReturn(serverHttpResponse);
         when(serverHttpResponse.getHeaders()).thenReturn(httpHeaders);
-        anprController = new AnprController(anprService, mock(ValidateTaxIdUtils.class));
+        anprController = new AnprController(anprAddressRegistry, mock(ValidateTaxIdUtils.class));
     }
 
     @AfterEach
@@ -59,12 +59,13 @@ class AnprControllerTest {
         GetAddressANPRRequestBodyFilterDto dto = new GetAddressANPRRequestBodyFilterDto();
         dto.setTaxId("PPPPLT80A01H501V");
         dto.setCorrelationId("correlation-id");
+        dto.setReferenceRequestDate(new Date());
         getAddressANPRRequestBodyDto.setFilter(dto);
 
         GetAddressANPROKDto getAddressANPROKDto = new GetAddressANPROKDto();
         getAddressANPROKDto.setResidentialAddresses(new ArrayList<>());
 
-        when(anprService.getAddressANPR(getAddressANPRRequestBodyDto))
+        when(anprAddressRegistry.retrieveAddress("PPPPLT80A01H501V", "correlation-id", new Date(), null))
                 .thenReturn(Mono.fromSupplier(() -> {
                     assertEquals("correlation-id", MDC.get(MDCUtils.MDC_PN_CTX_REQUEST_ID));
                     return getAddressANPROKDto;
